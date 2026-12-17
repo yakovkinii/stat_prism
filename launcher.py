@@ -73,15 +73,16 @@
 
 def _setup_logging(level=None):
     """Send logs to a single file that is overwritten on each launch (the packaged app runs with
-    no console, so a file is the only place logs can go). The file sits next to the executable
-    when packaged, falling back to the per-user data directory if that is read-only (e.g. an
-    install under Program Files, or a macOS .app bundle). A coloured console handler is added only
-    when a real stderr exists (source runs / console builds)."""
+    no console, so a file is the only place logs can go). On Windows/Linux the file sits next to the
+    executable (handy for portable use), falling back to the per-user data directory if that is
+    read-only (e.g. an install under Program Files). On macOS it goes straight to the Apple-standard
+    ~/Library/Logs/StatPrism, because an app must never write inside its own .app bundle. A coloured
+    console handler is added only when a real stderr exists (source runs / console builds)."""
     import logging
     import sys
     from pathlib import Path
 
-    from src.common.paths import user_data_dir
+    from src.common.paths import user_data_dir, user_log_dir
 
     if level is None:
         level = logging.INFO
@@ -91,7 +92,11 @@ def _setup_logging(level=None):
     root = logging.getLogger()
     root.setLevel(level)
 
-    for path in (base / "statprism.log", user_data_dir() / "statprism.log"):
+    if sys.platform == "darwin":
+        candidates = (user_log_dir() / "statprism.log", user_data_dir() / "statprism.log")
+    else:
+        candidates = (base / "statprism.log", user_data_dir() / "statprism.log")
+    for path in candidates:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             file_handler = logging.FileHandler(path, mode="w", encoding="utf-8")  # truncate each launch
@@ -300,13 +305,14 @@ if __name__ == "__main__":
     # Set the exception hook to our wrapping function
     sys.excepthook = my_exception_hook
 
-    # Set app id for windows taskbar
-    import ctypes
+    # Set app id for windows taskbar (windll exists only on Windows; skip elsewhere)
+    if sys.platform == "win32":
+        import ctypes
 
-    from src.about import version
+        from src.about import version
 
-    myappid = f"stat_prism_{version}"
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+        myappid = f"stat_prism_{version}"
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
 
     # Load all modules
     logging.info("Loading all modules")

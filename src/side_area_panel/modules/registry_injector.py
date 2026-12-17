@@ -88,6 +88,9 @@ from src.side_area_panel.modules.dp_random_subsamples.dp_random_subsamples_resul
     RandomSubsamplesStudyConfig,
 )
 from src.side_area_panel.modules.dp_random_subsamples.dp_random_subsamples_ui import RandomSubsamples
+from src.side_area_panel.modules.dp_rename.dp_rename_main import dp_rename_main
+from src.side_area_panel.modules.dp_rename.dp_rename_result import RenameResult, RenameStudyConfig
+from src.side_area_panel.modules.dp_rename.dp_rename_ui import Rename
 from src.side_area_panel.modules.dp_response_quality.dp_response_quality_main import dp_response_quality_main
 from src.side_area_panel.modules.dp_response_quality.dp_response_quality_result import (
     ResponseQualityResult,
@@ -241,6 +244,11 @@ def inject_classes_to_module_registry():
     ModuleRegistry.TRANSFORM.value.result_class = TransformResult
     ModuleRegistry.TRANSFORM.value.config_class = TransformStudyConfig
     ModuleRegistry.TRANSFORM.value.main_function = dp_transform_main
+
+    ModuleRegistry.RENAME.value.ui_class = Rename
+    ModuleRegistry.RENAME.value.result_class = RenameResult
+    ModuleRegistry.RENAME.value.config_class = RenameStudyConfig
+    ModuleRegistry.RENAME.value.main_function = dp_rename_main
 
     ModuleRegistry.FORMULA.value.ui_class = Formula
     ModuleRegistry.FORMULA.value.result_class = FormulaResult

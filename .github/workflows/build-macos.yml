@@ -1,9 +1,8 @@
 name: Build macOS app
 
-# Builds a standalone StatPrism .app with Nuitka and zips it for download.
-#   * "Run workflow" (workflow_dispatch) -> uploads the zipped .app as a workflow artifact
-#   * push a tag  v1.2.3                  -> also attaches the zip to that tag's GitHub Release
-
+# Builds a standalone StatPrism .app with Nuitka and zips it for download. Triggered manually
+# ("Run workflow"): uploads the zipped .app as a workflow artifact, and when run against a tag also
+# attaches the zip to that tag's GitHub Release.
 #
 # Built on macos-15-intel (Intel x86_64) so the single artifact runs on Intel Macs natively and on
 # Apple Silicon via Rosetta 2. A native arm64 build (runs-on: macos-15)
@@ -11,9 +10,14 @@ name: Build macOS app
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+
+# Shared with build-windows.yml: the two workflows attach assets to the SAME Release, so running
+# their action-gh-release steps at once races and can drop an asset. A repo-wide concurrency group
+# (same string in both files) serialises them per ref; cancel-in-progress: false queues rather than
+# cancels, so both still run - one after the other.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write # attach the zip to the tag's Release
@@ -48,13 +52,27 @@ jobs:
         # Build options live as `# nuitka-project:` directives in launcher.py (the Darwin block).
         run: python -m nuitka --assume-yes-for-downloads launcher.py
 
-      - name: Locate the .app bundle
+      - name: Locate and normalise the .app bundle
         id: app
         run: |
           APP=$(find build/nuitka -maxdepth 1 -name "*.app" | head -1)
           if [ -z "$APP" ]; then echo "No .app bundle produced:"; ls -la build/nuitka || true; exit 1; fi
+          # Nuitka names the bundle after the entry script (launcher.py -> launcher.app). Force the
+          # user-facing name to StatPrism everywhere it shows: the bundle folder (Finder/Dock) and
+          # CFBundleName/CFBundleDisplayName (the bold macOS menu-bar title). The inner executable
+          # stays launcher, which is invisible in normal use.
+          DIR=$(dirname "$APP")
+          if [ "$APP" != "$DIR/StatPrism.app" ]; then
+            mv "$APP" "$DIR/StatPrism.app"
+            APP="$DIR/StatPrism.app"
+          fi
+          PLIST="$APP/Contents/Info.plist"
+          for key in CFBundleName CFBundleDisplayName; do
+            /usr/libexec/PlistBuddy -c "Set :$key StatPrism" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :$key string StatPrism" "$PLIST"
+          done
           echo "path=$APP" >> "$GITHUB_OUTPUT"
-          echo "Found: $APP"
+          echo "Normalised bundle: $APP"
 
       - name: Zip the .app (ditto preserves the bundle)
         run: |

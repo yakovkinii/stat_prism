@@ -1,0 +1,228 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026, StatPrism Team
+# This file is distributed under the same license as the StatPrism package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: StatPrism 1.3\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 21:27+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: uk\n"
+"Language-Team: uk <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../data-processing/rename.md:1
+msgid "Rename Column(s)"
+msgstr "Перейменування колонок"
+
+#: ../../data-processing/rename.md:3
+msgid ""
+"Renames every selected column **in place** using one shared rule, and "
+"optionally gives them all a single **color tag**. Nothing is duplicated. "
+"The rule is applied in a fixed order:"
+msgstr ""
+"Перейменовує кожну вибрану колонку **на місці** за одним спільним "
+"правилом і за бажанням надає їм усім єдину **кольорову позначку**. Нічого"
+" не дублюється. Правило застосовується у фіксованому порядку:"
+
+#: ../../data-processing/rename.md:6
+msgid ""
+"**Remove prefix** (regex, anchored at the **start**): strip whatever "
+"matches off the front."
+msgstr ""
+"**Remove prefix** (регулярний вираз, прив'язаний до **початку**): "
+"відрізає з початку все, що збігається."
+
+#: ../../data-processing/rename.md:7
+msgid ""
+"**Remove suffix** (regex, anchored at the **end**): strip whatever "
+"matches off the back."
+msgstr ""
+"**Remove suffix** (регулярний вираз, прив'язаний до **кінця**): відрізає "
+"з кінця все, що збігається."
+
+#: ../../data-processing/rename.md:8
+msgid "**Add prefix**: prepend text to every name."
+msgstr "**Add prefix**: додає текст на початок кожної назви."
+
+#: ../../data-processing/rename.md:9
+msgid "**Add suffix**: append text to every name."
+msgstr "**Add suffix**: додає текст у кінець кожної назви."
+
+#: ../../data-processing/rename.md:11
+msgid ""
+"In the added prefix and suffix, a run of `#` is replaced by the column's "
+"number, so you can renumber a block in one step."
+msgstr ""
+"У доданих префіксі та суфіксі послідовність `#` замінюється на номер "
+"колонки, тож ви можете перенумерувати блок за один крок."
+
+#: ../../data-processing/rename.md:14
+msgid ""
+"Use it to tidy a block of questionnaire items in one step — for example, "
+"turn messy wording into `Q1, Q2, Q3, …` by stripping everything and "
+"adding the prefix `Q#`, strip trailing counts like ` (104)`, or add a "
+"common prefix and a shared color to a whole scale."
+msgstr ""
+"Використовуйте це, щоб упорядкувати блок пунктів опитувальника за один "
+"крок — наприклад, перетворити заплутані формулювання на `Q1, Q2, Q3, …`, "
+"відрізавши все і додавши префікс `Q#`, відрізати кінцеві лічильники на "
+"кшталт ` (104)` або додати спільний префікс і спільний колір до цілої "
+"шкали."
+
+#: ../../data-processing/rename.md:18
+msgid "The controls"
+msgstr "Елементи керування"
+
+#: ../../data-processing/rename.md:20
+msgid ""
+"**Remove prefix / Remove suffix** are each a checkbox plus a regular-"
+"expression field (enabled only when the box is checked). The prefix "
+"pattern is matched at the start of the name, the suffix pattern at the "
+"end — you do not write anchors yourself. Examples:"
+msgstr ""
+"**Remove prefix / Remove suffix** — це checkbox і поле для регулярного "
+"виразу (активне лише коли встановлено прапорець). Патерн префікса "
+"зіставляється на початку назви, патерн суфікса — у кінці; якорі писати не"
+" потрібно. Приклади:"
+
+#: ../../data-processing/rename.md:24
+msgid ""
+"Prefix `Q_` strips a leading `Q_`; prefix `.*` removes everything (handy "
+"before renumbering)."
+msgstr ""
+"Префікс `Q_` відрізає початкове `Q_`; префікс `.*` видаляє все (зручно "
+"перед перенумеруванням)."
+
+#: ../../data-processing/rename.md:25
+msgid ""
+"Suffix `\\s*\\(\\d+\\)` strips a trailing ` (104)`; suffix `_\\d+` strips"
+" a trailing `_7`."
+msgstr ""
+"Суфікс `\\s*\\(\\d+\\)` відрізає кінцеве ` (104)`; суфікс `_\\d+` "
+"відрізає кінцеве `_7`."
+
+#: ../../data-processing/rename.md:27
+msgid ""
+"**Add prefix** and **Add suffix** are text added to the front and back of"
+" every name. In either, a run of `#` is replaced by the column's "
+"**number** — 1, 2, 3, … counting across the selected columns in the order"
+" they are selected — and the number of `#` sets the zero-padding: `#` "
+"gives `1, 2, …, 10`, `##` gives `01, 02, …, 10`, `###` gives `001, …`. "
+"Text without `#` is added literally."
+msgstr ""
+"**Add prefix** і **Add suffix** — це текст, який додається на початок і в "
+"кінець кожної назви. У будь-якому з них послідовність `#` замінюється на "
+"**номер** колонки — 1, 2, 3, … за порядком вибору колонок — а кількість "
+"символів `#` задає доповнення нулями: `#` дає `1, 2, …, 10`, `##` дає `01,"
+" 02, …, 10`, `###` дає `001, …`. Текст без `#` додається дослівно."
+
+#: ../../data-processing/rename.md:32
+msgid "Prefix `Q#` → `Q1, Q2, Q3, …`; prefix `item_##` → `item_01, item_02, …`."
+msgstr ""
+"Префікс `Q#` → `Q1, Q2, Q3, …`; префікс `item_##` → `item_01, item_02, …`."
+
+#: ../../data-processing/rename.md:33
+msgid "Suffix `_r` appends `_r` to every name; suffix `-#` appends `-1, -2, …`."
+msgstr ""
+"Суфікс `_r` додає `_r` до кожної назви; суфікс `-#` додає `-1, -2, …`."
+
+#: ../../data-processing/rename.md:35
+msgid "**Color tag** applies one color to all selected columns at once."
+msgstr "**Color tag** застосовує один колір до всіх вибраних колонок одразу."
+
+#: ../../data-processing/rename.md:37
+msgid "Result columns preview"
+msgstr "Попередній перегляд Result columns"
+
+#: ../../data-processing/rename.md:39
+msgid ""
+"Below the controls, a **Result columns** list previews the resulting "
+"column names, in selection order, updating live as you edit the rule. Any"
+" name that would be invalid is shown in red, so you can see the result "
+"before running the step."
+msgstr ""
+"Під елементами керування список **Result columns** показує попередній "
+"перегляд підсумкових назв колонок у порядку вибору, оновлюючись у "
+"реальному часі, поки ви редагуєте правило. Будь-яка назва, яка виявиться "
+"невалідною, показується червоним, тож ви бачите результат ще до запуску "
+"кроку."
+
+#: ../../data-processing/rename.md:43
+msgid "When it fails (no-op)"
+msgstr "Коли крок не виконується (no-op)"
+
+#: ../../data-processing/rename.md:45
+msgid ""
+"The step validates the new names before applying them. If any new name "
+"would be **empty**, **duplicate another renamed column**, or **clash with"
+" a column you did not select**, the whole step does nothing — the data "
+"passes through unchanged, those names are shown in red in the Result "
+"columns list, and an error message lists the offending columns. An "
+"**invalid regex** outlines that specific field red with a message. Fix "
+"the rule and the step runs again. This mirrors how the other data-"
+"processing steps signal a bad configuration."
+msgstr ""
+"Крок перевіряє нові назви перед тим, як їх застосувати. Якщо якась нова "
+"назва виявиться **порожньою**, **дублюватиме іншу перейменовану колонку**"
+" або **конфліктуватиме з колонкою, яку ви не вибрали**, увесь крок нічого"
+" не робить — дані проходять без змін, ці назви показуються червоним у "
+"списку Result columns, а повідомлення про помилку перелічує проблемні "
+"колонки. **Невалідний регулярний вираз** обводить відповідне поле "
+"червоним і показує повідомлення. Виправте правило — і крок запрацює "
+"знову. Це узгоджується з тим, як інші кроки обробки даних сигналізують "
+"про неправильне налаштування."
+
+#~ msgid ""
+#~ "**Add suffix**: append either a literal"
+#~ " string or a per-column **number**"
+#~ " to every name."
+#~ msgstr ""
+#~ "**Add suffix**: додає в кінець кожної"
+#~ " назви або літеральний рядок, або "
+#~ "окремий для кожної колонки **номер**."
+
+#~ msgid "**Add prefix** is a literal string prepended to every name (e.g. `Q`)."
+#~ msgstr ""
+#~ "**Add prefix** — це літеральний рядок,"
+#~ " що додається на початок кожної назви"
+#~ " (наприклад, `Q`)."
+
+#~ msgid "**Add suffix** has three modes:"
+#~ msgstr "**Add suffix** має три режими:"
+
+#~ msgid "**(nothing)** — add no suffix."
+#~ msgstr "**(nothing)** — не додавати суфікс."
+
+#~ msgid "**Static text** — append the same literal string to every name."
+#~ msgstr "**Static text** — додає той самий літеральний рядок до кожної назви."
+
+#~ msgid ""
+#~ "**Numbered** — append a number that "
+#~ "counts up across the selected columns"
+#~ " **in the order they are selected**,"
+#~ " starting from **Start** (default 1). "
+#~ "**Zero-pad** pads the numbers with "
+#~ "leading zeros to a fixed width (0"
+#~ " = no padding, so `1 2 … "
+#~ "10`; width 2 gives `01 02 … "
+#~ "10`)."
+#~ msgstr ""
+#~ "**Numbered** — додає номер, що зростає"
+#~ " по вибраних колонках **у порядку їх"
+#~ " вибору**, починаючи зі значення **Start**"
+#~ " (за замовчуванням 1). **Zero-pad** "
+#~ "доповнює номери провідними нулями до "
+#~ "фіксованої ширини (0 = без доповнення,"
+#~ " тобто `1 2 … 10`; ширина 2 "
+#~ "дає `01 02 … 10`)."
+

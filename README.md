@@ -4,7 +4,7 @@
 [![Homepage](https://img.shields.io/badge/homepage-StatPrism-000000?logoColor=white)](https://www.yakovkinii.com/stat_prism/)
 ![License](https://img.shields.io/badge/license-GPL_3.0-00ff00)
 ![Language](https://img.shields.io/badge/language-Nuitka_python-3776AB?logoColor=white)
-![Supported Platforms](https://img.shields.io/badge/platform-Windows-ffffff?logoColor=black)
+![Supported Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-ffffff?logoColor=black)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24532261.svg)](https://doi.org/10.5281/zenodo.24532261)
 
 
@@ -62,5 +62,5 @@ project management). Project page: https://www.yakovkinii.com/stat_prism/
 If you use StatPrism in your research, please cite it (see [CITATION.cff](CITATION.cff) —
 GitHub's "Cite this repository" button generates APA/BibTeX from it):
 
-> Balashevych, O. K., Petrova, N. V., & Yakovkin, I. I. (2023). *StatPrism* (Version 1.3.8)
+> Balashevych, O. K., Petrova, N. V., & Yakovkin, I. I. (2023). *StatPrism* (Version 1.3.9)
 > [Computer software]. https://doi.org/10.5281/zenodo.24532261

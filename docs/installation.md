@@ -1,13 +1,14 @@
 # Installation
 
-StatPrism is a desktop application for Windows.
+StatPrism is a desktop application for Windows and macOS.
 
 ## Install from a release
 
 1. Go to the project's [**Releases** page on GitHub](https://github.com/yakovkinii/stat_prism/releases).
-2. Download the latest StatPrism build for Windows.
-3. Unzip it to a folder you can write to (for example, your Desktop or Documents).
-4. Run the StatPrism executable to launch the app.
+2. Download the latest StatPrism build for your platform:
+   - **Windows** — the StatPrism installer (`.exe`). Run it and follow the prompts to install.
+   - **macOS** — a `.zip` that unpacks to `StatPrism.app` (most browsers unzip it automatically on
+     download). Open the app, moving it to your Applications folder first if you like.
 
 No separate Python installation is required for the packaged build; everything it needs is
 bundled in.
@@ -27,9 +28,8 @@ saved project opens it directly.
 
 ## Running from source (for developers)
 
-If you are working from the source repository instead of a packaged release, launch the
-app with the bundled environment using the provided run script (`_RUN.bat`). See the
-repository's `README` for the developer setup.
+If you are working from the source repository instead of a packaged release, see the
+repository's `README` for how to set up the environment and launch the app.
 
 ## Updating
 
@@ -50,6 +50,6 @@ unless specifically requested by the user or the person installing or operating 
 
 ## What you will need
 
-- A Windows PC.
+- A Windows PC or a Mac.
 - Your data as a spreadsheet – typically a `.xlsx` or `.csv` exported from a survey tool
   such as Google Forms. See {doc}`importing-data`.
