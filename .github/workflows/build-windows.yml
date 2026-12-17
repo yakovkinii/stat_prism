@@ -1,17 +1,22 @@
 name: Build Windows installer
 
-# Builds a standalone StatPrism with Nuitka and wraps it in an Inno Setup installer.
-#   * push a tag  v1.2.3   -> builds and attaches the installer to a GitHub Release
-#   * "Run workflow"       -> builds and uploads the installer as a workflow artifact
+# Builds a standalone StatPrism with Nuitka and wraps it in an Inno Setup installer. Triggered
+# manually ("Run workflow"): uploads the installer as a workflow artifact, and when run against a
+# tag also attaches it to that tag's GitHub Release.
 #
 # ONE-TIME CONFIGURATION: set a permanent AppId GUID in packaging/installer.iss and keep it
 # constant across releases (Windows uses it to recognise upgrades).
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+
+# Shared with build-macos.yml: the two workflows attach assets to the SAME Release, so running their
+# action-gh-release steps at once races and can drop an asset. A repo-wide concurrency group (same
+# string in both files) serialises them per ref; cancel-in-progress: false queues rather than
+# cancels, so both still run - one after the other.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write # needed to attach the installer to the tag's Release

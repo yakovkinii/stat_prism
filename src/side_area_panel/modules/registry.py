@@ -64,6 +64,12 @@ class ModuleRegistry(Enum):
         module_type=ModuleType.DATA_PROCESSING,
     )
 
+    RENAME = ModuleRegistryItem(
+        display_name="Rename Column(s)",
+        icon_path="mdi6.table-edit",
+        module_type=ModuleType.DATA_PROCESSING,
+    )
+
     # Scale construction -- shared icon.
     CALCULATE_SCALE = ModuleRegistryItem(
         display_name="Calculate Scale",

@@ -12,6 +12,12 @@ r{
 
 # StatPrism Release Notes
 
+### StatPrism 1.3.9 (17 Dec 2026)
+
+* New data-processing study: Rename Column(s) — bulk-rename selected columns (strip a regex prefix and/or suffix, add a prefix and suffix where `#` inserts an auto-number) with a live preview and one shared color tag
+* First macOS build (StatPrism.app)
+
+
 ### StatPrism 1.3.8 (25 Nov 2026)
 
 * Value labels in Rose plot can be rounded to a set number of decimal places and moved further from the rim, and new group shading marks alternating blocks of rays and their legend rows to make them easier to count

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-24 23:08+0100\n"
+"POT-Creation-Date: 2026-12-17 22:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -25,8 +25,8 @@ msgid "Installation"
 msgstr "Встановлення"
 
 #: ../../installation.md:3
-msgid "StatPrism is a desktop application for Windows."
-msgstr "StatPrism — це десктопна програма для Windows."
+msgid "StatPrism is a desktop application for Windows and macOS."
+msgstr "StatPrism — це десктопна програма для Windows і macOS."
 
 #: ../../installation.md:5
 msgid "Install from a release"
@@ -41,22 +41,28 @@ msgstr ""
 "GitHub](https://github.com/yakovkinii/stat_prism/releases)."
 
 #: ../../installation.md:8
-msgid "Download the latest StatPrism build for Windows."
-msgstr "Завантажте найновішу збірку StatPrism для Windows."
+msgid "Download the latest StatPrism build for your platform:"
+msgstr "Завантажте найновішу збірку StatPrism для вашої платформи:"
 
 #: ../../installation.md:9
 msgid ""
-"Unzip it to a folder you can write to (for example, your Desktop or "
-"Documents)."
+"**Windows** — the StatPrism installer (`.exe`). Run it and follow the "
+"prompts to install."
 msgstr ""
-"Розпакуйте її в папку, доступну для запису (наприклад, Desktop або "
-"Documents)."
+"**Windows** — інсталятор StatPrism (`.exe`). Запустіть його і дотримуйтесь"
+" підказок, щоб встановити програму."
 
 #: ../../installation.md:10
-msgid "Run the StatPrism executable to launch the app."
-msgstr "Запустіть виконуваний файл StatPrism, щоб відкрити програму."
+msgid ""
+"**macOS** — a `.zip` that unpacks to `StatPrism.app` (most browsers unzip"
+" it automatically on download). Open the app, moving it to your "
+"Applications folder first if you like."
+msgstr ""
+"**macOS** — `.zip`, що розпаковується в `StatPrism.app` (більшість "
+"браузерів розпаковують його автоматично під час завантаження). Відкрийте "
+"програму, за бажанням спершу перемістивши її до теки Applications."
 
-#: ../../installation.md:12
+#: ../../installation.md:13
 msgid ""
 "No separate Python installation is required for the packaged build; "
 "everything it needs is bundled in."
@@ -64,7 +70,7 @@ msgstr ""
 "Для спакованої збірки не потрібно окремо встановлювати Python; усе "
 "необхідне вже вбудовано в неї."
 
-#: ../../installation.md:16
+#: ../../installation.md:17
 msgid ""
 "**\"Windows protected your PC\" warning.** StatPrism is open-source "
 "software distributed without a paid code-signing certificate, so Windows "
@@ -81,7 +87,7 @@ msgstr ""
 "перевірити завантажений файл, порівняйте його контрольну суму SHA-256 з "
 "тією, що вказана на сторінці релізу."
 
-#: ../../installation.md:24
+#: ../../installation.md:25
 msgid ""
 "You can optionally associate `.sp` project files with StatPrism so that "
 "double-clicking a saved project opens it directly."
@@ -89,21 +95,19 @@ msgstr ""
 "За бажанням ви можете пов'язати файли проєктів `.sp` зі StatPrism, щоб "
 "подвійне клацання по збереженому проєкту відкривало його безпосередньо."
 
-#: ../../installation.md:28
+#: ../../installation.md:29
 msgid "Running from source (for developers)"
 msgstr "Запуск із вихідного коду (для розробників)"
 
-#: ../../installation.md:30
+#: ../../installation.md:31
 msgid ""
 "If you are working from the source repository instead of a packaged "
-"release, launch the app with the bundled environment using the provided "
-"run script (`_RUN.bat`). See the repository's `README` for the developer "
-"setup."
+"release, see the repository's `README` for how to set up the environment "
+"and launch the app."
 msgstr ""
 "Якщо ви працюєте з вихідного репозиторію, а не зі спакованого релізу, "
-"запустіть програму у вбудованому середовищі за допомогою наданого скрипту"
-" запуску (`_RUN.bat`). Налаштування для розробників див. у `README` "
-"репозиторію."
+"див. у `README` репозиторію, як налаштувати середовище та запустити "
+"програму."
 
 #: ../../installation.md:34
 msgid "Updating"
@@ -140,8 +144,9 @@ msgid ""
 "is the only committer, reviewer and approver of every signed release."
 msgstr ""
 "**Автори / коміттери / рецензенти / затверджувачі:** [I. I. Yakovkin "
-"(@yakovkinii)](https://github.com/yakovkinii), єдиний супровідник, який є "
-"єдиним коміттером, рецензентом і затверджувачем кожного підписаного релізу."
+"(@yakovkinii)](https://github.com/yakovkinii), єдиний супровідник, який є"
+" єдиним коміттером, рецензентом і затверджувачем кожного підписаного "
+"релізу."
 
 #: ../../installation.md:48
 msgid ""
@@ -158,8 +163,8 @@ msgid "What you will need"
 msgstr "Що вам знадобиться"
 
 #: ../../installation.md:53
-msgid "A Windows PC."
-msgstr "ПК з Windows."
+msgid "A Windows PC or a Mac."
+msgstr "ПК з Windows або Mac."
 
 #: ../../installation.md:54
 #, python-brace-format
@@ -185,4 +190,15 @@ msgstr ""
 #~ " from a survey tool such as "
 #~ "Google Forms. See {doc}`importing-data`."
 #~ msgstr ""
+
+#~ msgid ""
+#~ "Unzip it to a folder you can "
+#~ "write to (for example, your Desktop "
+#~ "or Documents)."
+#~ msgstr ""
+#~ "Розпакуйте її в папку, доступну для "
+#~ "запису (наприклад, Desktop або Documents)."
+
+#~ msgid "Run the StatPrism executable to launch the app."
+#~ msgstr "Запустіть виконуваний файл StatPrism, щоб відкрити програму."
 

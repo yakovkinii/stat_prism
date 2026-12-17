@@ -10,7 +10,7 @@ of them on or off.
 - **Data source.** Like analyses, each step reads from a source. **Auto** means "the output
   of the previous step", so a chain flows naturally from one step to the next.
 - **Most steps add a new column** and leave the source column in place (for example, *Group
-  Values*, *One-hot encoding*). A few replace a column **in place** (*Transform Column*) or
+  Values*, *One-hot encoding*). A few replace a column **in place** (*Transform Column*, *Rename Column(s)*) or
   remove rows (*Filter*, the outlier steps, *Response Quality*, *Impute ▸ Remove rows*).
 - **Toggleable steps.** *Filter*, the outlier steps, and *Response Quality* have an
   enable/disable switch on their card, so you can compare results with and without them without
@@ -24,6 +24,7 @@ The pages below describe each step.
 
 preprocess
 transform
+rename
 calculate-scale
 arrange
 invert-scale

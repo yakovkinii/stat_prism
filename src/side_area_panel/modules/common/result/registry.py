@@ -32,6 +32,7 @@ from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_result import I
 from src.side_area_panel.modules.dp_onehot.dp_onehot_result import OneHotResult
 from src.side_area_panel.modules.dp_outliers.dp_outliers_result import OutliersResult
 from src.side_area_panel.modules.dp_preprocess.dp_preprocess_result import PreprocessResult
+from src.side_area_panel.modules.dp_rename.dp_rename_result import RenameResult
 from src.side_area_panel.modules.dp_select_id.dp_select_id_result import SelectIDResult
 from src.side_area_panel.modules.dp_split_multiselect.dp_split_multiselect_result import SplitMultiSelectResult
 from src.side_area_panel.modules.dp_transform.dp_transform_result import TransformResult
@@ -64,6 +65,7 @@ RESULTS: Dict[
         InvertScaleResult,
         FilterDataResult,
         PreprocessResult,
+        RenameResult,
         GroupValuesResult,
         SelectIDResult,
         OutliersResult,

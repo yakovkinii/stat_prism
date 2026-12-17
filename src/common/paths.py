@@ -41,3 +41,24 @@ def user_data_dir() -> Path:
         return Path(home) / "Library" / "Application Support" / APP_DIR_NAME
     base = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
     return Path(base) / APP_DIR_NAME
+
+
+def user_log_dir() -> Path:
+    """The per-user directory for StatPrism's log file, by each platform's convention.
+
+    On macOS an app must not write inside its own ``.app`` bundle (it may be read-only, and it
+    breaks code signing / app translocation), so logs go to the Apple-standard ``~/Library/Logs``
+    rather than next to the executable. (Stdlib only, so it is safe to call before QApplication.)
+
+    * Windows: ``%LOCALAPPDATA%\\StatPrism\\logs``   (fallback: ``~/StatPrism/logs``)
+    * macOS:   ``~/Library/Logs/StatPrism``
+    * Linux:   ``$XDG_STATE_HOME/StatPrism/logs``    (fallback: ``~/.local/state/StatPrism/logs``)
+    """
+    home = os.path.expanduser("~")
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or home
+        return Path(base) / APP_DIR_NAME / "logs"
+    if sys.platform == "darwin":
+        return Path(home) / "Library" / "Logs" / APP_DIR_NAME
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state")
+    return Path(base) / APP_DIR_NAME / "logs"
