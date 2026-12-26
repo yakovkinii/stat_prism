@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,20 +20,22 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QAbstractButton
 
+from src.pyside_ext.controls import primary_text_color
 from src.pyside_ext.styling import Style
 
 
 class ToggleSwitch(QAbstractButton):
-    def __init__(self, parent=None, width: int = 46, height: int = 24):
+    def __init__(self, parent=None, width: int = 38, height: int = 20):
         super().__init__(parent)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._w = width
         self._h = height
         self.setFixedSize(self._w, self._h)
-        self._on_color = QColor(str(Style.Color.ToggleOn.value))
-        self._off_color = QColor(str(Style.Color.ToggleOff.value))
-        self._knob_color = QColor(str(Style.Color.Text.value))
+        self._on_color = QColor(Style.Color.Highlight.value)
+        self._off_color = QColor(Style.Color.BorderElevated.value)
+        self._on_knob_color = QColor(str(primary_text_color()))
+        self._off_knob_color = QColor("white")
 
     def sizeHint(self) -> QSize:
         return QSize(self._w, self._h)
@@ -50,5 +52,5 @@ class ToggleSwitch(QAbstractButton):
         margin = 3
         diameter = self._h - 2 * margin
         x = (self._w - diameter - margin) if self.isChecked() else margin
-        painter.setBrush(self._knob_color)
+        painter.setBrush(self._on_knob_color if self.isChecked() else self._off_knob_color)
         painter.drawEllipse(QRectF(x, margin, diameter, diameter))

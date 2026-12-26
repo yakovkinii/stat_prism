@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,13 +20,10 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from src.common.ui_constructor import create_simple_tool_button_qta
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.controls import style_field, style_frame
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig, ItemInSidePanelWithAutoConfigHolder
 from src.side_area_panel.iispwac.iispwac_combobox import IISPWACComboBox
 from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
-from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
 from src.side_area_panel.iispwac.iispwac_text_edit import IISPWACLongTextEdit
 from src.side_area_panel.modules.base.base import BaseModulePanel
 
@@ -40,7 +37,7 @@ class IISPWACAllocationRows(ItemInSidePanelWithAutoConfig):
         self.name = name
         self.widget = QFrame(parent_widget)
         self.layout = QVBoxLayout(self.widget)
-        self.layout.setContentsMargins(2, 2, 2, 2)
+        self.layout.setContentsMargins(6, 6, 6, 6)
         self.layout.setSpacing(5)
 
         title = QLabel("Allocation:", self.widget)
@@ -80,10 +77,10 @@ class IISPWACAllocationRows(ItemInSidePanelWithAutoConfig):
         }
 
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     def clear_alert(self):
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
     def _add_clicked(self):
         next_value = str(len(self.rows) + 1)
@@ -100,12 +97,14 @@ class IISPWACAllocationRows(ItemInSidePanelWithAutoConfig):
         value_edit = QLineEdit(row_widget)
         value_edit.setPlaceholderText("Value")
         value_edit.setText(value)
+        style_field(value_edit)
         value_edit.editingFinished.connect(self.on_recalculate)
         row_layout.addWidget(value_edit, 2)
 
         amount_edit = QLineEdit(row_widget)
         amount_edit.setPlaceholderText("Count / %")
         amount_edit.setText(amount)
+        style_field(amount_edit)
         amount_edit.editingFinished.connect(self.on_recalculate)
         row_layout.addWidget(amount_edit, 1)
 
@@ -136,13 +135,8 @@ class IISPWACAllocationRows(ItemInSidePanelWithAutoConfig):
             amount.setReadOnly(is_last)
             if is_last:
                 amount.setText("remaining")
-                set_stylesheet(
-                    amount, css(color=Style.Color.SecondaryText, background_color=Style.Color.BackgroundElevated)
-                )
-            else:
-                if amount.text().strip().lower() == "remaining":
-                    amount.setText("")
-                set_stylesheet(amount, css(color=Style.Color.Text, background_color=Style.Color.Background))
+            elif amount.text().strip().lower() == "remaining":
+                amount.setText("")
             amount.blockSignals(False)
 
     def _clear_rows(self):
@@ -156,7 +150,6 @@ class IISPWACAllocationRows(ItemInSidePanelWithAutoConfig):
 
 class Elements(ItemInSidePanelWithAutoConfigHolder):
     data_source = IISPWACDataSource()
-    spacer = IISPWACSpacer()
     new_name = IISPWACLongTextEdit(label_text="New column name:")
     assignment_mode = IISPWACComboBox(label_text="Assignment mode:", items=["Counts", "Percentages"])
     allocations = IISPWACAllocationRows()

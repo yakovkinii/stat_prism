@@ -7,5 +7,5 @@ everywhere.
 
 The new columns are numeric, so each can be summarized (its mean is the proportion who
 chose that option) or correlated, and together they feed the **Multiple Response** analysis
-(see {doc}`../analyses/multiple-response`). Set the **delimiter** (comma by default) and an
-optional name **prefix**.
+(see {doc}`../analyses/multiple-response`). Set the **separator between answers** (comma if
+left empty) and an optional name **prefix**.

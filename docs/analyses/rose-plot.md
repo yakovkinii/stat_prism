@@ -18,8 +18,8 @@ of separate bar charts.
 
 ## Inputs
 
-- **Columns (numeric / ordinal)**: one to twelve columns, one ray each.
-- No grouping: the plot summarises each column across all respondents.
+- **Columns (numeric / ordinal)**: one or more columns, one ray each.
+- No grouping: the plot summarizes each column across all respondents.
 
 ## Options
 
@@ -33,25 +33,25 @@ Scale
   automatically from the data (the minimum is clamped to 0 when all values are non-negative).
 
 Plot settings
-: **Colors** — the colour map for the rays (`hsv`, `twilight`, `rainbow`, `turbo`, or **Auto**
-  for the StatPrism palette). **Ray values** prints each ray's aggregate just outside the rim;
+: **Colors** — the color map for the rays (`hsv`, `twilight`, `rainbow`, `turbo`, or **Auto**
+  for the StatPrism palette). **Show values** prints each ray's aggregate just outside the rim;
   **Decimal places** rounds those printed values to a fixed number of places — by default one
   more than the data's own precision (so an aggregate such as the mean keeps a useful digit),
-  or **Off** for the full value — and **Value label distance** moves them further out from the
-  rim. **Angular gap** adds space
+  or **Off** for the full value — and **Value distance** moves them further out from the
+  rim. **Ray gap** adds space
   between the rays. **Trim long labels** shortens long column names in the legend. **Group
   shading** shades alternating blocks of *N* rays — and the matching legend rows — so groups are
-  easy to count when there are many columns (off by default; **Shade color** and **Shade alpha**
-  tune the band when it is on). The shared figure controls (size, fonts, colours) also apply.
+  easy to count when there are many columns (off by default; **Shade color** and **Shade opacity**
+  tune the band when it is on). The shared figure controls (size, fonts, colors) also apply.
 
 ## Output
 
-- A **rose plot** figure: one colour-coded ray per column, each ray identified by colour in the
-  legend, with its aggregate value printed at the rim (when **Ray values** is on).
+- A **rose plot** figure: one color-coded ray per column, each ray identified by color in the
+  legend, with its aggregate value printed at the rim (when **Show values** is on).
 
 ## Notes
 
-- Each ray is identified by its **colour** (see the legend), not by a number, so column names
+- Each ray is identified by its **color** (see the legend), not by a number, so column names
   that already contain numbers do not clash with ray labels.
 - Columns with no numeric values to aggregate are dropped from the plot.
 - The plot embeds directly in copied and exported output, like every other StatPrism figure.

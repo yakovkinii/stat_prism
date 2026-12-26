@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -32,9 +32,9 @@ def rgba_tuple_from_rgb_and_a(rgb: Tuple[int, int, int], a: int) -> Tuple[float,
 
 
 class Colors:
-    def __init__(self):
-        # Palette comes from the active theme so series colors follow the theme.
-        self.colors = list(THEME.current.palette)
+    def __init__(self, palette=None):
+        # Palette comes from the active theme by default, so series colors follow the theme.
+        self.colors = list(palette if palette is not None else THEME.current.palette)
         self.index = 0
 
     def get_color_list(self):

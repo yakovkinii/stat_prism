@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,19 +16,53 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-from PySide6 import QtCore, QtWidgets
+import qtawesome as qta
+from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QTextEdit
 
 from src.common.decorators import log_method
+from src.pyside_ext.controls import style_combo
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 
 
 class NoScrollComboBox(QComboBox):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        style_combo(self)
+
     def wheelEvent(self, event):
         event.ignore()
+
+    def paintEvent(self, event):
+        option = QtWidgets.QStyleOptionComboBox()
+        self.initStyleOption(option)
+        style = QtWidgets.QStyle
+        room = (
+            self.style()
+            .subControlRect(style.ComplexControl.CC_ComboBox, option, style.SubControl.SC_ComboBoxEditField, self)
+            .width()
+            - 4
+        )
+        if self.fontMetrics().horizontalAdvance(option.currentText) > room:
+            # Qt cuts a long text off without an ellipsis.
+            option.currentText = self.fontMetrics().elidedText(
+                option.currentText, QtCore.Qt.TextElideMode.ElideRight, room
+            )
+            painter = QtWidgets.QStylePainter(self)
+            painter.drawComplexControl(style.ComplexControl.CC_ComboBox, option)
+            painter.drawControl(style.ControlElement.CE_ComboBoxLabel, option)
+            painter.end()
+        else:
+            super().paintEvent(event)
+        # A combo box whose border is styled (see controls.style_combo) loses its native arrow.
+        if "::down-arrow" in self.styleSheet():
+            color = Style.Color.SecondaryText if self.isEnabled() else Style.Color.BorderElevated
+            size = 16
+            area = QtCore.QRect(self.width() - size - 4, (self.height() - size) // 2, size, size)
+            qta.icon("mdi6.chevron-down", color=color.value).paint(QtGui.QPainter(self), area)
 
 
 class QWidgetClickable(QFrame):
@@ -53,6 +87,14 @@ class QListWidgetClickable(QtWidgets.QListWidget):
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
         self.reasonable_number_of_columns = 6
         self.height = 20
+        self.placeholder = ""  # muted text shown while the list is empty
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.placeholder and self.count() == 0:
+            painter = QtGui.QPainter(self.viewport())
+            painter.setPen(QtGui.QColor(Style.Color.SecondaryText.value))
+            painter.drawText(self.viewport().rect(), Qt.AlignmentFlag.AlignCenter, self.placeholder)
 
     @log_method
     def mousePressEvent(self, event):
@@ -66,7 +108,8 @@ class QListWidgetClickable(QtWidgets.QListWidget):
         return self.sizeHint()
 
     def calculate_height(self):
-        new_height = self.height * self.reasonable_number_of_columns + 2
+        frame = 6  # border and padding of the list, top and bottom together
+        new_height = self.height * self.reasonable_number_of_columns + frame
         if self.horizontalScrollBar().isVisible():
             new_height += self.horizontalScrollBar().height()
         return new_height

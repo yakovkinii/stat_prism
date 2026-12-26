@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,7 +21,7 @@ import logging
 import qtawesome as qta
 from PySide6.QtCore import QMimeData, QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from src.common.decorators import log_method
 from src.common.progress import with_progress
@@ -32,13 +32,14 @@ from src.main_area_panel.result_display.base import BaseResultDisplay
 from src.main_area_panel.result_display.elements.result_label import EditableTitle
 from src.main_area_panel.result_display.plot_result_element import PlotResultElementDisplay, ZoomedPlotView
 from src.main_area_panel.result_display.table_result_element import TableResultElementDisplay
-from src.main_area_panel.show_in_main_area_popup import view_widget_in_popup
+from src.main_area_panel.show_in_main_area_popup import view_text_in_popup, view_widget_in_popup
 from src.pyside_ext.elements.utility.layout_helpers import empty_widget, widget_in_layout
 from src.pyside_ext.elements.utility.primitive_elements import QWidgetClickable
 from src.pyside_ext.flow_layout import FlowLayout
-from src.pyside_ext.markup import css
+from src.pyside_ext.markup import HTML, css, escape_stray_less_than
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
+from src.savefile.json_store import analysis_inputs
 from src.side_area_panel.blueprint.registry import PanelRegistry
 from src.side_area_panel.modules.common.inline_filter import (
     broken_filter_indices,
@@ -82,26 +83,13 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
 
         # Editable in place: clicking the title renames it; clicking beside it activates the card.
         self.label = widget_in_layout(
-            widget=EditableTitle(parent=self.header_widget, result_id=result_id),
+            widget=EditableTitle(self.header_widget, result_id, on_rename=self.root_class.mark_dirty),
             layout=self.header_layout,
         )
 
         self.header_layout.addStretch()
 
         self.collapsed = False
-        self.collapse_button = widget_in_layout(
-            widget=create_simple_tool_button_qta(
-                parent=self.header_widget,
-                icon_path="mdi6.chevron-up",
-                icon_size=QSize(20, 20),
-            ),
-            layout=self.header_layout,
-            alignment=Qt.AlignmentFlag.AlignTop,
-            setup=lambda w, l: [
-                w.setToolTip("Collapse / expand"),
-                w.clicked.connect(self.toggle_collapsed),
-            ],
-        )
 
         self.recalculate_button = widget_in_layout(
             widget=create_simple_tool_button_qta(
@@ -112,7 +100,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             layout=self.header_layout,
             alignment=Qt.AlignmentFlag.AlignTop,
             setup=lambda w, l: [
-                w.setToolTip("Refresh"),
+                w.setToolTip("Recalculate"),
                 w.clicked.connect(self.recalculate),
             ],
         )
@@ -126,7 +114,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             layout=self.header_layout,
             alignment=Qt.AlignmentFlag.AlignTop,
             setup=lambda w, l: [
-                w.setToolTip("Reset & refresh"),
+                w.setToolTip("Reset and recalculate"),
                 w.clicked.connect(self.recalculate_full),
             ],
         )
@@ -232,6 +220,21 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         )
         self.description_popup = None
 
+        # Last in the row on every kind of card, so expand / collapse is always in the same place.
+        self.collapse_button = widget_in_layout(
+            widget=create_simple_tool_button_qta(
+                parent=self.header_widget,
+                icon_path="mdi6.chevron-up",
+                icon_size=QSize(22, 22),
+            ),
+            layout=self.header_layout,
+            alignment=Qt.AlignmentFlag.AlignTop,
+            setup=lambda w, l: [
+                w.setToolTip("Collapse / expand"),
+                w.clicked.connect(self.toggle_collapsed),
+            ],
+        )
+
         # Per-analysis inline-filter block: a brief summary, one row per filter (rows-removed count
         # + eye / configure / delete), and an always-present Add button. Sits just under the title,
         # inside the body, so it collapses with the rest of the card.
@@ -257,6 +260,14 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             inner_layout_class=QVBoxLayout,
             setup=lambda w, l: [l.setContentsMargins(0, 0, 0, 0), l.setSpacing(3)],
         )
+
+        self.notes_label = QLabel(self.widget)
+        self.notes_label.setWordWrap(True)
+        self.notes_label.setTextFormat(Qt.TextFormat.RichText)
+        self.notes_label.setContentsMargins(6, 0, 20, 0)
+        self.notes_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)  # clicks select the study
+        set_stylesheet(self.notes_label, css(color=Style.Color.SecondaryText, font_size=Style.FontSize.smaller))
+        self.layout.addWidget(self.notes_label)
 
         self.html_result_elements_container, self.html_result_elements_container_layout = empty_widget(
             widget_class=QWidgetClickable,
@@ -299,6 +310,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         """Collapse the study to its header (title + buttons) only, or expand it back."""
         self.collapsed = collapsed
         self.filter_block.setVisible(not collapsed)
+        self.notes_label.setVisible(not collapsed and bool(self.notes_label.text()))
         self.html_result_elements_container.setVisible(not collapsed)
         self.plot_result_elements_container.setVisible(not collapsed)
         self.collapse_button.setIcon(qta.icon("mdi6.chevron-down" if collapsed else "mdi6.chevron-up", color="#888"))
@@ -307,12 +319,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         self.copy_button.setIcon(qta.icon("fa.check", color="#4CAF50"))
 
         result = RESULTS[self.result_id]
-        full_html = "<html><body>"
-
-        # Lead with the inline-filter summary so the copied output records what was filtered.
-        filters_html = self._filters_html()
-        if filters_html:
-            full_html += filters_html + "<br><br>"
+        full_html = self.preamble_html()
 
         for element in result.result_elements:
             if isinstance(element, HTMLTableV2):
@@ -321,37 +328,36 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
                 full_html += element.get_html()
             full_html += "<br><br>"
 
-        full_html += "</body></html>"
-
         mime_data = QMimeData()
-        mime_data.setHtml(full_html)
+        mime_data.setHtml(HTML.page(full_html))
         QGuiApplication.clipboard().setMimeData(mime_data)
 
-        QTimer.singleShot(500, lambda: self.copy_button.setIcon(qta.icon("fa.copy", color="#888")))
+        QTimer.singleShot(500, self.copy_button, lambda: self.copy_button.setIcon(qta.icon("fa.copy", color="#888")))
 
     def recalculate(self):
-        panel = self.root_class.settings_panel.panels[RESULTS[self.result_id].settings_panel_index]
-        panel.configure(self.result_id)
-        panel.recalculate()
-        self.set_stale(False)
+        self.root_class.main_area_panel.recalculate_result(self.result_id)
 
     def set_stale(self, stale: bool):
         """Flag this study as out of date (manual-recalculate mode): tint the Refresh button
         an alarm color and set the result's needs_update. Reset when it is recalculated."""
-        RESULTS[self.result_id].needs_update = stale
+        result = RESULTS[self.result_id]
+        result.needs_update = stale
+        if not stale:
+            result.computed_from = analysis_inputs(DATA_MANAGER, RESULTS, self.result_id)
         self.recalculate_button.setIcon(qta.icon("ph.arrows-clockwise-bold", color="#e0a030" if stale else "#888"))
 
     def recalculate_full(self):
         # Drop the cache of user edits (axis titles, plot colors, table numbers...) so
         # every element rebuilds from its module defaults, then recalculate normally.
         RESULTS[self.result_id].old_result_elements = {}
+        RESULTS[self.result_id]._saved_element_settings = {}
         self.recalculate()
 
     def delete(self):
         if not self.deleting:
             self.delete_button.setIcon(qta.icon("mdi6.delete-alert", color="#AF4C50"))
             self.deleting = True
-            QTimer.singleShot(1500, lambda: self.set_not_deleting())
+            QTimer.singleShot(1500, self.delete_button, lambda: self.set_not_deleting())
         else:
             self.deleted = True
             self.parent_class.delete_result(self.result_id)
@@ -368,30 +374,11 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         plot-zoom popup."""
         description_html = getattr(RESULTS[self.result_id], "description", "") or ""
 
-        container = QWidget()
-        container_layout = QVBoxLayout(container)
-        container_layout.setContentsMargins(0, 0, 0, 0)
-        browser = QTextBrowser(container)
-        browser.setOpenExternalLinks(True)
-        browser.setHtml(description_html)
-        container_layout.addWidget(browser)
-        container.setFixedSize(QSize(620, 680))
-        set_stylesheet(
-            browser,
-            css(
-                background_color=Style.Color.BackgroundElevated,
-                color=Style.Color.Text,
-                border=Style.General.border,
-                border_color=Style.Color.BorderElevated,
-                border_radius="8px",
-                padding="16px",
-            ),
-        )
-
         self._close_description_popup()
-        self.description_popup = view_widget_in_popup(
+        self.description_popup = view_text_in_popup(
             parent=self.root_class.main_area_panel.widget,
-            widget=container,
+            html=description_html,
+            width=620,
             handler_on_close=self._on_description_popup_closed,
         )
 
@@ -577,6 +564,11 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         delete.setToolTip("Delete (click again to confirm)")
         delete.clicked.connect(lambda _=False, i=index, b=delete: self._delete_filter_clicked(i, b))
 
+    def preamble_html(self):
+        """What precedes the tables and plots in every copy and export: the inline filters and the notes."""
+        parts = [self._filters_html(), RESULTS[self.result_id].notes_html()]
+        return escape_stray_less_than("".join(f"{part}<br><br>" for part in parts if part))
+
     def _filters_html(self):
         """HTML summary of the inline filters, for the copied output (empty when none)."""
         info, _base, _total_removed = self._filter_rows_info()
@@ -624,7 +616,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         else:
             self._armed_delete_index = filter_index
             button.setIcon(qta.icon("mdi6.delete-alert", color="#AF4C50"))
-            QTimer.singleShot(1500, lambda i=filter_index: self._disarm_delete(i))
+            QTimer.singleShot(1500, button, lambda i=filter_index: self._disarm_delete(i))
 
     def _disarm_delete(self, filter_index):
         if self._armed_delete_index == filter_index:
@@ -632,6 +624,9 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             self.refresh_filters()
 
     def _do_delete_filter(self, filter_index):
+        if self._active_filter_index is not None:
+            # The filter panel is open and knows its filter by position, which is about to change.
+            self.activate_result(self.result_id, None)
         filters = get_inline_filters(RESULTS[self.result_id])
         if 0 <= filter_index < len(filters):
             del filters[filter_index]
@@ -644,6 +639,8 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
         self._close_zoom_popup()
         self.label.refresh()  # in case a reset reverted the title to the module type name
         self.refresh_filters()
+        self.notes_label.setText(RESULTS[self.result_id].notes_html())
+        self.notes_label.setVisible(not self.collapsed and bool(self.notes_label.text()))
         while self.html_result_elements_container_layout.count():
             item = self.html_result_elements_container_layout.takeAt(0)
             if item.widget():
@@ -699,4 +696,6 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             )
 
         else:
-            self.element_display_objects[focused_result_element_id].remove_focus(focused_result_element_id)
+            element = self.element_display_objects.get(focused_result_element_id)
+            if element is not None:  # else the card was rebuilt with fewer elements
+                element.remove_focus(focused_result_element_id)

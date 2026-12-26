@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -53,4 +53,4 @@ class ArrangeColumnsResult(BaseResult):
 
     def update_description(self):
         order = self.config.order or []
-        self.description = f"Columns ordered ({len(order)}): " + (", ".join(order) if order else "none")
+        self.description = f"Columns ordered: {len(order)}"

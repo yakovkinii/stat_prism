@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-15 18:32+0100\n"
+"POT-Creation-Date: 2026-12-26 15:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/paired.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:1
 msgid "Paired / repeated measures"
 msgstr "Парні / повторні вимірювання"
 
-#: ../../analyses/paired.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:3
 msgid ""
 "Compares two or more **conditions measured on the same respondents** "
 "(within-subject), held in separate columns."
@@ -32,11 +31,11 @@ msgstr ""
 "Порівнює дві або більше **умов, виміряних на тих самих респондентах** "
 "(для залежних вибірок), що містяться в окремих колонках."
 
-#: ../../analyses/paired.md:6
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:6
 msgid "When to use it"
 msgstr "Коли використовувати"
 
-#: ../../analyses/paired.md:8
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:8
 msgid ""
 "When each row has several measurements to compare – for example, a pre-"
 "test and a post-test column, or three time points – rather than separate "
@@ -46,17 +45,17 @@ msgstr ""
 "колонку передтесту і колонку післятесту, або три часові точки – а не "
 "окремі групи людей."
 
-#: ../../analyses/paired.md:11
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:11
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/paired.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:13
 msgid "**Conditions**: two or more numeric columns, one per condition/time point."
 msgstr ""
 "**Умови**: дві або більше числові колонки, по одній на кожну умову/часову"
 " точку."
 
-#: ../../analyses/paired.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:15
 msgid ""
 "With two conditions you get a paired test; with three or more, a "
 "repeated-measures test."
@@ -64,15 +63,15 @@ msgstr ""
 "За двох умов ви отримуєте парний тест; за трьох або більше – тест для "
 "повторних вимірювань."
 
-#: ../../analyses/paired.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:17
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/paired.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:19
 msgid "Method"
 msgstr "Метод"
 
-#: ../../analyses/paired.md:20
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:20
 msgid ""
 "**Detect automatically**, **Parametric** (paired *t* / repeated-measures "
 "ANOVA), or **Non-parametric** (Wilcoxon signed-rank / Friedman)."
@@ -81,11 +80,11 @@ msgstr ""
 "повторних вимірювань) або **Non-parametric** (знаково-рангового "
 "Вілкоксона / Фрідмана)."
 
-#: ../../analyses/paired.md:23
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:23
 msgid "Assumption checks"
 msgstr "Перевірка припущень"
 
-#: ../../analyses/paired.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:24
 msgid ""
 "**Auto / Yes / No** – the normality check on the differences (plus a "
 "sphericity check for three or more conditions). (With *Detect "
@@ -95,48 +94,49 @@ msgid ""
 "produced for it."
 msgstr ""
 "**Auto / Yes / No** – перевірка нормальності різниць (плюс перевірка "
-"сферичності для трьох і більше умов). (З *Detect automatically* перевірки "
-"припущень мають бути ввімкнені.) Таблиця припущень показується лише тоді, "
-"коли використовується **параметричне** сімейство; непараметричний (ранговий) "
-"тест на них не спирається, тож для нього таблиця припущень не створюється."
+"сферичності для трьох і більше умов). (З *Detect automatically* перевірки"
+" припущень мають бути ввімкнені.) Таблиця припущень показується лише "
+"тоді, коли використовується **параметричне** сімейство; непараметричний "
+"(ранговий) тест на них не спирається, тож для нього таблиця припущень не "
+"створюється."
 
-#: ../../analyses/paired.md:29
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:29
 msgid "Other"
 msgstr "Інше"
 
-#: ../../analyses/paired.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:30
 msgid ""
 "**Effect size / post-hoc**, **Verbal indicators** (in-table columns), "
 "**Verbal report** (dropdown for how much written interpretation: None / "
-"Key findings / Significant only / Full), **Number conditions**, and "
-"**Plots**. When plots are on, **Plot significant only** is on by default "
-"and shows the condition plot only when the selected paired/repeated-"
-"measures test is significant."
+"Headline / Key findings / Significant only / Full), **Number "
+"conditions**, and **Plots**. When plots are on, **Plot significant only**"
+" is on by default and shows the condition plot only when the selected "
+"paired/repeated-measures test is significant."
 msgstr ""
 "**Розмір ефекту / post-hoc**, **Verbal indicators** (колонки в таблиці), "
 "**Словесний звіт** (dropdown для вибору обсягу письмової інтерпретації: "
-"None / Key findings / Significant only / Full), **Number conditions** та "
-"**Plots**. Коли графіки увімкнено, **Plot significant only** увімкнено за"
-" замовчуванням і показує графік умов лише тоді, коли обраний парний тест "
-"/ тест для повторних вимірювань є значущим."
+"None / Headline / Key findings / Significant only / Full), **Number "
+"conditions** та **Plots**. Коли графіки увімкнено, **Plot significant "
+"only** увімкнено за замовчуванням і показує графік умов лише тоді, коли "
+"обраний парний тест / тест для повторних вимірювань є значущим."
 
-#: ../../analyses/paired.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:36
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/paired.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:38
 msgid "A **descriptives** table across conditions."
 msgstr "Таблиця **описових статистик** за умовами."
 
-#: ../../analyses/paired.md:39
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:39
 msgid ""
 "A **normality** (and, for three or more conditions, **sphericity**) table"
 " — only on the parametric route, when checks are on."
 msgstr ""
-"Таблиця **нормальності** (і, для трьох і більше умов, **сферичності**) — лише "
-"на параметричному шляху, коли ввімкнені перевірки."
+"Таблиця **нормальності** (і, для трьох і більше умов, **сферичності**) — "
+"лише на параметричному шляху, коли ввімкнені перевірки."
 
-#: ../../analyses/paired.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:41
 msgid ""
 "The **test** result with the appropriate statistic, *p*, and effect size "
 "(e.g. Cohen's *d*z, generalized eta-squared, Kendall's *W*, or rank-"
@@ -146,53 +146,39 @@ msgstr ""
 "(наприклад, *d*z Коена, узагальнене eta-квадрат, *W* Кендалла або "
 "рангово-бісеріальна кореляція)."
 
-#: ../../analyses/paired.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:43
 msgid "Post-hoc comparisons for three or more conditions."
 msgstr "Post-hoc порівняння для трьох або більше умов."
 
-#: ../../analyses/paired.md:45
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:45
+msgid ""
+"If sphericity is violated, the repeated-measures ANOVA is reported with "
+"the Greenhouse–Geisser correction: its *df*, its *p* and the verdict. "
+"Otherwise the corrected *p* is given in the note."
+msgstr ""
+"Якщо сферичність порушено, ANOVA з повторними вимірюваннями наводиться з "
+"поправкою Грінхауса–Гайссера: її *df*, її *p* і висновок. Інакше "
+"поправлене *p* вказано у примітці."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:48
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/paired.md:47
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:50
+msgid ""
+"Ordinal answers are compared on one scale shared by all conditions. If "
+"the columns have their own orders set in **Preprocess**, the orders must "
+"agree; otherwise the study asks you to correct them."
+msgstr ""
+"Порядкові відповіді порівнюються на одній шкалі, спільній для всіх умов. "
+"Якщо в **Preprocess** для колонок задано власний порядок, ці порядки "
+"мають узгоджуватися; інакше аналіз попросить їх виправити."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/paired.md:53
 msgid ""
 "Rows missing any condition are dropped (complete-case analysis), so all "
 "conditions are compared on the same respondents."
 msgstr ""
 "Рядки, у яких відсутня будь-яка умова, відкидаються (аналіз лише повних "
 "спостережень), тож усі умови порівнюються на тих самих респондентах."
-
-#~ msgid ""
-#~ "When each row has several measurements"
-#~ " to compare — for example, a "
-#~ "pre-test and a post-test column, "
-#~ "or three time points — rather than"
-#~ " separate groups of people."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Conditions** — two or more numeric "
-#~ "columns, one per condition/time point."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Auto / Yes / No** — includes "
-#~ "a normality check on the differences."
-#~ " (With *Detect automatically*, assumption "
-#~ "checks must be on.)"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Auto / Yes / No** – includes "
-#~ "a normality check on the differences."
-#~ " (With *Detect automatically*, assumption "
-#~ "checks must be on.)"
-#~ msgstr ""
-#~ "**Auto / Yes / No** – включає "
-#~ "перевірку нормальності різниць. (З *Detect "
-#~ "automatically* перевірка припущень має бути"
-#~ " увімкнена.)"
-
-#~ msgid "A **normality** table (when checks are on)."
-#~ msgstr "Таблиця **нормальності** (коли перевірки ввімкнено)."
 

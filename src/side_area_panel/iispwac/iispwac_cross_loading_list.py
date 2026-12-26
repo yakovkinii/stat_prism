@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,15 +20,15 @@ from PySide6.QtWidgets import QCheckBox, QLabel, QVBoxLayout, QWidget
 
 from src.common.constant import RARROW
 from src.common.decorators import log_method_noarg
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.controls import fit_check_box_text, style_frame
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
+from src.side_area_panel.iispwac.iispwac_path_builder import resolve_factor_labels
 from src.side_area_panel.modules.common.result.registry import RESULTS
+from src.side_area_panel.modules.common.utility import format_r_apa
 
 
 class IISPWACCrossLoadingList(ItemInSidePanelWithAutoConfig):
-    def __init__(self, label_text="Apply cross-loadings:"):
+    def __init__(self, label_text="Apply cross-loadings"):
         super().__init__()
         self.label_text = label_text
         self.pairs = []  # list of ((item, factor_index), QCheckBox)
@@ -39,7 +39,7 @@ class IISPWACCrossLoadingList(ItemInSidePanelWithAutoConfig):
         self.layout = QVBoxLayout(self.widget)
         self.layout.setContentsMargins(5, 5, 5, 5)
         self.layout.setSpacing(3)
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
         self.label = QLabel(self.label_text, self.widget)
         self.layout.addWidget(self.label)
         self.container = QWidget(self.widget)
@@ -76,21 +76,24 @@ class IISPWACCrossLoadingList(ItemInSidePanelWithAutoConfig):
         self.pairs = []
         # Show the full suggestion count (e.g. "(54)") even though only the top few are listed.
         shown = total_suggestions if total_suggestions is not None else len(candidates)
-        self.label.setText(f"{self.label_text} ({shown})")
+        self.label.setText(f"{self.label_text} ({shown}):")
         for item, fi, score in candidates:
-            text = f"{item} {RARROW} F{fi + 1}" + (f"  (r={score:.2f})" if score is not None else "")
-            checkbox = QCheckBox(text, self.container)
-            checkbox.setToolTip(text)
+            factor = resolve_factor_labels(kwargs.get("factor_names"), fi + 1)[fi]
+            suffix = f" {RARROW} {factor}" + (f"  (r = {format_r_apa(score)})" if score is not None else "")
+            checkbox = QCheckBox(self.container)
+            fit_check_box_text(checkbox, [item], "", suffix, width=255)
             checkbox.setChecked((item, fi) in approved_keys)
             checkbox.stateChanged.connect(self.on_changed)
             self.container_layout.addWidget(checkbox)
             self.pairs.append(((item, fi), checkbox))
+        self.widget.setVisible(bool(candidates))
 
     def _clear_container(self):
         while self.container_layout.count():
             item = self.container_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
     def get_kwargs(self):
@@ -99,11 +102,11 @@ class IISPWACCrossLoadingList(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
     def on_changed(self, *args):
         self.on_recalculate()

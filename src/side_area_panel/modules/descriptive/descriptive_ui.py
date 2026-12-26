@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -118,7 +118,9 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
     show_normality = IISPWACCheckBox(label_text="Normality test", default_state=True, visible_when=_has_quantitative)
     normality_test = IISPWACComboBox(
-        label_text="Normality test:", items=NORMALITY_TESTS, visible_when=_has_quantitative
+        label_text="Normality test:",
+        items=NORMALITY_TESTS,
+        visible_when=lambda kwargs: kwargs.get("show_normality") is not False and _has_quantitative(kwargs),
     )
     verbal_indicators = IISPWACCheckBox(label_text="Verbal indicators in tables", default_state=False)
     interpretation = IISPWACComboBox(label_text=PROSE_LABEL, items=PROSE_LEVELS)
@@ -129,7 +131,9 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
     show_box = IISPWACCheckBox(label_text="Box plots", default_state=False, visible_when=_has_quantitative)
     mark_outliers = IISPWACCheckBox(
-        label_text="Label outliers on box plots", default_state=False, visible_when=_has_quantitative
+        label_text="Label outliers on box plots",
+        default_state=False,
+        visible_when=lambda kwargs: bool(kwargs.get("show_box")) and _has_quantitative(kwargs),
     )
     show_frequency_bars = IISPWACCheckBox(
         label_text="Frequency bar charts", default_state=False, visible_when=_has_plottable_categories
@@ -155,7 +159,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         min_value=0.0,
         max_value=0.8,
         default_value=0.42,
-        decimals=1,
+        decimals=2,
         step=0.1,
         visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
     )
@@ -203,13 +207,17 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         min_value=0.1,
         max_value=2.0,
         default_value=0.75,
-        decimals=1,
+        decimals=2,
         step=0.1,
         visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
     )
     show_qq = IISPWACCheckBox(label_text="Q-Q plots", default_state=False, visible_when=_has_quantitative)
     # --- Distribution-plot controls ---
-    show_kde = IISPWACCheckBox(label_text="Show KDE curve", default_state=True, visible_when=_has_quantitative)
+    show_kde = IISPWACCheckBox(
+        label_text="Show KDE curve",
+        default_state=True,
+        visible_when=lambda kwargs: bool(kwargs.get("show_distribution")) and _has_quantitative(kwargs),
+    )
     # Bin / KDE controls only apply while distribution plots (and KDE) are shown, and only for
     # quantitative variables.
     # Bin width has no clean default (auto = data-dependent), so it is off by default and the manual

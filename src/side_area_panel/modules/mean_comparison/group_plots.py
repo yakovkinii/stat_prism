@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,14 +20,20 @@
 result builders (which only differed in the element-name prefix)."""
 
 import numpy as np
-from scipy.stats import gaussian_kde
 
 from src.common.constant import ColumnType
 from src.common.qcolor import Colors
 from src.common.translations import t
 from src.data.data import infer_ordinal_order
+from src.side_area_panel.modules.common.mathematics.density import density_curve
 from src.side_area_panel.modules.common.result.plot_result import Bar, BarPlotConfig, Line, LinePlotConfig, PlotV2
-from src.side_area_panel.modules.descriptive.plot import _histogram_edges, create_box_plot, ordinal_axis_tick_labels
+from src.side_area_panel.modules.descriptive.plot import (
+    MAX_HISTOGRAM_BARS,
+    _histogram_edges,
+    create_box_plot,
+    histogram_bar_count,
+    ordinal_axis_tick_labels,
+)
 
 
 def _parse_positive_float(text):
@@ -89,6 +95,18 @@ def add_group_distribution_plots(
         col_series = work[col].dropna()
         if col_series.empty:
             continue
+        box_plot = create_box_plot(
+            groups=[work.loc[work[groupby_column] == groupby_value][col].dropna() for groupby_value in groupby_values],
+            group_names=groupby_values,
+            column=col,
+            grouping_column=groupby_column,
+            y_axis_tick_labels=axis_tick_labels,
+        )
+        bars = histogram_bar_count(col_series, width_value)
+        if bars > MAX_HISTOGRAM_BARS:
+            result.set_warning(t("common.too_many_bars", column=col, bars=bars))
+            result.update_and_add_element(box_plot, f"{prefix} box_plot_{col}")
+            continue
         x_all = _histogram_edges(col_series, width_value, reference_value)
         if x_all is None or len(x_all) < 2:
             continue
@@ -112,8 +130,7 @@ def add_group_distribution_plots(
             # non-singular covariance). Skip its line but keep the histogram bars, and note it so the
             # missing curve is not silently dropped.
             try:
-                kde = gaussian_kde(series)
-                y_vals = kde(x_vals)
+                y_vals = density_curve(series, x_vals)
                 plots.append(
                     Line(
                         x=x_vals,
@@ -153,16 +170,5 @@ def add_group_distribution_plots(
             f"{prefix} distribution_plot_{col}",
         )
 
-        result.update_and_add_element(
-            create_box_plot(
-                groups=[
-                    work.loc[work[groupby_column] == groupby_value][col].dropna() for groupby_value in groupby_values
-                ],
-                group_names=groupby_values,
-                column=col,
-                grouping_column=groupby_column,
-                y_axis_tick_labels=axis_tick_labels,
-            ),
-            f"{prefix} box_plot_{col}",
-        )
+        result.update_and_add_element(box_plot, f"{prefix} box_plot_{col}")
     return result

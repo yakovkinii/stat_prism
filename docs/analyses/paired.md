@@ -28,7 +28,7 @@ Assumption checks
 
 Other
 : **Effect size / post-hoc**, **Verbal indicators** (in-table columns), **Verbal report**
-  (dropdown for how much written interpretation: None / Key findings / Significant only /
+  (dropdown for how much written interpretation: None / Headline / Key findings / Significant only /
   Full), **Number conditions**, and **Plots**. When plots are on, **Plot significant only** is
   on by default and shows the condition plot only when the selected paired/repeated-measures
   test is significant.
@@ -42,7 +42,13 @@ Other
   *d*z, generalized eta-squared, Kendall's *W*, or rank-biserial correlation).
 - Post-hoc comparisons for three or more conditions.
 
+If sphericity is violated, the repeated-measures ANOVA is reported with the Greenhouse–Geisser
+correction: its *df*, its *p* and the verdict. Otherwise the corrected *p* is given in the note.
+
 ## Notes
+
+- Ordinal answers are compared on one scale shared by all conditions. If the columns have their own
+  orders set in **Preprocess**, the orders must agree; otherwise the study asks you to correct them.
 
 - Rows missing any condition are dropped (complete-case analysis), so all conditions are
   compared on the same respondents.

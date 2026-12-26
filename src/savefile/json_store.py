@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -90,36 +90,11 @@ def _config_from_dict(config_class, config_dict):
     return config_class(**kwargs)
 
 
-def _set_setting_value(setting, value):
-    if hasattr(setting, "current_value"):
-        setting.current_value = value
-    elif hasattr(setting, "current_color"):
-        setting.current_color = value
-
-
 def _serialize_element_settings(element):
-    values = {}
-    value_settings = getattr(element, "_value_settings", None)
-    if callable(value_settings):
-        for index, setting in enumerate(value_settings()):
-            if setting.is_modified():
-                values[str(index)] = setting.get_current_value()
-    caption = getattr(element, "table_caption", None)
-    if caption is not None and caption.is_modified():
-        values["caption"] = caption.get_current_value()
-    return values or None
-
-
-def _apply_element_settings(element, values):
-    value_settings = getattr(element, "_value_settings", None)
-    if callable(value_settings):
-        settings = value_settings()
-        for index, setting in enumerate(settings):
-            if str(index) in values:
-                _set_setting_value(setting, values[str(index)])
-    caption = getattr(element, "table_caption", None)
-    if caption is not None and "caption" in values:
-        _set_setting_value(caption, values["caption"])
+    """The settings the user changed on a plot or table, by name."""
+    return {
+        name: setting.get_current_value() for name, setting in element.named_settings().items() if setting.is_modified()
+    }
 
 
 def reapply_element_settings(result) -> bool:
@@ -129,7 +104,7 @@ def reapply_element_settings(result) -> bool:
     applied = False
     for name, element in getattr(result, "old_result_elements", {}).items():
         if name in saved:
-            _apply_element_settings(element, saved[name])
+            element.apply_stored_settings(saved[name])
             applied = True
     return applied
 
@@ -209,7 +184,10 @@ def build_project_dict(data_manager, results) -> dict:
         inline_filters = getattr(result, "inline_filters", None)
         if inline_filters:
             entry["inline_filters"] = [attrs.asdict(f) for f in inline_filters]
-        element_settings = {}
+        # Those of plots that are switched off now, too.
+        old_elements = getattr(result, "old_result_elements", {})
+        saved = getattr(result, "_saved_element_settings", None) or {}
+        element_settings = {name: values for name, values in saved.items() if name not in old_elements}
         for name, element in getattr(result, "old_result_elements", {}).items():
             values = _serialize_element_settings(element)
             if values:
@@ -220,13 +198,41 @@ def build_project_dict(data_manager, results) -> dict:
     return project
 
 
+def analysis_inputs(data_manager, results, result_id) -> str:
+    """Everything a result is computed from besides the raw dataset: the settings and inline filters of
+    each step of the data chain and of the study itself. Equal inputs mean an equal result."""
+    inputs = []
+    steps = [step for step in data_manager.data_chain if step != data_manager.raw_data_result_id]
+    for study_id in [*steps, result_id]:
+        study = results[study_id]
+        filters = [attrs.asdict(f) for f in getattr(study, "inline_filters", None) or []]
+        inputs.append([study_id, _config_to_dict(study.config), filters])
+    return json.dumps(inputs, sort_keys=True, default=str)
+
+
+def adopt_computed_result(result, computed):
+    """Give a study loaded from a snapshot the output it had before (undo/redo), with the plot and table
+    settings of the snapshot. Returns the study to use."""
+    computed.config = result.config
+    computed.inline_filters = result.inline_filters
+    computed.title, computed.title_context = result.title, result.title_context
+    computed._saved_element_settings = result._saved_element_settings
+    for element in computed.old_result_elements.values():
+        for setting in element.named_settings().values():
+            setting.restore_default_value()
+    return computed
+
+
+def write_meta(directory, meta):
+    with open(f"{directory}/meta.json", "w", encoding="utf-8") as file:
+        json.dump({**meta, "storage": "json"}, file, ensure_ascii=False, indent=2)
+
+
 def write_project_files(directory, project, meta) -> list:
     """Write a (prebuilt) project dict + meta as loose ``meta.json`` / ``project.json`` in
     ``directory``. Used to lay down a specific snapshot -- notably an older one, for undo/redo -- so
     it takes the project dict rather than rebuilding it from the live results."""
-    stored_meta = {**meta, "storage": "json"}
-    with open(f"{directory}/meta.json", "w", encoding="utf-8") as file:
-        json.dump(stored_meta, file, ensure_ascii=False, indent=2)
+    write_meta(directory, meta)
     with open(f"{directory}/project.json", "w", encoding="utf-8") as file:
         json.dump(project, file, ensure_ascii=False, indent=2, default=_json_default)
     return ["meta.json", "project.json"]
@@ -260,12 +266,20 @@ def write_project_bundle(directory, data_manager, results, meta, write_raw=True)
 
 
 def save_project_json(file_path, data_manager, results, meta):
-    """Write ``results`` + ``data_manager`` to ``file_path`` as a zipped JSON+parquet ``.sp``."""
-    with tempfile.TemporaryDirectory() as temp_dir:
-        members = write_project_bundle(temp_dir, data_manager, results, meta, write_raw=True)
-        with zipfile.ZipFile(file_path, "w", zipfile.ZIP_DEFLATED) as zipf:
-            for member in members:
-                zipf.write(f"{temp_dir}/{member}", member)
+    """Write ``results`` + ``data_manager`` to ``file_path`` as a zipped JSON+parquet ``.sp``. The earlier
+    file is replaced only once the new one is complete, so a full disk cannot destroy it."""
+    unfinished = f"{file_path}.tmp"
+    try:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            members = write_project_bundle(temp_dir, data_manager, results, meta, write_raw=True)
+            with zipfile.ZipFile(unfinished, "w", zipfile.ZIP_DEFLATED) as zipf:
+                for member in members:
+                    zipf.write(f"{temp_dir}/{member}", member)
+        os.replace(unfinished, file_path)
+    except BaseException:
+        if os.path.exists(unfinished):
+            os.remove(unfinished)
+        raise
 
 
 def load_project_json(temp_dir, file_version=None):
@@ -289,6 +303,8 @@ def load_project_json(temp_dir, file_version=None):
         with open(raw_columns_path, encoding="utf-8") as file:
             raw_columns_meta = json.load(file)
         raw_data = _deserialize_data(df, raw_columns_meta)
+    elif raw_data_result_id is not None and len(project.get("results", [])) > 1:
+        raise ValueError("The project has studies but no raw data")
 
     modules_by_name = {module.name: module.value for module in ModuleRegistry}
     results = {}

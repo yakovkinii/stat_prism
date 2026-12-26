@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,29 +18,10 @@
 
 import attrs
 
+from src.common.translations import t
 from src.pyside_ext.markup import HTML
 from src.pyside_ext.styling import Style
 from src.side_area_panel.modules.common.result.registry import BaseResult
-
-_DESCRIPTION = (
-    "Summarises a multi-select (&lsquo;checkbox&rsquo;) question whose options have been split "
-    "into 0/1 indicator columns (see the <b>Split Multi-Select</b> step). Select all the "
-    "indicator columns that came from one question; the table reports, per option, how many "
-    "respondents chose it and the share of responses and of respondents."
-)
-
-_FINE_PRINT = (
-    "<b>Methodology &amp; assumptions</b>"
-    "<ul>"
-    "<li><b>Selected</b> counts a respondent for an option when that option&rsquo;s indicator "
-    "column is 1 (any non-zero value counts as selected).</li>"
-    "<li><b>% of responses</b> = selections of this option / total selections across all options "
-    "(these sum to 100%).</li>"
-    "<li><b>% of cases</b> = selections of this option / number of respondents who chose at least "
-    "one option. These sum to more than 100% because a respondent can choose several options.</li>"
-    "<li><b>Cases</b> excludes respondents who selected nothing (all indicators 0 / missing).</li>"
-    "</ul>"
-)
 
 
 @attrs.define
@@ -65,4 +46,8 @@ class MultipleResponseResult(BaseResult):
         self.set_placeholder()
 
     def update_description(self):
-        self.description = _DESCRIPTION + HTML.hr() + HTML.div(_FINE_PRINT, font_size=Style.FontSize.smaller)
+        self.description = (
+            t("multiple_response.description")
+            + HTML.hr()
+            + HTML.div(t("multiple_response.fine_print"), font_size=Style.FontSize.smaller)
+        )

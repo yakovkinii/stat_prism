@@ -5,5 +5,9 @@ from src.data.data import category_display_value
 EMPTY_SENTINEL = "__EMPTY__"
 
 
+# Conditions about missing cells; they take no value.
+EMPTY_OPERATIONS = ("is empty", "is not empty")
+
+
 def saved_filter_value_label(value) -> str:
     return category_display_value(None) if value == EMPTY_SENTINEL else category_display_value(value)

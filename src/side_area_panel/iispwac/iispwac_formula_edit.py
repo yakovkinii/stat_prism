@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,11 +21,9 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QLabel, QPlainTextEdit
 
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import style_frame
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import VBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
@@ -142,7 +140,7 @@ class IISPWACFormulaEdit(ItemInSidePanelWithAutoConfig):
         self.edit.setFocus()
 
     def set_alert(self):
-        set_stylesheet(self.edit, css(border="1px solid red"))
+        style_frame(self.edit, alert=True)
 
     def clear_alert(self):
-        set_stylesheet(self.edit, css(border=Style.General.border_elevated))
+        style_frame(self.edit)

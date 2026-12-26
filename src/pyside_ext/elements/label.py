@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -31,7 +31,7 @@ class Label(BasePanelElement):
         self.widget = QtWidgets.QLabel(self.parent_widget)
         self.widget.setWordWrap(True)
         self.widget.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
-        font = QtGui.QFont(str(Style.FontFamily.SegoeUI))
+        font = QtGui.QFont(Style.font_family)
         font.setPointSize(8)
         self.widget.setFont(font)
         self.widget.setText(self.label_text)

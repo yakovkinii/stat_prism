@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,6 +18,7 @@
 
 from typing import cast
 
+import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.stats._morestats import LeveneResult
@@ -62,7 +63,7 @@ def process_homogeneity_check(
             LeveneResult,
             stats.levene(
                 *[group[col].dropna() for name, group in df.groupby(grouping_column, sort=False)],
-                center="mean",
+                center="median",
             ),
         )
         supplement_rows.append({"variable": col, "f": levene_result.statistic, "p": levene_result.pvalue})
@@ -77,7 +78,9 @@ def process_homogeneity_check(
                 + [Cell(assumption_met_verbal(levene_result.pvalue), center=True)] * show_verbal
             )
         )
-        if levene_result.pvalue <= 0.05:
+        if np.isnan(levene_result.pvalue):
+            homogeneous_columns.append(col)  # no variation in any group: nothing to report
+        elif levene_result.pvalue <= 0.05:
             non_homogeneous_columns.append(col)
             non_homogeneous_columns_classes.append(
                 TestResult(
@@ -104,8 +107,8 @@ def process_homogeneity_check(
             test_check=t("ttest.check.homogeneity"),
             yes_columns=homogeneous_columns_classes,
             no_columns=non_homogeneous_columns_classes,
-            yes_property=t("ttest.prop.homogeneous"),
-            no_property=t("ttest.prop.inhomogeneous"),
+            yes_property="ttest.prop.homogeneous",
+            no_property="ttest.prop.inhomogeneous",
         )
     )
     table.table_note = numbering.append_to_note(table.table_note or "")

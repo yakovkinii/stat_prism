@@ -78,6 +78,7 @@ class IISPWACRenamePreview(ItemInSidePanelWithAutoConfig):
             item = self._rows_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
         if not old_names:

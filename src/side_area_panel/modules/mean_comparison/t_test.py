@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,6 +16,7 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import numpy as np
 import pandas as pd
 from scipy import stats
 
@@ -29,6 +30,7 @@ from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
+    format_r_apa,
     format_statistic_apa,
     format_value_apa,
     ordinal_cast_error_message,
@@ -166,6 +168,9 @@ def recalculate_mean_comparison_t_test(
                 homogeneity_table,
                 "t_test homogeneity_table",
             )
+        # The table may cover every numeric column; those that are not normal have their own test.
+        homogeneous_columns = [col for col in homogeneous_columns if col in normal_columns]
+        non_homogeneous_columns = [col for col in non_homogeneous_columns if col in normal_columns]
     if len(non_numeric_columns + non_normal_columns) > 0:
         result.update_and_add_element(
             process_non_normal_t_test(
@@ -189,6 +194,7 @@ def recalculate_mean_comparison_t_test(
     if len(non_homogeneous_columns) > 0:
         result.update_and_add_element(
             process_non_homogeneous_t_test(
+                data=data,
                 df=df,
                 columns=non_homogeneous_columns,
                 grouping_column=grouping_column,
@@ -204,6 +210,7 @@ def recalculate_mean_comparison_t_test(
     if len(homogeneous_columns) > 0:
         result.update_and_add_element(
             process_homogeneous_t_test(
+                data=data,
                 df=df,
                 columns=homogeneous_columns,
                 grouping_column=grouping_column,
@@ -369,9 +376,10 @@ def process_non_normal_t_test(
         u2_stat = len(group1) * len(group2) - u1_stat
         u_stat = min(u1_stat, u2_stat)
         median_iqr = [median_iqr_display(data, col, group) for group in (group1, group2)]
-        # Directional rank-biserial correlation (keeps the sign of the effect):
-        # computed from U1 so a positive value means group 1 tends to rank higher.
-        rank_biserial_correlation = 1 - 2 * u1_stat / (len(group1) * len(group2))
+        # Directional rank-biserial correlation (keeps the sign of the effect): a positive value
+        # means group 1 tends to rank higher, matching the sign convention of Cohen's d in the
+        # parametric tests. (= 2*U1/(n1*n2) - 1, with U1 scipy's statistic for group 1.)
+        rank_biserial_correlation = 2 * u1_stat / (len(group1) * len(group2)) - 1
         supplement_rows.append(
             {
                 "variable": col,
@@ -389,7 +397,7 @@ def process_non_normal_t_test(
             test_result = TestResult(
                 variable=col,
                 letter=["U", "r<sub>rb</sub>"],
-                statistic=[u_stat, rank_biserial_correlation],
+                statistic=[u_stat, format_r_apa(rank_biserial_correlation)],
                 p=p_val,
                 effect=rank_biserial_correlation,
                 effect_word=correlation_magnitude(rank_biserial_correlation),
@@ -397,7 +405,9 @@ def process_non_normal_t_test(
         else:
             test_result = TestResult(variable=col, letter="U", statistic=u_stat, p=p_val)
 
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(test_result)
         else:
             rejected_columns.append(test_result)
@@ -418,7 +428,7 @@ def process_non_normal_t_test(
                     Cell(median_iqr[1][1], center=True),
                 ]
                 + [
-                    Cell(format_statistic_apa(rank_biserial_correlation), center=True),
+                    Cell(format_r_apa(rank_biserial_correlation), center=True),
                 ]
                 * effect_size
                 + [Cell(correlation_magnitude(rank_biserial_correlation), center=True)] * show_verbal
@@ -431,8 +441,7 @@ def process_non_normal_t_test(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )
@@ -444,6 +453,7 @@ def process_non_normal_t_test(
 
 
 def process_homogeneous_t_test(
+    data: Data,
     df: pd.DataFrame,
     columns,
     grouping_column,
@@ -459,8 +469,9 @@ def process_homogeneous_t_test(
     numbering = numbering if numbering is not None else ColumnNumbering([], False)
     table = HTMLTableV2(table_caption=t("ttest.caption.ttest_independent"))
 
-    group1_name = df[grouping_column].unique()[0]
-    group2_name = df[grouping_column].unique()[1]
+    # Fixed display order (same as the Mann-Whitney path), so "group 1" -- and hence the sign of
+    # Cohen's d -- does not depend on the order rows happen to appear in the data.
+    group1_name, group2_name = ordered_groups(data, grouping_column, df)[:2]
 
     table.add_single_row_apa(
         Row(
@@ -502,8 +513,8 @@ def process_homogeneous_t_test(
     supplement_rows = []
 
     for col in columns:
-        group1 = df[df[grouping_column] == df[grouping_column].unique()[0]][col].dropna()
-        group2 = df[df[grouping_column] == df[grouping_column].unique()[1]][col].dropna()
+        group1 = df[df[grouping_column] == group1_name][col].dropna()
+        group2 = df[df[grouping_column] == group2_name][col].dropna()
         if group1.empty or group2.empty:
             continue
         t_test_result = stats.ttest_ind(group1, group2)
@@ -547,7 +558,9 @@ def process_homogeneous_t_test(
         else:
             test_result = TestResult(variable=col, letter="t", statistic=t_stat, p=p_val, df=f"{deg_free:.0f}")
 
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(test_result)
         else:
             rejected_columns.append(test_result)
@@ -583,8 +596,7 @@ def process_homogeneous_t_test(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )
@@ -598,6 +610,7 @@ def process_homogeneous_t_test(
 
 
 def process_non_homogeneous_t_test(
+    data: Data,
     df: pd.DataFrame,
     columns,
     grouping_column,
@@ -614,8 +627,9 @@ def process_non_homogeneous_t_test(
     numbering = numbering if numbering is not None else ColumnNumbering([], False)
     table = HTMLTableV2(table_caption=t("ttest.caption.welch_ttest"))
 
-    group1_name = df[grouping_column].unique()[0]
-    group2_name = df[grouping_column].unique()[1]
+    # Fixed display order (same as the Mann-Whitney path), so "group 1" -- and hence the sign of
+    # Cohen's d -- does not depend on the order rows happen to appear in the data.
+    group1_name, group2_name = ordered_groups(data, grouping_column, df)[:2]
 
     table.add_single_row_apa(
         Row(
@@ -657,8 +671,8 @@ def process_non_homogeneous_t_test(
     supplement_rows = []
 
     for col in columns:
-        group1 = df[df[grouping_column] == df[grouping_column].unique()[0]][col].dropna()
-        group2 = df[df[grouping_column] == df[grouping_column].unique()[1]][col].dropna()
+        group1 = df[df[grouping_column] == group1_name][col].dropna()
+        group2 = df[df[grouping_column] == group2_name][col].dropna()
         if group1.empty or group2.empty:
             continue
         t_test_result = stats.ttest_ind(group1, group2, equal_var=False)
@@ -703,7 +717,9 @@ def process_non_homogeneous_t_test(
         else:
             test_result = TestResult(variable=col, letter="t", statistic=t_stat, p=p_val, df=f"{deg_free:.0f}")
 
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(test_result)
         else:
             rejected_columns.append(test_result)
@@ -737,8 +753,7 @@ def process_non_homogeneous_t_test(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )

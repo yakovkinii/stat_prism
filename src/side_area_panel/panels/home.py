@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,11 +16,14 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import logging
+
 from PySide6 import QtWidgets
 from PySide6.QtGui import QIcon, QPixmap, Qt
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from src.about import version
+from src.common.config import add_recent_file
 from src.common.constant import MDASH, NDASH
 from src.common.decorators import log_method, log_method_noarg
 from src.common.languages import LANGUAGE
@@ -29,6 +32,7 @@ from src.common.theme import THEME
 from src.data.data_manager import DATA_MANAGER
 from src.pyside_ext.elements.button_large import LargeButton
 from src.pyside_ext.elements.spacer import Spacer
+from src.pyside_ext.save_dialog import ask_save_path
 from src.savefile.json_store import save_project_json
 from src.side_area_panel.blueprint.registry import PanelRegistry
 from src.side_area_panel.modules.common.result.registry import RESULTS
@@ -79,19 +83,19 @@ class Home(BasePanel):
     @log_method
     def save_handler(self, save_as=False) -> bool:
         """Save the project. Returns True if it was written, False if the user backed out
-        of the Save As dialog (so callers can keep the unsaved-changes prompt open)."""
+        of the Save As dialog or the file cannot be written (so callers can keep the unsaved-changes
+        prompt open)."""
+        self.root_class.commit_typing()
         if self.root_class.current_file_path is None or save_as is True:
-            file_path, _ = QtWidgets.QFileDialog.getSaveFileName(
-                self.widget,
-                "Save",
-                "",
-                "StatPrism project (*.sp);;",
-            )
+            file_path = ask_save_path(self.widget, "Save", "", "StatPrism project (*.sp)", ".sp")
             if not file_path:
                 return False
         else:
             file_path = self.root_class.current_file_path
 
+        return self._write_project(file_path)
+
+    def _write_project(self, file_path) -> bool:
         # Project metadata: StatPrism version + the active theme / language, so the
         # project reopens in the look & language it was saved with. Saved in the JSON+parquet form
         # (see savefile.json_store); the raw dataset and configs are stored and everything else is
@@ -101,11 +105,32 @@ class Home(BasePanel):
             "theme": THEME.name(),
             "language": LANGUAGE.language.value,
         }
-        save_project_json(file_path, DATA_MANAGER, RESULTS, meta)
-
+        try:
+            save_project_json(file_path, DATA_MANAGER, RESULTS, meta)
+        except Exception as error:
+            logging.exception("Could not save the project")
+            QtWidgets.QMessageBox.warning(
+                self.widget.window(),
+                "Cannot save project",
+                f"The project was not saved. Use Save As to save it in another place.\n\n{error}",
+            )
+            return False
         self.root_class.set_current_file_path(file_path)
+        add_recent_file(file_path)
         self.root_class.clear_dirty()
         return True
+
+    @log_method
+    def save_converted_as(self, default_path) -> bool:
+        """Save a just-migrated project under a NEW name, so the original old-version file is never
+        overwritten (migration can be lossy/breaking). The Save dialog is pre-filled with
+        `default_path` (the original name + a converted-to-version suffix). Returns True if written."""
+        file_path = ask_save_path(
+            self.widget, "Save converted project", default_path, "StatPrism project (*.sp)", ".sp"
+        )
+        if not file_path:
+            return False
+        return self._write_project(file_path)
 
     @log_method
     def handler(self, message):
@@ -149,12 +174,11 @@ class AboutDialog(QDialog):
             f"""
             <div style="margin-left:32px; text-align:left;">
                 <h2 style="text-align:center; margin-bottom:16px;">
-                StatPrism {MDASH} version {version} (Developer Edition)
+                StatPrism {MDASH} version {version}
                 </h2>
-                This version of StatPrism is intended for internal testing only.<br>
-                This software is in development and is provided as is, without any guarantees.<br><br>
+                This software is provided as is, without any guarantees.<br><br>
                 Copyright 2023 {NDASH} 2026 StatPrism Team:<br>
-                <b>Balashevych A. K.</b> {NDASH} Model Specification;<br>
+                <b>Balashevych O. K.</b> {NDASH} Model Specification;<br>
                 <b>Petrova N. V.</b> {NDASH} Testing &amp; QA;<br>
                 <b>Yakovkin I. I.</b> {NDASH} Software Development &amp; PM.<br><br>
                 <a href="https://www.yakovkinii.com/stat_prism/">www.yakovkinii.com/stat_prism/</a>

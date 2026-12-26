@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,15 +16,21 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
-from src.common.constant import MDASH, MU, RHO, SIGMA, ColumnType
+from src.common.constant import MU, RHO, SIGMA, ColumnType, column_text_color
 from src.data.data_manager import DATA_MANAGER
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
+
+# One card per (non-ID) column -- the single place columns are listed. Tick "Bootstrap this column"
+# to synthesise values for it; the detail controls (value pool, distribution, and an optional
+# correlation with another bootstrapped column) appear only for ticked columns. There is no separate
+# column picker, so a column name is never shown twice. The editor emits a per-column spec list that
+# dp_bootstrap_main consumes; it never edits the data.
 
 # (spec key, label) pairs for the two combos. The stored spec value is the key.
 VALUE_SOURCES = [("existing", "From existing rows"), ("custom", "Custom list (comma-sep)")]
@@ -37,20 +43,20 @@ _SOURCE_KEY = {label: key for key, label in VALUE_SOURCES}
 _DIST_LABEL = {key: label for key, label in [*DISTRIBUTIONS, DISTRIBUTION_NORMAL]}
 _DIST_KEY = {label: key for key, label in [*DISTRIBUTIONS, DISTRIBUTION_NORMAL]}
 
-# Dropdown entry that means "no correlation target" for a regular column.
+# Dropdown entry that means "no correlation target".
 _NO_TARGET = "(independent)"
 
 
-def _default_spec(column_name, role):
+def _default_spec(column_name):
     return {
         "column": column_name,
-        "role": role,  # "reference" | "driver" | "column"
+        "include": False,  # synthesise values for this column?
         "value_source": "existing",
         "custom_values": "",
         "distribution": "empirical",
         "mu": "",
         "sigma": "",
-        "target": None,  # column to correlate with (driver -> reference; column -> chosen)
+        "target": None,  # another included column to correlate with
         "coefficient": "",  # desired rank correlation, -1..1 (blank/0 = independent)
     }
 
@@ -60,11 +66,10 @@ class IISPWACBootstrapColumnEditor(ItemInSidePanelWithAutoConfig):
         super().__init__()
         self.handler_changed = None
         self.specs = {}  # column_name -> spec dict
-        self.order = []  # all selected column names, in render order (ref, drivers, columns)
-        self.reference = None
-        self.drivers = []
-        self.regular = []
+        self.order = []  # all (non-ID) column names, in data order
         self.col_types = {}  # column_name -> ColumnType.value
+        self.colors = {}  # column_name -> colour tag
+        self.cards = []
         self._built_signature = None
         self._suppress = False
 
@@ -79,219 +84,232 @@ class IISPWACBootstrapColumnEditor(ItemInSidePanelWithAutoConfig):
     def configure(self, **kwargs):
         data_label = kwargs.get("data_source") or "Auto"
         result_id = kwargs["result_id"]
-        selector_value = kwargs.get("column_selector") or []
-        regular = list(selector_value[0]) if len(selector_value) > 0 and selector_value[0] else []
-        drivers = list(selector_value[1]) if len(selector_value) > 1 and selector_value[1] else []
-        reference_list = list(selector_value[2]) if len(selector_value) > 2 and selector_value[2] else []
         saved = kwargs.get(self.name) or []
         saved_by_col = {s["column"]: s for s in saved if isinstance(s, dict) and "column" in s}
 
         try:
             data = DATA_MANAGER.get_data_from_data_label(data_label=data_label, current_result_id=result_id)
-            available = {c.column_name: c.column_type.value for c in data.get_all_columns_as_column_types()}
+            columns = [c for c in data.get_all_columns_as_column_types() if c.column_type != ColumnType.ID]
         except Exception:
-            available = {}
+            columns = []
 
-        # Keep only columns that still exist, preserving each field's order.
-        regular = [c for c in regular if c in available]
-        drivers = [c for c in drivers if c in available]
-        reference_list = [c for c in reference_list if c in available]
-        reference = reference_list[0] if reference_list else None
-
-        self.reference = reference
-        self.drivers = drivers
-        self.regular = regular
-        # Render order: reference first, then drivers, then the regular columns.
-        self.order = ([reference] if reference else []) + drivers + regular
-        self.col_types = {c: available[c] for c in self.order}
-
-        role_of = {}
-        if reference:
-            role_of[reference] = "reference"
-        for c in drivers:
-            role_of[c] = "driver"
-        for c in regular:
-            role_of[c] = "column"
-
-        # Valid correlation targets for a regular column: the reference and any driver.
-        valid_targets = ([reference] if reference else []) + drivers
+        self.order = [c.column_name for c in columns]
+        self.col_types = {c.column_name: c.column_type.value for c in columns}
+        self.colors = {c.column_name: (c.color if isinstance(c.color, str) and c.color else None) for c in columns}
 
         specs = {}
-        for col in self.order:
-            role = role_of[col]
-            saved_spec = saved_by_col.get(col)
-            spec = _default_spec(col, role)
+        for name in self.order:
+            spec = _default_spec(name)
+            saved_spec = saved_by_col.get(name)
             if isinstance(saved_spec, dict):
                 for key in spec:
                     if key in saved_spec:
                         spec[key] = saved_spec[key]
-                spec["column"] = col
-                spec["role"] = role
+                spec["column"] = name
             # A normal distribution is invalid for nominal columns; fall back to empirical.
-            if spec["distribution"] == "normal" and available[col] == ColumnType.NOMINAL.value:
+            if spec["distribution"] == "normal" and self.col_types.get(name) == ColumnType.NOMINAL.value:
                 spec["distribution"] = "empirical"
-            # Resolve the correlation target per role.
-            if role == "reference":
-                spec["target"] = None
-            elif role == "driver":
-                spec["target"] = reference  # drivers always anchor to the reference
-            else:  # column
-                if spec["target"] not in valid_targets:
-                    spec["target"] = None
-            specs[col] = spec
+            specs[name] = spec
         self.specs = specs
 
-        signature = (reference, tuple(drivers), tuple(regular))
+        # Resolve correlation targets against the columns actually included.
+        self._reconcile_targets()
+
+        # Rebuild the cards only for another study or column set; everything else updates in place so the
+        # widget being edited is never destroyed mid-signal.
+        signature = (result_id, tuple(self.order))
         if signature != self._built_signature:
-            self._rebuild()
             self._built_signature = signature
+            self._rebuild()
         else:
+            self._refresh_targets()
             self._refresh_enabled()
 
     def get_kwargs(self):
         return {self.name: [self.specs[name] for name in self.order if name in self.specs]}
 
-    # ------------------------------------------------------------------ cards
+    # ------------------------------------------------------------------ helpers
+    def _included(self):
+        return [name for name in self.order if self.specs.get(name, {}).get("include")]
+
+    def _reconcile_targets(self):
+        included = set(self._included())
+        for name in self.order:
+            spec = self.specs[name]
+            if not spec["include"] or spec["target"] not in included or spec["target"] == name:
+                spec["target"] = None
+
     def _clear_layout(self):
         while self.layout.count():
             item = self.layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
+    # ------------------------------------------------------------------ cards
     def _rebuild(self):
         self._clear_layout()
         self.cards = []
 
         if not self.order:
-            hint = QLabel(
-                "Select one or more columns above to configure how the\nsynthetic rows are filled.",
-                self.widget,
-            )
+            hint = QLabel("Connect a data source above to choose which columns to bootstrap.", self.widget)
             set_stylesheet(hint, css(font_size=Style.FontSize.smaller, color=Style.Color.SecondaryText))
             self.layout.addWidget(hint)
             return
 
-        target_options = ([self.reference] if self.reference else []) + self.drivers
-
         for name in self.order:
-            spec = self.specs[name]
-            role = spec["role"]
-            allow_normal = self.col_types.get(name) in (ColumnType.ORDINAL.value, ColumnType.NUMERIC.value)
-
-            card = QFrame(self.widget)
-            set_stylesheet(card, css(border=Style.General.border_elevated))
-            card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(6, 6, 6, 6)
-            card_layout.setSpacing(3)
-
-            role_tag = {"reference": f" {MDASH} reference", "driver": f" {MDASH} driver", "column": ""}[role]
-            title = QLabel(name + role_tag, card)
-            title.setToolTip(f"{name} ({self.col_types.get(name, '')})")
-            set_stylesheet(title, css(font_size=Style.FontSize.regular))
-            card_layout.addWidget(title)
-
-            # ---- value source ----
-            source_row = QHBoxLayout()
-            source_row.addWidget(QLabel("Values:", card))
-            source_combo = NoScrollComboBox(card)
-            source_combo.addItems([label for _, label in VALUE_SOURCES])
-            source_combo.setCurrentText(_SOURCE_LABEL.get(spec["value_source"], VALUE_SOURCES[0][1]))
-            source_combo.currentTextChanged.connect(lambda text, n=name: self._on_source(n, text))
-            source_row.addWidget(source_combo, 1)
-            card_layout.addLayout(source_row)
-
-            custom_edit = QLineEdit(card)
-            custom_edit.setPlaceholderText("Comma-separated values, e.g. 1, 2, 3")
-            custom_edit.setText(spec["custom_values"])
-            custom_edit.editingFinished.connect(lambda n=name, e=custom_edit: self._on_custom(n, e))
-            card_layout.addWidget(custom_edit)
-
-            # ---- distribution ----
-            dist_row = QHBoxLayout()
-            dist_row.addWidget(QLabel("Draw:", card))
-            dist_combo = NoScrollComboBox(card)
-            dist_labels = [label for _, label in DISTRIBUTIONS]
-            if allow_normal:
-                dist_labels.append(DISTRIBUTION_NORMAL[1])
-            dist_combo.addItems(dist_labels)
-            dist_combo.setCurrentText(_DIST_LABEL.get(spec["distribution"], DISTRIBUTIONS[0][1]))
-            dist_combo.currentTextChanged.connect(lambda text, n=name: self._on_dist(n, text))
-            dist_row.addWidget(dist_combo, 1)
-            card_layout.addLayout(dist_row)
-
-            normal_row = QWidget(card)
-            normal_layout = QHBoxLayout(normal_row)
-            normal_layout.setContentsMargins(0, 0, 0, 0)
-            normal_layout.addWidget(QLabel(f"{MU}:", normal_row))
-            mu_edit = QLineEdit(normal_row)
-            mu_edit.setPlaceholderText("auto")
-            mu_edit.setText(spec["mu"])
-            mu_edit.editingFinished.connect(lambda n=name, e=mu_edit: self._on_mu(n, e))
-            normal_layout.addWidget(mu_edit, 1)
-            normal_layout.addWidget(QLabel(f"{SIGMA}:", normal_row))
-            sigma_edit = QLineEdit(normal_row)
-            sigma_edit.setPlaceholderText("auto")
-            sigma_edit.setText(spec["sigma"])
-            sigma_edit.editingFinished.connect(lambda n=name, e=sigma_edit: self._on_sigma(n, e))
-            normal_layout.addWidget(sigma_edit, 1)
-            card_layout.addWidget(normal_row)
-
-            # ---- correlation (drivers and columns only) ----
-            target_combo = None
-            coef_edit = None
-            if role in ("driver", "column"):
-                corr_row = QWidget(card)
-                corr_layout = QHBoxLayout(corr_row)
-                corr_layout.setContentsMargins(0, 0, 0, 0)
-                corr_layout.addWidget(QLabel("Correlate with:", corr_row))
-
-                if role == "driver":
-                    # Drivers always anchor to the reference; show it read-only.
-                    target_label = QLabel(self.reference or "(no reference set)", corr_row)
-                    set_stylesheet(target_label, css(color=Style.Color.SecondaryText))
-                    corr_layout.addWidget(target_label, 1)
-                else:
-                    target_combo = NoScrollComboBox(corr_row)
-                    target_combo.addItems([_NO_TARGET] + target_options)
-                    current = spec["target"] if spec["target"] in target_options else _NO_TARGET
-                    target_combo.setCurrentText(current)
-                    target_combo.currentTextChanged.connect(lambda text, n=name: self._on_target(n, text))
-                    corr_layout.addWidget(target_combo, 1)
-
-                corr_layout.addWidget(QLabel(f"{RHO}:", corr_row))
-                coef_edit = QLineEdit(corr_row)
-                coef_edit.setPlaceholderText("0")
-                coef_edit.setText(spec["coefficient"])
-                coef_edit.editingFinished.connect(lambda n=name, e=coef_edit: self._on_coefficient(n, e))
-                corr_layout.addWidget(coef_edit, 1)
-                card_layout.addWidget(corr_row)
-
-            self.layout.addWidget(card)
-            self.cards.append(
-                {
-                    "name": name,
-                    "card": card,
-                    "custom_edit": custom_edit,
-                    "normal_row": normal_row,
-                    "coef_edit": coef_edit,
-                    "target_combo": target_combo,
-                }
-            )
-
+            self.layout.addWidget(self._card(name))
+        self._refresh_targets()
         self._refresh_enabled()
 
+    def _card(self, name):
+        spec = self.specs[name]
+        allow_normal = self.col_types.get(name) in (ColumnType.ORDINAL.value, ColumnType.NUMERIC.value)
+
+        card = QFrame(self.widget)
+        set_stylesheet(card, css(border=Style.General.border_elevated))
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(6, 6, 6, 6)
+        card_layout.setSpacing(4)
+
+        # Header: include checkbox + the column name on its colour tag (so groups are easy to tell apart).
+        header = QHBoxLayout()
+        include = QCheckBox(card)
+        include.setChecked(bool(spec["include"]))
+        include.setToolTip("Synthesise bootstrap values for this column")
+        include.toggled.connect(lambda checked, n=name: self._on_include(n, checked))
+        header.addWidget(include)
+
+        title = QLabel(name, card)
+        title.setToolTip(f"{name} ({self.col_types.get(name, '')})")
+        title.setWordWrap(False)
+        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        color = self.colors.get(name)
+        if color:
+            set_stylesheet(
+                title,
+                css(
+                    background=color,
+                    color=column_text_color(color),
+                    border="none",
+                    border_radius="3px",
+                    padding="1px 5px",
+                ),
+            )
+        else:
+            set_stylesheet(title, css(border="none"))
+        header.addWidget(title, 1)
+        card_layout.addLayout(header)
+
+        # Detail (only meaningful when the column is included): value source, distribution, correlation.
+        detail = QWidget(card)
+        detail_layout = QVBoxLayout(detail)
+        detail_layout.setContentsMargins(0, 0, 0, 0)
+        detail_layout.setSpacing(3)
+
+        source_row = QHBoxLayout()
+        source_row.addWidget(QLabel("Values:", detail))
+        source_combo = NoScrollComboBox(detail)
+        source_combo.addItems([label for _, label in VALUE_SOURCES])
+        source_combo.setCurrentText(_SOURCE_LABEL.get(spec["value_source"], VALUE_SOURCES[0][1]))
+        source_combo.currentTextChanged.connect(lambda text, n=name: self._on_source(n, text))
+        source_row.addWidget(source_combo, 1)
+        detail_layout.addLayout(source_row)
+
+        custom_edit = QLineEdit(detail)
+        custom_edit.setPlaceholderText("Comma-separated values, e.g. 1, 2, 3")
+        custom_edit.setText(spec["custom_values"])
+        custom_edit.editingFinished.connect(lambda n=name, e=custom_edit: self._on_custom(n, e))
+        detail_layout.addWidget(custom_edit)
+
+        dist_row = QHBoxLayout()
+        dist_row.addWidget(QLabel("Draw:", detail))
+        dist_combo = NoScrollComboBox(detail)
+        dist_labels = [label for _, label in DISTRIBUTIONS]
+        if allow_normal:
+            dist_labels.append(DISTRIBUTION_NORMAL[1])
+        dist_combo.addItems(dist_labels)
+        dist_combo.setCurrentText(_DIST_LABEL.get(spec["distribution"], DISTRIBUTIONS[0][1]))
+        dist_combo.currentTextChanged.connect(lambda text, n=name: self._on_dist(n, text))
+        dist_row.addWidget(dist_combo, 1)
+        detail_layout.addLayout(dist_row)
+
+        normal_row = QWidget(detail)
+        normal_layout = QHBoxLayout(normal_row)
+        normal_layout.setContentsMargins(0, 0, 0, 0)
+        normal_layout.addWidget(QLabel(f"{MU}:", normal_row))
+        mu_edit = QLineEdit(normal_row)
+        mu_edit.setPlaceholderText("auto")
+        mu_edit.setText(spec["mu"])
+        mu_edit.editingFinished.connect(lambda n=name, e=mu_edit: self._on_mu(n, e))
+        normal_layout.addWidget(mu_edit, 1)
+        normal_layout.addWidget(QLabel(f"{SIGMA}:", normal_row))
+        sigma_edit = QLineEdit(normal_row)
+        sigma_edit.setPlaceholderText("auto")
+        sigma_edit.setText(spec["sigma"])
+        sigma_edit.editingFinished.connect(lambda n=name, e=sigma_edit: self._on_sigma(n, e))
+        normal_layout.addWidget(sigma_edit, 1)
+        detail_layout.addWidget(normal_row)
+
+        corr_row = QWidget(detail)
+        corr_layout = QHBoxLayout(corr_row)
+        corr_layout.setContentsMargins(0, 0, 0, 0)
+        corr_layout.addWidget(QLabel("Correlate with:", corr_row))
+        target_combo = NoScrollComboBox(corr_row)
+        target_combo.currentTextChanged.connect(lambda text, n=name: self._on_target(n, text))
+        corr_layout.addWidget(target_combo, 1)
+        corr_layout.addWidget(QLabel(f"{RHO}:", corr_row))
+        coef_edit = QLineEdit(corr_row)
+        coef_edit.setPlaceholderText("0")
+        coef_edit.setText(spec["coefficient"])
+        coef_edit.editingFinished.connect(lambda n=name, e=coef_edit: self._on_coefficient(n, e))
+        corr_layout.addWidget(coef_edit, 1)
+        detail_layout.addWidget(corr_row)
+
+        card_layout.addWidget(detail)
+
+        self.cards.append(
+            {
+                "name": name,
+                "card": card,
+                "detail": detail,
+                "source_combo": source_combo,
+                "custom_edit": custom_edit,
+                "dist_combo": dist_combo,
+                "normal_row": normal_row,
+                "target_combo": target_combo,
+                "coef_edit": coef_edit,
+            }
+        )
+        return card
+
+    # ------------------------------------------------------------------ refresh (no rebuild)
+    def _refresh_targets(self):
+        """Repopulate each correlation dropdown with the other currently-included columns."""
+        included = self._included()
+        for card in self.cards:
+            name = card["name"]
+            combo = card["target_combo"]
+            options = [_NO_TARGET] + [c for c in included if c != name]
+            spec = self.specs[name]
+            current = spec["target"] if spec["target"] in options else _NO_TARGET
+            self._suppress = True
+            combo.clear()
+            combo.addItems(options)
+            combo.setCurrentText(current)
+            self._suppress = False
+            spec["target"] = None if current == _NO_TARGET else current
+
     def _refresh_enabled(self):
-        for card in getattr(self, "cards", []):
+        for card in self.cards:
             spec = self.specs.get(card["name"])
             if spec is None:
                 continue
+            card["detail"].setVisible(bool(spec["include"]))
             card["custom_edit"].setEnabled(spec["value_source"] == "custom")
             card["normal_row"].setVisible(spec["distribution"] == "normal")
-            # The coefficient only matters when a target is set.
-            if card["coef_edit"] is not None:
-                has_target = spec.get("target") is not None
-                card["coef_edit"].setEnabled(has_target)
+            card["coef_edit"].setEnabled(spec.get("target") is not None)
 
     # ------------------------------------------------------------------ events
     def _changed(self):
@@ -300,6 +318,15 @@ class IISPWACBootstrapColumnEditor(ItemInSidePanelWithAutoConfig):
         if self.handler_changed:
             self.handler_changed()
         self.on_recalculate()
+
+    def _on_include(self, name, checked):
+        if self._suppress:
+            return
+        self.specs[name]["include"] = bool(checked)
+        self._reconcile_targets()
+        self._refresh_targets()
+        self._refresh_enabled()
+        self._changed()
 
     def _on_source(self, name, text):
         self.specs[name]["value_source"] = _SOURCE_KEY.get(text, "existing")
@@ -324,6 +351,8 @@ class IISPWACBootstrapColumnEditor(ItemInSidePanelWithAutoConfig):
         self._changed()
 
     def _on_target(self, name, text):
+        if self._suppress:
+            return
         self.specs[name]["target"] = None if text == _NO_TARGET else text
         self._refresh_enabled()
         self._changed()

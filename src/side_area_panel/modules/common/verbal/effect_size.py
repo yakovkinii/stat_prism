@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,11 +16,16 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import pandas as pd
+
+from src.common.constant import MDASH
 from src.common.translations import t
 
 
 def cohen_d_magnitude(d) -> str:
     """Cohen's d magnitude: |d| < 0.2 negligible, < 0.5 small, < 0.8 medium, else large."""
+    if pd.isna(d):
+        return MDASH
     magnitude = abs(d)
     if magnitude < 0.2:
         key = "negligible"
@@ -36,11 +41,13 @@ def cohen_d_magnitude(d) -> str:
 def correlation_magnitude(r) -> str:
     """Correlation-type magnitude (e.g. rank-biserial), reusing the correlation module's
     strength bands: |r| > .5 strong, > .3 moderate, > .1 weak, otherwise very weak."""
+    if pd.isna(r):
+        return MDASH
     magnitude = abs(r)
     if magnitude > 0.5:
-        return t("correlation.strength.strong")
+        return t("correlation.strength_nom.strong")
     if magnitude > 0.3:
-        return t("correlation.strength.moderate")
+        return t("correlation.strength_nom.moderate")
     if magnitude > 0.1:
-        return t("correlation.strength.weak")
-    return t("correlation.strength.very_weak")
+        return t("correlation.strength_nom.weak")
+    return t("correlation.strength_nom.very_weak")

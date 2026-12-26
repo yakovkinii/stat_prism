@@ -1,7 +1,7 @@
 # Response quality
 
 Screens respondents for **careless or low-quality answering** on the selected questions and
-flags them for removal – the survey-data equivalent of the outlier steps, but aimed at *how*
+flags them for review – the survey-data equivalent of the outlier steps, but aimed at *how*
 someone answered rather than at extreme values.
 
 Pick the questions to inspect and a **Check**:
@@ -18,6 +18,11 @@ The **Flag at % of items** control is shared by the three percentage-based check
 `50` flags a respondent when half the items are involved); it does not affect *Duplicate
 entries*.
 
-Flagged rows are listed as checkboxes under **Remove:** (all ticked by default). Untick any to
-**keep** that respondent. Previewing the data shows the rows that will be removed in **red**, and
-the step is toggleable from the card – so you can compare results with and without the cleaning.
+Flagged respondents are listed with the reason, for example *12 of 17 identical in a row*. **Nobody is
+removed until you tick them**; **All** ticks the whole list. Previewing the data shows the rows that
+will be removed in **red**, and the step is toggleable from the card – so you can compare results with and without the cleaning.
+
+```{note}
+Projects saved before version 1.4.0 keep their old behavior: there every flagged respondent is removed
+except the unticked ones.
+```

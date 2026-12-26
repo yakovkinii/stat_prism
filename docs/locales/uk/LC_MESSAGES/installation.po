@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 22:31+0100\n"
+"POT-Creation-Date: 2026-12-26 18:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,19 +20,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../installation.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:1
 msgid "Installation"
 msgstr "Встановлення"
 
-#: ../../installation.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:3
 msgid "StatPrism is a desktop application for Windows and macOS."
 msgstr "StatPrism — це десктопна програма для Windows і macOS."
 
-#: ../../installation.md:5
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:5
 msgid "Install from a release"
 msgstr "Встановлення з релізу"
 
-#: ../../installation.md:7
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:7
 msgid ""
 "Go to the project's [**Releases** page on "
 "GitHub](https://github.com/yakovkinii/stat_prism/releases)."
@@ -40,19 +40,19 @@ msgstr ""
 "Перейдіть на [сторінку **Releases** проєкту на "
 "GitHub](https://github.com/yakovkinii/stat_prism/releases)."
 
-#: ../../installation.md:8
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:8
 msgid "Download the latest StatPrism build for your platform:"
 msgstr "Завантажте найновішу збірку StatPrism для вашої платформи:"
 
-#: ../../installation.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:9
 msgid ""
 "**Windows** — the StatPrism installer (`.exe`). Run it and follow the "
 "prompts to install."
 msgstr ""
-"**Windows** — інсталятор StatPrism (`.exe`). Запустіть його і дотримуйтесь"
-" підказок, щоб встановити програму."
+"**Windows** — інсталятор StatPrism (`.exe`). Запустіть його і "
+"дотримуйтесь підказок, щоб встановити програму."
 
-#: ../../installation.md:10
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:10
 msgid ""
 "**macOS** — a `.zip` that unpacks to `StatPrism.app` (most browsers unzip"
 " it automatically on download). Open the app, moving it to your "
@@ -62,7 +62,7 @@ msgstr ""
 "браузерів розпаковують його автоматично під час завантаження). Відкрийте "
 "програму, за бажанням спершу перемістивши її до теки Applications."
 
-#: ../../installation.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:13
 msgid ""
 "No separate Python installation is required for the packaged build; "
 "everything it needs is bundled in."
@@ -70,7 +70,7 @@ msgstr ""
 "Для спакованої збірки не потрібно окремо встановлювати Python; усе "
 "необхідне вже вбудовано в неї."
 
-#: ../../installation.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:17
 msgid ""
 "**\"Windows protected your PC\" warning.** StatPrism is open-source "
 "software distributed without a paid code-signing certificate, so Windows "
@@ -87,7 +87,20 @@ msgstr ""
 "перевірити завантажений файл, порівняйте його контрольну суму SHA-256 з "
 "тією, що вказана на сторінці релізу."
 
-#: ../../installation.md:25
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:25
+msgid ""
+"**\"Apple could not verify StatPrism\" warning.** The Mac app is not "
+"notarized by Apple, so macOS blocks it the first time. Try to open it "
+"once, then go to **System Settings ▸ Privacy & Security**, scroll down "
+"and click **Open Anyway**. This is needed only once for each version."
+msgstr ""
+"**Попередження «Apple could not verify StatPrism».** Застосунок для Mac "
+"не має нотаризації Apple, тому macOS блокує його перший запуск. Спробуйте"
+" відкрити його один раз, потім перейдіть до **System Settings ▸ Privacy &"
+" Security**, прокрутіть униз і натисніть **Open Anyway**. Це потрібно "
+"лише один раз для кожної версії."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:31
 msgid ""
 "You can optionally associate `.sp` project files with StatPrism so that "
 "double-clicking a saved project opens it directly."
@@ -95,25 +108,26 @@ msgstr ""
 "За бажанням ви можете пов'язати файли проєктів `.sp` зі StatPrism, щоб "
 "подвійне клацання по збереженому проєкту відкривало його безпосередньо."
 
-#: ../../installation.md:29
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:35
 msgid "Running from source (for developers)"
 msgstr "Запуск із вихідного коду (для розробників)"
 
-#: ../../installation.md:31
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:37
 msgid ""
 "If you are working from the source repository instead of a packaged "
-"release, see the repository's `README` for how to set up the environment "
-"and launch the app."
+"release, see the repository's "
+"[`README`](https://github.com/yakovkinii/stat_prism#running-from-source) "
+"for how to set up the environment and launch the app."
 msgstr ""
 "Якщо ви працюєте з вихідного репозиторію, а не зі спакованого релізу, "
-"див. у `README` репозиторію, як налаштувати середовище та запустити "
-"програму."
+"див. у [`README`](https://github.com/yakovkinii/stat_prism#running-from-"
+"source) репозиторію, як налаштувати середовище та запустити програму."
 
-#: ../../installation.md:34
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:40
 msgid "Updating"
 msgstr "Оновлення"
 
-#: ../../installation.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:42
 msgid ""
 "To update, download the newer release and replace your existing copy. "
 "Your saved `.sp` project files are independent of the application folder "
@@ -123,50 +137,35 @@ msgstr ""
 "збережені файли проєктів `.sp` не залежать від папки програми, і "
 "оновлення на них не впливає."
 
-#: ../../installation.md:39
-msgid "Code signing policy"
-msgstr "Політика підписання коду"
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:45
+msgid "Privacy"
+msgstr "Конфіденційність"
 
-#: ../../installation.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:47
 msgid ""
-"Free code signing on Windows is provided by "
-"[SignPath.io](https://about.signpath.io), certificate by [SignPath "
-"Foundation](https://signpath.org)."
+"This program will not transfer any information to other networked systems"
+" unless specifically requested by the user or the person installing or "
+"operating it."
 msgstr ""
-"Безкоштовне підписання коду для Windows забезпечує "
-"[SignPath.io](https://about.signpath.io), сертифікат надано [SignPath "
-"Foundation](https://signpath.org)."
+"Ця програма не передаватиме жодної інформації до інших мережевих систем, "
+"якщо цього явно не вимагає користувач або особа, яка встановлює чи "
+"використовує її."
 
-#: ../../installation.md:44
-msgid ""
-"**Authors / committers / reviewers / approvers:** [I. I. Yakovkin "
-"(@yakovkinii)](https://github.com/yakovkinii), the sole maintainer, who "
-"is the only committer, reviewer and approver of every signed release."
-msgstr ""
-"**Автори / коміттери / рецензенти / затверджувачі:** [I. I. Yakovkin "
-"(@yakovkinii)](https://github.com/yakovkinii), єдиний супровідник, який є"
-" єдиним коміттером, рецензентом і затверджувачем кожного підписаного "
-"релізу."
-
-#: ../../installation.md:48
-msgid ""
-"**Privacy policy.** This program will not transfer any information to "
-"other networked systems unless specifically requested by the user or the "
-"person installing or operating it."
-msgstr ""
-"**Політика конфіденційності.** Ця програма не передаватиме жодної "
-"інформації до інших мережевих систем, якщо цього явно не вимагає "
-"користувач або особа, яка встановлює чи використовує її."
-
-#: ../../installation.md:51
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:50
 msgid "What you will need"
 msgstr "Що вам знадобиться"
 
-#: ../../installation.md:53
-msgid "A Windows PC or a Mac."
-msgstr "ПК з Windows або Mac."
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:52
+msgid ""
+"A Windows PC, or a Mac with macOS 11 or later. On a Mac with an Apple "
+"chip, macOS may offer to install Rosetta the first time; StatPrism needs "
+"it."
+msgstr ""
+"Комп'ютер з Windows або Mac з macOS 11 чи новішою. На Mac із чипом Apple "
+"система може першого разу запропонувати встановити Rosetta; вона потрібна"
+" для StatPrism."
 
-#: ../../installation.md:54
+#: ../../../../../../../../../../pc/stat_prism/docs/installation.md:54
 #, python-brace-format
 msgid ""
 "Your data as a spreadsheet – typically a `.xlsx` or `.csv` exported from "
@@ -174,31 +173,4 @@ msgid ""
 msgstr ""
 "Ваші дані у вигляді таблиці – зазвичай `.xlsx` або `.csv`, експортований "
 "з інструмента опитування, як-от Google Forms. Див. {doc}`importing-data`."
-
-#~ msgid ""
-#~ "No separate Python installation is "
-#~ "required for the packaged build — "
-#~ "everything needed is included."
-#~ msgstr ""
-
-#~ msgid "What you'll need"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Your data as a spreadsheet — "
-#~ "typically a `.xlsx` or `.csv` exported"
-#~ " from a survey tool such as "
-#~ "Google Forms. See {doc}`importing-data`."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Unzip it to a folder you can "
-#~ "write to (for example, your Desktop "
-#~ "or Documents)."
-#~ msgstr ""
-#~ "Розпакуйте її в папку, доступну для "
-#~ "запису (наприклад, Desktop або Documents)."
-
-#~ msgid "Run the StatPrism executable to launch the app."
-#~ msgstr "Запустіть виконуваний файл StatPrism, щоб відкрити програму."
 

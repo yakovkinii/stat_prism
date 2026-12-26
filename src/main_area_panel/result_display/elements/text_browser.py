@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,6 +21,7 @@ from PySide6.QtCore import QMimeData, QSize, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QSizePolicy, QTextBrowser
 
+from src.common.ui_theme import result_html_for_screen
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -31,6 +32,7 @@ class TextBrowser(QTextBrowser):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._html = ""
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.setFrameStyle(0)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -72,7 +74,8 @@ class TextBrowser(QTextBrowser):
         super().resizeEvent(event)
 
     def set_html(self, html: str):
-        super().setHtml(html)
+        self._html = html
+        super().setHtml(result_html_for_screen(html))
         self.updateGeometry()
 
     def mousePressEvent(self, event):
@@ -83,7 +86,8 @@ class TextBrowser(QTextBrowser):
         pass  # Disable context menu
 
     def copy_to_clipboard(self):
-        html = self.toHtml()
+        document = self.document().clone()
+        document.setHtml(self._html)  # without the colors of the screen
         mime = QMimeData()
-        mime.setHtml(html)
+        mime.setHtml(document.toHtml())
         QGuiApplication.clipboard().setMimeData(mime)

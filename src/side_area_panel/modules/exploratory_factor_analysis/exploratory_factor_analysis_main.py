@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -25,6 +25,8 @@ from factor_analyzer import FactorAnalyzer
 from numpy.linalg import inv
 from scipy.stats import chi2
 
+from src.common.compute_cache import cached_compute
+from src.common.constant import MDASH
 from src.common.decorators import log_function
 from src.common.qcolor import Colors
 from src.common.translations import t
@@ -32,12 +34,14 @@ from src.data.data import OrdinalCastError
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.mathematics.correlation.correlation import calculate_correlations
+from src.side_area_panel.modules.common.mathematics.correlation.matrix_smoothing import smooth_to_positive_definite
+from src.side_area_panel.modules.common.mathematics.factor_direction import factor_directions
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_at_least, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.result.plot_result import Heatmap, Line, LinePlotConfig, PlotV2, Scatter
 from src.side_area_panel.modules.common.utility import (
-    format_p_apa_exact,
-    format_p_apa_full,
+    format_p_apa,
+    format_p_apa_prose,
     format_r_apa,
     format_statistic_apa,
     format_value_apa,
@@ -45,6 +49,7 @@ from src.side_area_panel.modules.common.utility import (
     ordinal_numeric_cast_warning,
     smart_comma_join,
 )
+from src.side_area_panel.modules.common.verbal.significance import significance_verbal
 from src.side_area_panel.modules.correlation.correlation_result import CorrelationType
 from src.side_area_panel.modules.exploratory_factor_analysis.exploratory_factor_analysis_result import (
     ExtractionMethod,
@@ -64,10 +69,10 @@ _ROTATION_MAP = {
     RotationType.EQUAMAX: "equamax",
     RotationType.NONE: None,
 }
+# Principal axis has its own class below: factor_analyzer's "principal" is principal components.
 _METHOD_MAP = {
     ExtractionMethod.MINRES: "minres",
     ExtractionMethod.ML: "ml",
-    ExtractionMethod.PRINCIPAL: "principal",
 }
 # Extraction method -> its spelled-out-name key, used by the verbose report's methods note.
 _EXTRACTION_KEY = {
@@ -79,6 +84,11 @@ _EXTRACTION_KEY = {
 _SALIENT = 0.32
 
 
+def _rotation_name(rotation_value):
+    """The rotation without the "(obl)" mark the dropdown shows."""
+    return rotation_value.split(" (")[0]
+
+
 def _structure_prose(
     loadings, columns, m, rotation_value, is_oblique, phi, extraction, is_polychoric, detail, communalities=None
 ) -> str:
@@ -87,7 +97,7 @@ def _structure_prose(
     findings* up); how evenly the factors are filled (*Significant only* up); and the inter-factor
     correlation of an oblique solution plus the extraction/input methods note (*Full*)."""
     if rotation_value and rotation_value != RotationType.NONE.value:
-        parts = [t("efa.report.rotation", m=m, rotation=rotation_value)]
+        parts = [t("efa.report.rotation", m=m, rotation=_rotation_name(rotation_value))]
     else:
         parts = [t("efa.report.rotation_none", m=m)]
 
@@ -101,12 +111,12 @@ def _structure_prose(
             cross_items.append(str(var))
     if prose_at_least(detail, ProseDetail.KEY):
         if cross_items:
-            cross_names = smart_comma_join([f"&laquo;{item}&raquo;" for item in cross_items])
+            cross_names = smart_comma_join([t("common.quoted", name=item) for item in cross_items])
             parts.append(t("verbal.structure.cross", items=cross_names))
         else:
             parts.append(t("verbal.structure.simple"))
         if low_items:
-            low_names = smart_comma_join([f"&laquo;{item}&raquo;" for item in low_items])
+            low_names = smart_comma_join([t("common.quoted", name=item) for item in low_items])
             parts.append(t("verbal.structure.low", items=low_names))
     if prose_at_least(detail, ProseDetail.SIGNIFICANT) and m > 1:
         # Assign each item to its strongest factor and report how full each factor is.
@@ -120,7 +130,7 @@ def _structure_prose(
         if communalities is not None:
             heywood = [str(columns[i]) for i in range(len(columns)) if communalities[i] > 1.001]
             if heywood:
-                heywood_names = smart_comma_join([f"&laquo;{item}&raquo;" for item in heywood])
+                heywood_names = smart_comma_join([t("common.quoted", name=item) for item in heywood])
                 parts.append(t("efa.report.heywood", items=heywood_names))
         if is_oblique and phi is not None and m > 1:
             off_diagonal = [abs(phi[i, j]) for i in range(m) for j in range(i + 1, m)]
@@ -141,15 +151,81 @@ def _fail(result: FactorAnalysisResult, message: str) -> FactorAnalysisResult:
     return result
 
 
+class PrincipalAxisFactorAnalyzer(FactorAnalyzer):
+    """Iterated principal axis factoring, like SPSS and psych::fa(fm = "pa"): the diagonal of the
+    correlation matrix holds the communalities, which start at the squared multiple correlations and
+    are re-estimated from the loadings until they stop changing. Rotation, signs and the order of the
+    factors come from factor_analyzer, as for the other extraction methods."""
+
+    MAX_ITERATIONS = 1000
+    TOLERANCE = 1e-8
+
+    def _fit_factor_analysis(self, corr_mtx):
+        reduced = np.array(corr_mtx, dtype=float)
+        communalities = 1.0 - 1.0 / np.diag(np.linalg.pinv(reduced))
+        loadings = None
+        for _ in range(self.MAX_ITERATIONS):
+            np.fill_diagonal(reduced, communalities)
+            values, vectors = np.linalg.eigh(reduced)
+            leading = np.argsort(values)[::-1][: self.n_factors]
+            loadings = vectors[:, leading] * np.sqrt(np.clip(values[leading], 0.0, None))
+            previous, communalities = communalities, np.sum(loadings**2, axis=1)
+            if np.max(np.abs(communalities - previous)) < self.TOLERANCE:
+                break
+        return loadings
+
+
 def _polychoric_matrix(df) -> np.ndarray:
     """Symmetric polychoric (tetrachoric for binary items) correlation matrix, estimated by the
-    in-house pairwise routine and mirrored into a full matrix with a unit diagonal — the same
-    construction the Reliability module uses, so the two agree."""
+    in-house pairwise routine, mirrored into a full matrix with a unit diagonal, and smoothed to
+    positive-definite via the shared helper -- the same construction (and the same smoothing) the
+    Reliability and CFA modules use, so a non-positive-definite pairwise matrix does not distort the
+    eigenvalues, KMO/Bartlett or the extraction."""
     lower, _, _ = calculate_correlations(df, CorrelationType.POLYCHORIC)
     arr = lower.to_numpy(dtype=float)
     arr = np.where(np.isnan(arr), arr.T, arr)  # mirror the filled lower triangle
     np.fill_diagonal(arr, 1.0)
-    return arr
+    return smooth_to_positive_definite(arr)
+
+
+# From this many respondents on, parallel analysis draws the random correlation matrices directly.
+_DIRECT_DRAW_FROM = 3000
+
+
+def _random_correlation_eigenvalues(rng, n_obs, n_vars) -> np.ndarray:
+    """Eigenvalues (largest first) of the correlation matrix of uncorrelated normal data. For a large
+    sample its covariance matrix is drawn from its exact distribution (Wishart, by the Bartlett
+    decomposition) instead of drawing every single answer, which would take many seconds."""
+    if n_obs < max(_DIRECT_DRAW_FROM, n_vars + 2):
+        random_corr = np.corrcoef(rng.standard_normal((n_obs, n_vars)), rowvar=False)
+    else:
+        factor = np.tril(rng.standard_normal((n_vars, n_vars)), -1)
+        factor[np.diag_indices(n_vars)] = np.sqrt(rng.chisquare(n_obs - 1 - np.arange(n_vars)))
+        factor /= np.linalg.norm(factor, axis=1, keepdims=True)
+        random_corr = factor @ factor.T
+    return np.sort(np.linalg.eigvalsh(random_corr))[::-1]
+
+
+@cached_compute
+def parallel_analysis_count(observed_eigenvalues, n_obs, n_vars, n_iter=500, percentile=95, seed=0):
+    """Horn's parallel analysis: the suggested number of factors is the count of leading observed
+    eigenvalues that exceed the given percentile (default 95th) of the eigenvalues obtained from
+    random, uncorrelated normal data of the same n x p size. Fixed seed -> reproducible and
+    memoized, so it is not recomputed on cosmetic re-renders. Comparison is against random Pearson
+    correlation-matrix eigenvalues (the classic Horn reference)."""
+    rng = np.random.default_rng(seed)
+    random_eigenvalues = np.empty((n_iter, n_vars))
+    for i in range(n_iter):
+        random_eigenvalues[i] = _random_correlation_eigenvalues(rng, n_obs, n_vars)
+    threshold = np.percentile(random_eigenvalues, percentile, axis=0)
+    observed = np.sort(np.asarray(observed_eigenvalues, dtype=float))[::-1]
+    count = 0
+    for k in range(min(len(observed), n_vars)):
+        if observed[k] > threshold[k]:
+            count += 1
+        else:
+            break
+    return int(count)
 
 
 def _resolve_factor_names(raw: str, m: int) -> list:
@@ -167,6 +243,10 @@ def _resolve_factor_names(raw: str, m: int) -> list:
 def _kmo_bartlett(R: np.ndarray, n_samples: int) -> Tuple[float, np.ndarray, float, float, int]:
     """Kaiser-Meyer-Olkin sampling adequacy (overall + per-variable MSA) and Bartlett's
     test of sphericity."""
+    p = R.shape[0]
+    dof = p * (p - 1) // 2
+    if np.linalg.matrix_rank(R, hermitian=True) < p:  # redundant variables or too few rows: undefined
+        return np.nan, np.full(p, np.nan), np.nan, np.nan, dof
     invR = inv(R)
     partial = -invR / np.sqrt(np.outer(np.diag(invR), np.diag(invR)))
     np.fill_diagonal(partial, 0.0)
@@ -178,17 +258,15 @@ def _kmo_bartlett(R: np.ndarray, n_samples: int) -> Tuple[float, np.ndarray, flo
     kmo_overall = kmo_num / kmo_den if kmo_den != 0 else np.nan
     msa = 1.0 - (np.sum(p2, axis=0) / (np.sum(p2, axis=0) + np.sum(r2, axis=0)))
 
-    p = R.shape[0]
     detR = max(np.linalg.det(R), 1e-16)  # numerical guard
     chi2_stat = -(n_samples - 1 - (2 * p + 5) / 6) * np.log(detR)
-    dof = p * (p - 1) // 2
     p_value = 1 - chi2.cdf(chi2_stat, dof)
     return kmo_overall, msa, chi2_stat, p_value, dof
 
 
 def _kmo_label(kmo: float) -> str:
     if np.isnan(kmo):
-        return t("efa.kmo.unacceptable")
+        return MDASH
     if kmo >= 0.9:
         key = "marvelous"
     elif kmo >= 0.8:
@@ -213,6 +291,7 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
     cfg = result.config
     result.result_elements = []
     result.warnings = []
+    result.efa_loadings = result.efa_columns = None  # until this run has a solution
 
     # Migrate removed/unknown rotations (e.g. "oblimax", dropped because factor_analyzer and GPArotation
     # disagree on it) to no rotation, so old saves keep opening instead of erroring on RotationType().
@@ -221,7 +300,8 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
 
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected or len(selected) < 2:
-        return _fail(result, t("efa.error.min_variables"))
+        result.set_placeholder(t("efa.error.min_variables"))
+        return result
 
     data = DATA_MANAGER.get_data_from_data_label(
         data_label=cfg.data_source,
@@ -244,14 +324,12 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
     n_rows, n_cols = df.shape
     if n_rows < 5 or n_cols < 2:
         return _fail(result, t("efa.error.insufficient"))
-
-    m = cfg.n_factors
-    if m > n_cols:
-        return _fail(result, t("efa.error.too_many_factors", m=m, n=n_cols))
+    constant = [column for column in df.columns if df[column].nunique() < 2]
+    if constant:
+        return _fail(result, t("efa.error.constant", columns=", ".join(constant)))
 
     x = df.values
     columns = list(df.columns)
-    factor_names = _resolve_factor_names(getattr(cfg, "factor_names", None), m)
     numbering = ColumnNumbering(columns, enabled=bool(cfg.number_columns))
 
     # Inter-item correlation drives KMO/Bartlett, the eigenvalues, and (in polychoric mode) the
@@ -263,45 +341,77 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
     else:
         correlation = np.corrcoef(x, rowvar=False)
 
+    # ----- Suggested number of factors (Kaiser + parallel analysis) -----
+    # Shown first so the retention guidance is up front. Kaiser = eigenvalues > 1 (over-extracts);
+    # parallel analysis compares each observed eigenvalue with the 95th percentile of random-data
+    # eigenvalues (the modern, less biased criterion). The scree plot below supports the judgement.
+    eigenvalues = np.sort(np.linalg.eigh(correlation)[0])[::-1]
+    n_kaiser = int(np.sum(eigenvalues > 1))
+    n_parallel = parallel_analysis_count(eigenvalues, n_rows, n_cols)
+
+    # Resolve the number of factors to extract from the chosen mode. The two data-driven criteria
+    # use the counts just computed (clamped to a valid 1..n_cols range); Manual uses the spin, and
+    # over-asking there is a hard error (the user set it explicitly).
+    mode = getattr(cfg, "factor_count_mode", "Manual")
+    if mode == "Kaiser-Guttman":
+        m = max(1, min(n_kaiser, n_cols))
+    elif mode == "Parallel analysis":
+        m = max(1, min(n_parallel, n_cols))
+    else:
+        m = cfg.n_factors
+        if m > n_cols:
+            return _fail(result, t("efa.error.too_many_factors", m=m, n=n_cols))
+    factor_names = _resolve_factor_names(getattr(cfg, "factor_names", None), m)
+
+    suggest_table = HTMLTableV2(table_caption=t("efa.caption.suggested"))
+    suggest_table.add_title_row_apa(Row([Cell(t("efa.col.criterion")), Cell(t("efa.col.suggested"), center=True)]))
+    suggest_table.add_single_row_apa(
+        Row([Cell(t("efa.row.kaiser"), push_to_left=True), Cell(str(n_kaiser), center=True)])
+    )
+    suggest_table.add_single_row_apa(
+        Row([Cell(t("efa.row.parallel"), push_to_left=True), Cell(str(n_parallel), center=True)])
+    )
+    if prose_at_least(cfg.interpretation, ProseDetail.KEY):
+        suggest_table.add_text(t("efa.report.suggested", kaiser=n_kaiser, parallel=n_parallel))
+    result.update_and_add_element(suggest_table, "efa suggested")
+
     # ----- Sampling adequacy (KMO + Bartlett) -----
     kmo_overall, msa, bart_chi2, bart_p, bart_df = _kmo_bartlett(correlation, n_rows)
 
     show_verbal = bool(cfg.verbal_indicators)
 
-    def _diag_row(cells, interpretation):
+    def _diag_row(name, value, interpretation, header=False):
         # With verbal indicators on, tack a plain-language cell onto the KMO/Bartlett rows.
+        cells = [Cell(name, push_to_left=not header), Cell(value, center=True)]
         return Row(cells + [Cell(interpretation, center=True)]) if show_verbal else Row(cells)
 
-    bart_word = t("verbal.significant") if bart_p < 0.05 else t("verbal.not_significant")
+    bart_word = significance_verbal(bart_p)
     diag_table = HTMLTableV2(table_caption=t("efa.caption.kmo"))
     diag_table.add_title_row_apa(
-        _diag_row([Cell(t("efa.row.kmo")), Cell(format_r_apa(kmo_overall), center=True)], _kmo_label(kmo_overall))
+        _diag_row(t("cfa.col.index"), t("cfa.col.value"), t("cfa.col.interpretation"), header=True)
     )
+    diag_table.add_single_row_apa(_diag_row(t("efa.row.kmo"), format_r_apa(kmo_overall), _kmo_label(kmo_overall)))
     # Per-item MSA rows are optional (this table gets long with many items) -- off by default.
     if cfg.show_item_msa:
         for name, val in zip(columns, msa):
             diag_table.add_single_row_apa(
-                _diag_row(
-                    [Cell(t("efa.row.msa", name=numbering.label(name))), Cell(format_r_apa(val), center=True)],
-                    _kmo_label(val),
-                )
+                _diag_row(t("efa.row.msa", name=numbering.label(name)), format_r_apa(val), _kmo_label(val))
             )
-    diag_table.add_single_row_apa(
-        _diag_row([Cell(t("efa.row.bartlett")), Cell(format_statistic_apa(bart_chi2), center=True)], "—")
-    )
-    diag_table.add_single_row_apa(_diag_row([Cell(t("efa.row.df")), Cell(str(bart_df), center=True)], "—"))
-    diag_table.add_single_row_apa(
-        _diag_row([Cell(t("common.p_value")), Cell(format_p_apa_exact(bart_p), center=True)], bart_word)
-    )
+    diag_table.add_single_row_apa(_diag_row(t("efa.row.bartlett"), format_statistic_apa(bart_chi2), "—"))
+    diag_table.add_single_row_apa(_diag_row(t("efa.row.df"), str(bart_df), "—"))
+    diag_table.add_single_row_apa(_diag_row(t("common.p_value"), format_p_apa(bart_p), bart_word))
     # Sampling-adequacy prose is an assumption check, so it stays out of the one-line Headline: the
     # KMO verdict appears from "Key findings" up and the fuller Bartlett test from "Significant only".
     diag_parts = []
-    if prose_at_least(cfg.interpretation, ProseDetail.KEY):
+    is_assessed = np.isfinite(kmo_overall)
+    if prose_at_least(cfg.interpretation, ProseDetail.KEY) and not is_assessed:
+        diag_parts.append(t("efa.report.kmo_none"))
+    elif prose_at_least(cfg.interpretation, ProseDetail.KEY):
         diag_parts.append(t("efa.report.kmo", label=_kmo_label(kmo_overall), kmo=format_r_apa(kmo_overall)))
-    if prose_at_least(cfg.interpretation, ProseDetail.SIGNIFICANT):
+    if prose_at_least(cfg.interpretation, ProseDetail.SIGNIFICANT) and is_assessed:
         bartlett_key = "efa.report.bartlett_sig" if bart_p < 0.05 else "efa.report.bartlett_ns"
         diag_parts.append(
-            t(bartlett_key, df=bart_df, chi2=format_statistic_apa(bart_chi2), p=format_p_apa_full(bart_p))
+            t(bartlett_key, df=bart_df, chi2=format_statistic_apa(bart_chi2), p=format_p_apa_prose(bart_p))
         )
     if diag_parts:
         diag_table.add_text("".join(diag_parts))
@@ -319,11 +429,9 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
     result.update_and_add_element(diag_table, "efa diagnostics")
     update(30)
 
-    # ----- Eigenvalues + scree plot -----
-    eigenvalues = np.sort(np.linalg.eigh(correlation)[0])[::-1]
+    # ----- Eigenvalues + scree plot ----- (eigenvalues / n_kaiser computed above for the suggestion table)
     variance_pct = eigenvalues / np.sum(eigenvalues) * 100.0
     cumulative_pct = np.cumsum(variance_pct)
-    n_kaiser = int(np.sum(eigenvalues > 1))
 
     # The eigenvalues table is optional (long with many items) -- off by default. The eigenvalues
     # themselves are still computed above for the scree plot and the Kaiser count.
@@ -396,26 +504,36 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
         )
 
     # ----- Extraction + rotation -----
-    rotation = _ROTATION_MAP.get(RotationType(cfg.rotation), None)
-    method = _METHOD_MAP[ExtractionMethod(cfg.method)]
+    rotation = _ROTATION_MAP[RotationType(cfg.rotation)] if m > 1 else None
+    extraction = ExtractionMethod(cfg.method)
+    is_principal_axis = extraction == ExtractionMethod.PRINCIPAL
+    analyzer_class = PrincipalAxisFactorAnalyzer if is_principal_axis else FactorAnalyzer
     rotation_kwargs = {"normalize": bool(cfg.kaiser_normalization)}
     # In polychoric mode the extraction runs on the pre-computed correlation matrix (n is not
     # needed for the loadings); otherwise factor_analyzer works from the raw data.
-    fa = FactorAnalyzer(
+    fa = analyzer_class(
         n_factors=m,
-        method=method,
+        method=_METHOD_MAP.get(extraction, "minres"),
         rotation=rotation,
         use_smc=True,
         is_corr_matrix=is_polychoric,
         rotation_kwargs=rotation_kwargs,
     )
-    fa.fit(correlation if is_polychoric else x)
+    try:
+        fa.fit(correlation if is_polychoric else x)
+    except np.linalg.LinAlgError:
+        return _fail(result, t("efa.error.singular"))
     update(70)
-    loadings = fa.loadings_
+    directions = factor_directions(fa.loadings_)
+    loadings = fa.loadings_ * directions
     is_oblique = rotation in _OBLIQUE_ROTATIONS and getattr(fa, "phi_", None) is not None
-    phi = fa.phi_ if is_oblique else np.eye(m)
-    communalities = fa.get_communalities()
-    uniquenesses = fa.get_uniquenesses()
+    # factor_analyzer sorts the factors of the loadings and the structure matrix by variance but leaves
+    # phi_ in the old order. As structure = loadings @ phi, the two matrices give phi in the right order.
+    structure = fa.structure_ * directions if is_oblique else loadings
+    phi = np.linalg.lstsq(loadings, structure, rcond=None)[0] if is_oblique else np.eye(m)
+    # With correlated factors the squared loadings alone are not the explained variance of an item.
+    communalities = np.sum(loadings * structure, axis=1)
+    uniquenesses = 1.0 - communalities
 
     # Stored for the "Create CFA" button: item loadings (items x factors), item names, and whether
     # the rotation is oblique (-> allow factor correlation in the derived CFA).
@@ -429,8 +547,9 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
 
     # ----- Factor loadings table -----
     # Show the rotation in the caption only when one is applied (no "(none)").
-    if cfg.rotation and cfg.rotation != RotationType.NONE.value:
-        loadings_caption = t("efa.caption.loadings", rotation=cfg.rotation)
+    applied_rotation = cfg.rotation if m > 1 else RotationType.NONE.value  # one factor cannot be rotated
+    if applied_rotation != RotationType.NONE.value:
+        loadings_caption = t("efa.caption.loadings", rotation=_rotation_name(applied_rotation))
     else:
         loadings_caption = t("efa.caption.loadings_plain")
     load_table = HTMLTableV2(table_caption=loadings_caption)
@@ -454,7 +573,7 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
             loadings,
             columns,
             m,
-            cfg.rotation,
+            applied_rotation,
             is_oblique,
             phi,
             ExtractionMethod(cfg.method),
@@ -511,7 +630,6 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
         )
         result.update_and_add_element(phi_table, "efa phi")
 
-        structure = loadings @ phi
         struct_table = HTMLTableV2(table_caption=t("efa.caption.structure"))
         struct_table.add_title_row_apa(
             Row([Cell(t("efa.col.variable"))] + [Cell(name, center=True) for name in factor_names])

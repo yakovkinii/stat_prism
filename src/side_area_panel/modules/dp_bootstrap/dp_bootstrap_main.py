@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,14 +18,17 @@
 
 import logging
 import math
+import zlib
 
 import numpy as np
 import pandas as pd
 
+from src.common.compute_cache import cached_compute
 from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import infer_ordinal_order, sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
+from src.side_area_panel.modules.common.utility import list_error
 from src.side_area_panel.modules.dp_bootstrap.dp_bootstrap_result import BootstrapResult
 from src.side_area_panel.modules.dp_bootstrap.dp_bootstrap_ui import Elements
 
@@ -150,17 +153,19 @@ def _generate_normal(column, spec, pool, existing, n, rng):
     return out
 
 
-def _new_id_values(series, n):
+def _new_id_values(series, n, prefix="boot_"):
     """Fresh unique identifiers for the new rows, continuing the existing scheme."""
+    if len(series) == 0:
+        return list(range(1, n + 1))
     numeric = pd.to_numeric(series, errors="coerce")
-    if numeric.notna().all() and len(numeric) > 0:
+    if numeric.notna().all():
         start = int(numeric.max()) + 1
         return list(range(start, start + n))
     existing = set(series.astype(str).tolist())
     out = []
     i = 1
     while len(out) < n:
-        candidate = f"boot_{i}"
+        candidate = f"{prefix}{i}"
         if candidate not in existing:
             out.append(candidate)
             existing.add(candidate)
@@ -225,6 +230,36 @@ def _is_missing(v):
         return False
 
 
+def _topo_order(selected, target_of):
+    """Order the selected columns so each column's correlation target comes before it, so the target's
+    latent is already built when this column blends toward it. Any edge that would form a cycle is
+    dropped (that column is built independently). Returns (ordered_names, effective_target) with the
+    cycle-broken edges removed. Independent columns keep their incoming (data) order."""
+    order = []
+    placed = set()
+    effective = dict(target_of)
+    remaining = list(selected)
+    progress = True
+    while remaining and progress:
+        progress = False
+        still = []
+        for name in remaining:
+            target = effective.get(name)
+            if target is None or target in placed:
+                order.append(name)
+                placed.add(name)
+                progress = True
+            else:
+                still.append(name)
+        remaining = still
+    # Anything left sits in a cycle: break its edge and place it independently, in input order.
+    for name in remaining:
+        effective[name] = None
+        order.append(name)
+        placed.add(name)
+    return order, effective
+
+
 def _build_latent(n, target_latent, rho, rng):
     """A latent standard-normal vector. With a target latent and non-zero rho, it is blended
     toward the target by rho (Gaussian copula): rho*target + sqrt(1-rho^2)*noise."""
@@ -245,9 +280,8 @@ def _rank_match(values, latent, key):
     return [sorted_vals[latent_ranks[i]] for i in range(n)]
 
 
-def _code_new_rows(column, n):
-    """Numeric coding of the last `n` (new) rows, for measuring realized correlation."""
-    values = column.data_series.tolist()[-n:]
+def _code_values(column, values):
+    """Numeric coding of a list of a column's values, for measuring realized rank correlation."""
     series = pd.Series(values)
     if column.column_type == ColumnType.NUMERIC or column.is_numeric:
         return pd.to_numeric(series, errors="coerce")
@@ -262,21 +296,96 @@ def _code_new_rows(column, n):
     return series.map(rank_of)
 
 
-def _safe_spearman(x, y):
-    frame = pd.DataFrame(
-        {
-            "x": pd.to_numeric(x, errors="coerce").reset_index(drop=True),
-            "y": pd.to_numeric(y, errors="coerce").reset_index(drop=True),
-        }
-    ).dropna()
-    if len(frame) < 3 or frame["x"].nunique() < 2 or frame["y"].nunique() < 2:
+def _code_new_rows(column, n):
+    """Numeric coding of the last `n` (new) rows, for measuring realized correlation."""
+    return _code_values(column, column.data_series.tolist()[-n:])
+
+
+def _edge_seed(base_seed, name, target):
+    """A stable per-edge seed derived from the study seed and the (source, target) names, so each
+    correlated edge calibrates reproducibly and independently of edge order (crc32 is stable across
+    runs, unlike the salted built-in hash)."""
+    return (int(base_seed) ^ zlib.crc32(f"{name}\x00{target}".encode("utf-8"))) & 0x7FFFFFFF
+
+
+def _calibrate_rho(column, target_column, spec, target_spec, requested, n, seed, n_cal=6000, iters=22):
+    """Find the latent (Gaussian) correlation that makes the *realized* rank correlation between two
+    columns approximate `requested`. Drawing each column from its own marginal then snapping to a
+    discrete category set attenuates the correlation (coarse categories shrink it), so the latent rho
+    must be pushed above the target to compensate. Deterministic in `seed` (so it is reproducible and
+    cacheable); the heavy bisection runs on plain arrays in the memoized `_calibrate_bisect`."""
+    goal = abs(float(requested))
+    if goal == 0.0:
+        return 0.0
+    sign = 1.0 if requested >= 0 else -1.0
+    size = max(int(n), n_cal)
+    rng = np.random.default_rng(int(seed))
+
+    # Independent marginal draws + a shared latent for the target, all fixed across the search so the
+    # measured correlation is a smooth, monotonic function of the trial rho (valid for bisection).
+    c_values, _ = _generate_values(column, spec, size, rng)
+    t_values, _ = _generate_values(target_column, target_spec, size, rng)
+    t_key = _sort_key(target_column)
+    z_target = rng.standard_normal(size)
+    noise = rng.standard_normal(size)
+    t_coded = pd.to_numeric(
+        _code_values(target_column, _rank_match(t_values, z_target, t_key)), errors="coerce"
+    ).to_numpy(dtype=float)
+    # Coding is monotonic with each column's sort order, so sorting the coded source draws is the same
+    # multiset the rank-matching assigns by latent rank -- pass it straight to the pure bisection.
+    c_sorted = np.sort(pd.to_numeric(_code_values(column, c_values), errors="coerce").to_numpy(dtype=float))
+
+    return sign * _calibrate_bisect(c_sorted, t_coded, z_target, noise, float(goal), int(iters))
+
+
+@cached_compute
+def _calibrate_bisect(c_sorted, t_coded, z_target, noise, goal, iters):
+    """Bisection for the latent rho whose realized Spearman correlation reaches `goal`, on fixed
+    arrays. Memoized (content-addressed) so an unchanged edge is not re-solved on a re-open/cascade."""
+    c_sorted = np.asarray(c_sorted, dtype=float)
+    t_coded = np.asarray(t_coded, dtype=float)
+    z_target = np.asarray(z_target, dtype=float)
+    noise = np.asarray(noise, dtype=float)
+
+    def realized(rho):
+        latent = rho * z_target + math.sqrt(max(0.0, 1.0 - rho * rho)) * noise
+        ranks = np.argsort(np.argsort(latent))
+        r = _spearman_arrays(c_sorted[ranks], t_coded)
+        return abs(r) if r is not None else 0.0
+
+    high = 0.999
+    if realized(high) <= goal:
+        return high  # requested exceeds what these marginals can produce
+    low = 0.0
+    for _ in range(int(iters)):
+        mid = 0.5 * (low + high)
+        if realized(mid) < goal:
+            low = mid
+        else:
+            high = mid
+    return 0.5 * (low + high)
+
+
+def _spearman_arrays(x, y):
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    mask = np.isfinite(x) & np.isfinite(y)
+    x, y = x[mask], y[mask]
+    if len(x) < 3 or np.unique(x).size < 2 or np.unique(y).size < 2:
         return None
     from scipy.stats import spearmanr
 
-    r, _ = spearmanr(frame["x"], frame["y"])
+    r, _ = spearmanr(x, y)
     if r is None or (isinstance(r, float) and math.isnan(r)):
         return None
     return float(r)
+
+
+def _safe_spearman(x, y):
+    return _spearman_arrays(
+        pd.to_numeric(pd.Series(x), errors="coerce").to_numpy(dtype=float),
+        pd.to_numeric(pd.Series(y), errors="coerce").to_numpy(dtype=float),
+    )
 
 
 def _realized_correlation_lines(new_data, ordered_selected, targets, n):
@@ -318,16 +427,12 @@ def _rebuild_series(column, new_full_values):
     if column.column_dtype == "str":
         series = series.where(series.notna(), "").astype(str)
     elif column.column_dtype == "int":
-        # NaN cannot live in an int series; only re-narrow when none were introduced,
-        # otherwise widen the column's recorded dtype to float to stay consistent.
-        if not series.isna().any():
-            try:
-                series = series.astype(int)
-            except (ValueError, TypeError):
-                series = pd.to_numeric(series, errors="coerce")
-                column.column_dtype = "float"
+        # Neither a missing value nor a decimal fits an int series: such a column becomes float.
+        series = pd.to_numeric(series, errors="coerce")
+        if (series % 1 == 0).all():
+            series = series.astype(int)
         else:
-            series = pd.to_numeric(series, errors="coerce")
+            series = series.astype(float)
             column.column_dtype = "float"
     elif column.column_dtype == "float":
         series = pd.to_numeric(series, errors="coerce")
@@ -345,6 +450,7 @@ def dp_bootstrap_main(elements: Elements, result: BootstrapResult, update):
     # Default to a pass-through so downstream stays valid while inputs are incomplete.
     result.data = new_data
     result.realized_lines = []
+    result.error_message = ""
     result.update_description()
 
     n = int(cfg.n_rows or 0)
@@ -353,20 +459,28 @@ def dp_bootstrap_main(elements: Elements, result: BootstrapResult, update):
 
     seed = int(cfg.seed or 0)
     rng = np.random.default_rng(seed)
-
-    selector = cfg.column_selector or []
-    names = set(new_data.column_names())
-    regular = [c for c in (selector[0] if len(selector) > 0 and selector[0] else []) if c in names]
-    drivers = [c for c in (selector[1] if len(selector) > 1 and selector[1] else []) if c in names]
-    reference_list = [c for c in (selector[2] if len(selector) > 2 and selector[2] else []) if c in names]
-    reference = reference_list[0] if reference_list else None
-
-    # Sampling / dependency order: reference first, then drivers, then the regular columns.
-    ordered_selected = ([reference] if reference else []) + drivers + regular
-    selected_set = set(ordered_selected)
-    valid_targets = ([reference] if reference else []) + drivers
+    update(5)
 
     specs_by_col = {s["column"]: s for s in (cfg.column_configs or []) if isinstance(s, dict) and "column" in s}
+
+    # Columns ticked for bootstrapping, in the order of the saved list: the values drawn depend on it, and
+    # a step of an older project keeps the order (and so the random draws) it had.
+    names = set(new_data.column_names())
+    included = [name for name, spec in specs_by_col.items() if spec.get("include")]
+    gone = [name for name in included if name not in names]
+    if gone:
+        result.error_message = list_error("Columns no longer available:", gone, "Select them again.")
+        return result
+    selected = included
+    selected_set = set(selected)
+
+    # Each selected column may correlate with another selected column; resolve the requested target,
+    # then order the columns so every target's latent is built first (cycle edges are dropped).
+    raw_target = {}
+    for name in selected:
+        target = specs_by_col.get(name, {}).get("target")
+        raw_target[name] = target if (target in selected_set and target != name) else None
+    ordered_selected, effective_target = _topo_order(selected, raw_target)
 
     # 1. Draw each selected column's marginal sample independently (existing logic).
     drawn = {}
@@ -378,21 +492,32 @@ def dp_bootstrap_main(elements: Elements, result: BootstrapResult, update):
         drawn[name] = values
 
     # 2. Build a correlated latent normal per column, in dependency order, and record each
-    #    column's resolved (target, rho) for the realized-correlation report.
+    #    column's resolved (target, rho) for the realized-correlation report. The requested rho is the
+    #    target on the *realized* (post-discretization) rank correlation, so each edge is calibrated to
+    #    the latent rho that actually achieves it (memoized, per-edge seed); the report still shows the
+    #    value the user asked for.
     latent = {}
     targets = {}
-    for name in ordered_selected:
+    for i, name in enumerate(ordered_selected):
         spec = specs_by_col.get(name) or {}
-        if name == reference:
-            target, rho = None, 0.0
-        elif name in drivers:
-            target = reference
-            rho = _parse_coefficient(spec.get("coefficient")) if reference else 0.0
-        else:  # regular column
-            target = spec.get("target") if spec.get("target") in valid_targets else None
-            rho = _parse_coefficient(spec.get("coefficient")) if target else 0.0
+        target = effective_target.get(name)
+        rho = _parse_coefficient(spec.get("coefficient")) if target else 0.0
         targets[name] = (target, rho)
-        latent[name] = _build_latent(n, latent.get(target), rho, rng)
+        if target is not None and rho != 0.0:
+            rho_latent = _calibrate_rho(
+                new_data[name],
+                new_data[target],
+                spec,
+                specs_by_col.get(target) or {},
+                rho,
+                n,
+                _edge_seed(seed, name, target),
+            )
+        else:
+            rho_latent = rho
+        latent[name] = _build_latent(n, latent.get(target), rho_latent, rng)
+        if ordered_selected:
+            update(20 + int(60 * (i + 1) / len(ordered_selected)))
 
     # 3. Reorder each column's marginal draws to follow its latent (induce the correlation).
     for name in ordered_selected:
@@ -422,8 +547,10 @@ def dp_bootstrap_main(elements: Elements, result: BootstrapResult, update):
         elif column.column_type in (ColumnType.ORDINAL, ColumnType.NOMINAL):
             column.automatically_update_order()
 
+    update(95)
     result.data = new_data
     result.realized_lines = _realized_correlation_lines(new_data, ordered_selected, targets, n)
     result.update_description()
+    update(100)
     logging.info("Bootstrap: added %d rows across %d columns", n, len(ordered_selected))
     return result

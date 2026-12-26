@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,11 +20,10 @@ from PySide6.QtWidgets import QCheckBox, QLabel, QVBoxLayout, QWidget
 
 from src.common.constant import LRARROW
 from src.common.decorators import log_method_noarg
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.controls import fit_check_box_text, style_frame
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 from src.side_area_panel.modules.common.result.registry import RESULTS
+from src.side_area_panel.modules.common.utility import format_r_apa
 
 
 class IISPWACResidualCorrelationList(ItemInSidePanelWithAutoConfig):
@@ -33,7 +32,7 @@ class IISPWACResidualCorrelationList(ItemInSidePanelWithAutoConfig):
     (from the result's ``suggested_residual_correlations``) are offered below them. Ticking a pair
     frees that residual covariance in the model on the next fit."""
 
-    def __init__(self, label_text="Apply correlated residuals:"):
+    def __init__(self, label_text="Apply correlated residuals"):
         super().__init__()
         self.label_text = label_text
         self.pairs = []  # list of ((item_a, item_b), QCheckBox)
@@ -44,7 +43,7 @@ class IISPWACResidualCorrelationList(ItemInSidePanelWithAutoConfig):
         self.layout = QVBoxLayout(self.widget)
         self.layout.setContentsMargins(5, 5, 5, 5)
         self.layout.setSpacing(3)
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
         self.label = QLabel(self.label_text, self.widget)
         self.layout.addWidget(self.label)
         self.container = QWidget(self.widget)
@@ -81,21 +80,23 @@ class IISPWACResidualCorrelationList(ItemInSidePanelWithAutoConfig):
         self.pairs = []
         # Show the full suggestion count even though only the top few are listed.
         shown = total_suggestions if total_suggestions is not None else len(candidates)
-        self.label.setText(f"{self.label_text} ({shown})")
+        self.label.setText(f"{self.label_text} ({shown}):")
         for a, b, score in candidates:
-            text = f"{a} {LRARROW} {b}" + (f"  (r={score:.2f})" if score is not None else "")
-            checkbox = QCheckBox(text, self.container)
-            checkbox.setToolTip(text)
+            suffix = f"  (r = {format_r_apa(score)})" if score is not None else ""
+            checkbox = QCheckBox(self.container)
+            fit_check_box_text(checkbox, [a, b], f" {LRARROW} ", suffix, width=255)
             checkbox.setChecked(frozenset((a, b)) in approved_keys)
             checkbox.stateChanged.connect(self.on_changed)
             self.container_layout.addWidget(checkbox)
             self.pairs.append(((a, b), checkbox))
+        self.widget.setVisible(bool(candidates))
 
     def _clear_container(self):
         while self.container_layout.count():
             item = self.container_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
     def get_kwargs(self):
@@ -104,11 +105,11 @@ class IISPWACResidualCorrelationList(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
     def on_changed(self, *args):
         self.on_recalculate()

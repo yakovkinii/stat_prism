@@ -19,12 +19,13 @@ scores.
 
 ## Options
 
-- **Method**: **K-means** or **Hierarchical**.
-- **Linkage** (hierarchical): Ward, Complete, Average, etc.
-- **Number of clusters**.
+- **Method**: **Hierarchical** (default) or **KMeans**.
+- **Linkage** (hierarchical): Ward (default), Average, Complete, or Single.
+- **Number of clusters**. If many respondents have the same answers, fewer clusters may be possible; a
+  note then says how many were formed.
 - **Standardize variables**: z-scores each variable first, so variables on larger scales
   do not dominate the distance.
-- **Show assignments**: adds a per-respondent cluster table.
+- **Show per-observation assignments**: adds a per-respondent cluster table.
 - **Verbal indicators** (in-table columns), **Verbal report** (dropdown for how much written
   interpretation), and **Plots**.
 

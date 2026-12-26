@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,12 +21,12 @@ from typing import List
 import numpy as np
 import pandas as pd
 from scipy import stats
-from scipy.stats import gaussian_kde
 
 from src.common.constant import ID_COLUMN_NAME, ColumnType
 from src.common.qcolor import Colors
 from src.common.translations import t
 from src.data.data import infer_ordinal_order
+from src.side_area_panel.modules.common.mathematics.density import density_curve
 from src.side_area_panel.modules.common.result.plot_result import (
     Bar,
     BarPlotConfig,
@@ -58,8 +58,8 @@ def create_box_plot(
 
     plot_result = PlotV2(
         items=items,
-        title=f"Box Plot: Comparison of {column} within {grouping_column}",
-        plot_title=f"Comparison of {column} within {grouping_column}",
+        title=t("ttest.plot.box_tab", col=column),
+        plot_title=t("ttest.plot.box", col=column, group=grouping_column),
         x_axis_title=grouping_column,
         y_axis_title=column,
         x_axis_items=group_names,
@@ -84,6 +84,18 @@ def ordinal_axis_tick_labels(data, column: str, series: pd.Series = None):
             continue
         labels.append((code, str(value)))
     return labels or None
+
+
+# More bars than this cannot be told apart, and a tiny bin width could need billions of them.
+MAX_HISTOGRAM_BARS = 2000
+
+
+def histogram_bar_count(series: pd.Series, bin_width) -> int:
+    """Bars a histogram with the user's bin width needs (0 for a blank width: the default is about 5)."""
+    data = series.dropna()
+    if data.empty or not bin_width:
+        return 0
+    return int(np.ceil((float(data.max()) - float(data.min())) / bin_width))
 
 
 def _histogram_edges(series: pd.Series, bin_width, bin_reference=None):
@@ -117,11 +129,8 @@ def _kde_curve(series: pd.Series, edges, kde_smoothing):
     if len(data) < 2 or data.nunique() < 2:
         return None, None
     try:
-        kde = gaussian_kde(data)
-        if kde_smoothing and kde_smoothing > 0:
-            kde.set_bandwidth(kde.factor * kde_smoothing)
         x = np.linspace(edges[0], edges[-1], 500)
-        return x, kde(x)
+        return x, density_curve(data, x, smoothing=kde_smoothing if kde_smoothing and kde_smoothing > 0 else None)
     except Exception:
         return None, None
 

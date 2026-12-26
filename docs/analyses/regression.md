@@ -19,10 +19,10 @@ test score from age and income – and to estimate each predictor's unique contr
 ## Inputs
 
 - **Dependent**: the outcome: numeric for linear, two categories for binary logistic, or
-  three-plus categories for multinomial logistic.
+  three-plus categories for multinomial logistic. The logistic models accept a text column.
 - **Independent**: one or more predictors.
-- **Moderator (optional)**: adds an interaction (moderation model).
-- **Mediator (optional)**: fits a mediation model with indirect paths.
+- **Moderator Variable (optional)**: adds an interaction (moderation model).
+- **Mediator Variable (optional)**: fits a mediation model with indirect paths.
 
 Moderation and mediation are mutually exclusive.
 
@@ -32,11 +32,11 @@ Moderation and mediation are mutually exclusive.
 - **Standardized coefficients**: reports standardized (β) alongside unstandardized
   estimates (linear model).
 - **Diagnostics**: an influence table (**Mahalanobis distance**, **Cook's distance**,
-  **leverage**, **studentized residuals**, flagging the observations that exceed the usual
-  cut-offs) plus the **Durbin–Watson** autocorrelation statistic and residual plots. This is
+  **leverage**, **studentized residuals**, listing the observations that exceed the usual
+  cut-offs, up to 20 with the largest Cook's distance) plus the **Durbin–Watson** autocorrelation statistic and residual plots. This is
   a *report only* – nothing is excluded from the model.
 - **Verbal indicators** (in-table columns), **Verbal report** (dropdown for how much written
-  interpretation: None / Key findings / Significant only / Full), and **Plots**.
+  interpretation: None / Headline / Key findings / Significant only / Full), and **Plots**.
 
 ## Output
 
@@ -47,16 +47,23 @@ Moderation and mediation are mutually exclusive.
   per non-reference category, each compared against the first category as the baseline.
 - **Path tables** for mediation (plus an **X → M → Y path diagram** for a single-predictor
   mediation when plots are on – with arrow-color, label-size and spread controls), **diagnostics**
-  when enabled, and a plot.
+  when enabled, and a plot. The indirect effect a·b is reported with a **bootstrap 95% confidence
+  interval** (percentile method, Preacher–Hayes), so it carries an inferential test rather than a
+  bare point estimate; the interval appears in the written report and on the path diagram.
 - **Plots.** With a single predictor the plot is a scatter with the fitted line (plus simple slopes
   / mediation paths where relevant). With **several predictors** there is no 2-D scatter, so an
   **observed-vs-predicted** plot is drawn instead (each point is a case, plotted as its actual
   outcome against the model's prediction; points near the 45° line indicate a good fit).
+  With a moderator, the lines are drawn for its mean and one SD below and above, on the predictor's
+  original scale.
+
+If a predictor tells the outcome groups of a logistic or multinomial model apart (almost) perfectly, the
+coefficients have no finite values. The study then names the problem instead of showing a table.
 
 ## Using categorical predictors
 
 Regression accepts only **numeric / ordinal** predictors. To include a **nominal** variable
-(e.g. region), first convert it with **One-hot encoding** (see
+(e.g. region), first convert it with **One-Hot Encoding** (see
 {doc}`../data-processing/onehot`); the resulting 0/1 indicator columns can then be selected
 as predictors.
 
@@ -64,3 +71,8 @@ as predictors.
 
 - Rows with any missing value in the used columns are dropped (list-wise).
 - A predictor literally named `const` is not allowed (the model adds its own intercept).
+- In a **moderation** model the predictors and the moderator are **mean-centered** before the
+  interaction term is formed (Aiken & West). This removes the artifactual (non-essential)
+  multicollinearity a raw product carries, and each lower-order coefficient becomes the effect at
+  the mean of the other predictor. The interaction's own magnitude and the model's predictions are
+  unchanged; the interaction term has no standardized coefficient (it is shown as a dash).

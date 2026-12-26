@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-26 15:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,52 +19,94 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../data-processing/outliers.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:1
 msgid "Outliers"
 msgstr "Викиди"
 
-#: ../../data-processing/outliers.md:3
-msgid "Drops rows whose value on **any** selected column is an outlier."
-msgstr "Видаляє рядки, значення яких у **будь-якій** вибраній колонці є викидом."
-
-#: ../../data-processing/outliers.md:5
-msgid "**IQR:** outside Q1 − 1.5×IQR … Q3 + 1.5×IQR."
-msgstr "**IQR:** поза межами Q1 − 1.5×IQR … Q3 + 1.5×IQR."
-
-#: ../../data-processing/outliers.md:6
-msgid "**Z-score:** |z| > 3."
-msgstr "**Z-оцінка:** |z| > 3."
-
-#: ../../data-processing/outliers.md:8
-msgid ""
-"Flagged rows are listed as checkboxes under **Remove:** (all ticked by "
-"default). Untick any to **keep** that respondent – useful when a value is"
-" extreme but legitimate. Previewing the data shows the rows that will be "
-"removed in **red**. Toggle the step off to keep all rows."
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:3
+msgid "Finds rows with unusual values and lets you decide which to remove."
 msgstr ""
-"Позначені рядки перелічені як checkbox під **Remove:** (усі позначені за "
-"замовчуванням). Зніміть позначку з будь-якого, щоб **залишити** того "
-"респондента – корисно, коли значення екстремальне, але правомірне. "
-"Попередній перегляд даних показує рядки, які буде видалено, **червоним**. "
-"Вимкніть крок, щоб зберегти всі рядки."
+"Знаходить рядки з незвичайними значеннями й дає вам вирішити, які з них "
+"вилучити."
 
-#: ../../data-processing/outliers.md:12
-#, python-brace-format
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:5
+msgid "What counts as unusual"
+msgstr "Що вважається незвичайним"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:7
+msgid "**Scope** sets what each value is compared with:"
+msgstr "**Scope** задає, з чим порівнюється кожне значення:"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:9
 msgid ""
-"To judge outliers separately within each subgroup, use {doc}`grouped-"
-"outliers`; across several columns jointly, use {doc}`nd-outliers`."
+"**Per column**: a row is flagged when its value on **any** selected "
+"column is an outlier in the whole sample."
 msgstr ""
-"Щоб оцінювати викиди окремо в межах кожної підгрупи, використовуйте "
-"{doc}`grouped-outliers`; спільно за кількома колонками – {doc}`nd-outliers`."
+"**Per column**: рядок позначається, коли його значення в **будь-якій** "
+"вибраній колонці є викидом у межах усієї вибірки."
 
-#~ msgid ""
-#~ "Flagged rows are listed as checkboxes"
-#~ " under **Remove:** (all ticked by "
-#~ "default). Untick any to **keep** that"
-#~ " respondent — useful when a value "
-#~ "is extreme but legitimate. Previewing "
-#~ "the data shows the rows that will"
-#~ " be removed in **red**. Toggle the"
-#~ " step off to keep all rows."
-#~ msgstr ""
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:11
+msgid ""
+"**Within groups**: the same, but each value is compared with **its own "
+"group**. Choose a grouping column. Useful when groups differ in level or "
+"spread."
+msgstr ""
+"**Within groups**: те саме, але кожне значення порівнюється з **його "
+"власною групою**. Виберіть колонку групування. Корисно, коли групи "
+"різняться рівнем або розкидом."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:13
+msgid ""
+"**Multivariate**: a row is flagged when its *combination* of values is "
+"unusual, even if each value on its own is not. Select two or more "
+"columns. The measure is the **Mahalanobis distance**, which accounts for "
+"the correlations between the columns; the limit is the chi-square value "
+"at 95%, with as many degrees of freedom as there are columns. A column "
+"that follows from the others, such as a total next to its items, does not"
+" count."
+msgstr ""
+"**Multivariate**: рядок позначається, коли незвичайною є *комбінація* "
+"його значень, навіть якщо кожне значення окремо таким не є. Виберіть дві "
+"або більше колонок. Мірою є **відстань Махаланобіса**, що враховує "
+"кореляції між колонками; межею є значення хі-квадрат на рівні 95% зі "
+"ступенями свободи, що дорівнюють кількості колонок. Колонка, яка випливає"
+" з інших, наприклад сума поруч зі своїми пунктами, не враховується."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:19
+msgid "For the first two scopes, **Method** sets the limits:"
+msgstr "Для перших двох варіантів межі задає **Method**:"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:21
+msgid "**IQR**: outside Q1 − 1.5×IQR … Q3 + 1.5×IQR."
+msgstr "**IQR**: поза межами Q1 − 1.5×IQR … Q3 + 1.5×IQR."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:22
+msgid "**Z-score**: |z| > 3."
+msgstr "**Z-score**: |z| > 3."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:24
+msgid "Choosing what to remove"
+msgstr "Як вибрати, що вилучати"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:26
+msgid ""
+"Flagged rows are listed under **Remove:** with the reason: the value and "
+"the limit it crosses, or the distance. Nobody is removed until you tick "
+"them, because an extreme value can be legitimate; **All** ticks the whole"
+" list. The table shows the removed rows in **red**. Switch the step off "
+"on its card to keep all rows."
+msgstr ""
+"Позначені рядки перелічено під **Remove:** разом із причиною: значенням і"
+" межею, яку воно перетинає, або відстанню. Нікого не вилучають, доки ви "
+"не поставите позначку, адже екстремальне значення може бути справжнім; "
+"**All** позначає весь список. Таблиця показує вилучені рядки "
+"**червоним**. Вимкніть крок на його картці, щоб зберегти всі рядки."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/outliers.md:32
+msgid ""
+"Projects saved before version 1.4.0 keep their old behavior: there every "
+"flagged row is removed except the unticked ones."
+msgstr ""
+"Проєкти, збережені до версії 1.4.0, зберігають стару поведінку: у них "
+"вилучаються всі позначені рядки, крім тих, з яких знято позначку."
 

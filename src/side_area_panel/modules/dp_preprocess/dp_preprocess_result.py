@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -23,13 +23,26 @@ from src.side_area_panel.modules.common.result.registry import BaseResult
 
 _METHODOLOGY = (
     "<b>Preprocess</b><br>"
-    "Per-column cleanup before analysis: rename a column, remap its values (e.g. recode "
-    "&lsquo;Yes&rsquo;/&lsquo;No&rsquo; to 1/0, or merge categories), set the category order "
-    "for ordinal variables (which drives how categories sort in tables and plots), and remove "
-    "columns you don't need (the keep checkbox). Setting a column's type casts it immediately "
-    "(after any value mapping): Nominal/Ordinal become text labels, Numeric becomes whole "
-    "numbers when possible else decimals; an ordinal column's order is auto-inferred and can be "
-    "overridden. If a value can't be parsed as a number the column's card is outlined red."
+    "Per-column cleanup before analysis. Select one column or several and edit them together; "
+    "the source data is never changed. For each column, in this order:"
+    "<ol>"
+    "<li><b>Recode</b>: replace values (e.g. &lsquo;Yes&rsquo;/&lsquo;No&rsquo; with 1/0), merge "
+    "categories, or turn values into missing.</li>"
+    "<li><b>Type</b>: Nominal and Ordinal are stored as text labels, Numeric as numbers. A value that is "
+    "not a number becomes missing and is reported.</li>"
+    "<li><b>Order</b>: the order of the categories in tables, plots and ordinal analyses. Unless set, it "
+    "is numeric when all labels are numbers, else alphabetical.</li>"
+    "<li><b>Name</b> and <b>color</b> tag. Click a name to edit it, or select several columns and use "
+    "<b>Rename</b>: strip or add text at the start or end, or number them (Q1, Q2, ...).</li>"
+    "<li><b>Invert</b> (reverse-score; numeric columns): x becomes (reference &minus; x), in place or "
+    "as a new column. The "
+    "automatic reference is max + min of the observed values, shared by the columns inverted together. "
+    "Set it by hand when an extreme answer never occurs (6 for a 1&ndash;5 scale). An inverted column "
+    "gets a <b>star</b> on its type icon in every list and table; use <b>Mark as inverted</b> for "
+    "one that was already inverted before the import.</li>"
+    "<li><b>Normalize</b> (numeric columns): Z-score, Stanine, Center, Min-max, Log or Rank.</li>"
+    "</ol>"
+    "Columns can also be <b>deleted</b> from the output."
 )
 
 
@@ -56,26 +69,22 @@ class PreprocessResult(BaseResult):
         self.data = Data([])
 
     def update_description(self):
-        # Only edited columns are stored now (untouched ones are dropped), so the summary counts
-        # the changes rather than the total column count.
+        # Only edited columns are stored (untouched ones are dropped), so this counts the changes. The
+        # words are the ones on the editor's controls.
         specs = self.config.columns or []
         if not specs:
             self.description = "No changes"
             return
-        renamed = [s for s in specs if (s.get("new_name") or "").strip()]
-        mapped = [s for s in specs if s.get("mapping") and any(f != t for f, t in s["mapping"])]
-        ordered = [s for s in specs if s.get("order")]
-        recolored = [s for s in specs if "color" in s]
-        removed = [s for s in specs if s.get("remove")]
-        parts = [f"Edited columns: {len(specs)}"]
-        if renamed:
-            parts.append(f"Renamed: {len(renamed)}")
-        if mapped:
-            parts.append(f"Mapped: {len(mapped)}")
-        if ordered:
-            parts.append(f"Reordered: {len(ordered)}")
-        if recolored:
-            parts.append(f"Recolored: {len(recolored)}")
-        if removed:
-            parts.append(f"Removed: {len(removed)}")
-        self.description = "<br>".join(parts)
+        kept = [s for s in specs if not s.get("remove")]
+        counts = [
+            ("Edited columns", len(specs)),
+            ("Renamed", sum(bool((s.get("new_name") or "").strip()) for s in kept)),
+            ("Recoded", sum(any(f != t for f, t in (s.get("mapping") or [])) for s in kept)),
+            ("Ordered", sum(bool(s.get("order")) for s in kept)),
+            ("Inverted", sum(bool(s.get("invert")) for s in kept)),
+            ("Marked inverted", sum(s.get("mark_inverted") is True for s in kept)),
+            ("Normalized", sum(bool(s.get("normalize")) for s in kept)),
+            ("Recolored", sum("color" in s for s in kept)),
+            ("Deleted", len(specs) - len(kept)),
+        ]
+        self.description = "<br>".join(f"{label}: {count}" for label, count in counts if count)

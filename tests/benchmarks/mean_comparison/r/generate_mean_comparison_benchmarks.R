@@ -77,7 +77,7 @@ mann_whitney <- function() {
   n2 <- length(b)
   list(
     error = "", u = min(u1, n1 * n2 - u1), p = num(w$p.value),
-    rank_biserial = 1 - 2 * u1 / (n1 * n2),
+    rank_biserial = 2 * u1 / (n1 * n2) - 1,
     median1 = num(median(a)), iqr1 = num(IQR(a, type = 7)),
     median2 = num(median(b)), iqr2 = num(IQR(b, type = 7))
   )
@@ -117,7 +117,7 @@ normality_shapiro <- function() {
 }
 
 homogeneity_levene <- function() {
-  lv <- car::leveneTest(two_y ~ two_g, center = mean)
+  lv <- car::leveneTest(two_y ~ two_g, center = median)
   list(error = "", f = num(lv[["F value"]][1]), p = num(lv[["Pr(>F)"]][1]))
 }
 
@@ -136,7 +136,7 @@ posthoc_tamhane <- function() {
 }
 
 posthoc_dunn <- function() {
-  pv <- suppressWarnings(PMCMRplus::kwAllPairsDunnTest(three_y, three_g, p.adjust.method = "none")$p.value)
+  pv <- suppressWarnings(PMCMRplus::kwAllPairsDunnTest(three_y, three_g, p.adjust.method = "holm")$p.value)
   list(error = "", pairs = pmcmr_pairs(pv))
 }
 

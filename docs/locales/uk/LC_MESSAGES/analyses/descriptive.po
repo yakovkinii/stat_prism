@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-15 18:32+0100\n"
+"POT-Creation-Date: 2026-12-26 18:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,15 +19,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/descriptive.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:1
 msgid "Descriptive statistics"
 msgstr "Описова статистика"
 
-#: ../../analyses/descriptive.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:3
 msgid "Distribution plot example"
 msgstr "Приклад графіка розподілу"
 
-#: ../../analyses/descriptive.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:9
 msgid ""
 "Summarizes one or more variables (central tendency, spread, distribution "
 "shape) and can also produce frequency tables, normality tests, and a "
@@ -38,11 +37,11 @@ msgstr ""
 "розподілу), а також може створювати таблиці частот, тести на нормальність"
 " і низку графіків."
 
-#: ../../analyses/descriptive.md:12
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:12
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../analyses/descriptive.md:14
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:14
 msgid ""
 "To describe your sample before (or alongside) inferential tests: means "
 "and standard deviations for numeric variables, counts for categories, and"
@@ -52,11 +51,11 @@ msgstr ""
 "середні та стандартні відхилення для числових змінних, кількості для "
 "категорій і графіки, що показують розподіл кожної змінної."
 
-#: ../../analyses/descriptive.md:18
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:18
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/descriptive.md:20
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:20
 msgid ""
 "**Variables**: the columns to summarize. Numeric columns get a full "
 "quantitative summary; ordinal columns get order-based statistics (and a "
@@ -65,106 +64,109 @@ msgid ""
 msgstr ""
 "**Змінні**: колонки для підсумовування. Числові колонки отримують повний "
 "кількісний підсумок; порядкові колонки отримують статистики на основі "
-"порядку (а також середнє / SD / перевірку нормальності, коли їхні категорії "
-"числові — див. Примітки); номінальні колонки отримують таблиці частот і "
-"діаграми категорій."
+"порядку (а також середнє / SD / перевірку нормальності, коли їхні "
+"категорії числові — див. Примітки); номінальні колонки отримують таблиці "
+"частот і діаграми категорій."
 
-#: ../../analyses/descriptive.md:23
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:23
 msgid ""
-"**Grouping (optional)**: a categorical column to split every summary by "
-"group."
+"**Grouping Column (optional)**: a categorical column to split every "
+"summary by group."
 msgstr ""
-"**Групування (необов'язково)**: категорійна колонка, за якою кожен "
+"**Grouping Column (optional)**: категорійна колонка, за якою кожен "
 "підсумок розбивається на групи."
 
-#: ../../analyses/descriptive.md:25
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:25
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/descriptive.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:27
 msgid "Tables"
 msgstr "Таблиці"
 
-#: ../../analyses/descriptive.md:28
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:28
 msgid ""
-"**Extended statistics** adds skewness, kurtosis, quartiles, and more to "
-"the basic N / mean / SD / median. **Frequency table** lists category "
-"counts (for categorical variables, split by group when grouping is set). "
-"**Ordinal frequency table** (off by default) adds the same count table "
-"for ordinal variables, with the rows in their defined order. **Frequency "
-"table for numerical columns** (off by default) also treats exact numeric "
-"values as categories for frequency tables and category plots. **Normality"
-" test** runs Shapiro–Wilk, Kolmogorov–Smirnov (Lilliefors-corrected), or "
+"**Extended numeric stats** adds the median, quartiles, skewness, "
+"kurtosis, and more to the basic N / missing / mean / SD / minimum / "
+"maximum. **Categorical frequency table** lists category counts (for "
+"categorical variables, split by group when grouping is set). **Ordinal "
+"frequency table** (off by default) adds the same count table for ordinal "
+"variables, with the rows in their defined order. **Numeric frequency "
+"table** (off by default) also treats exact numeric values as categories "
+"for frequency tables and category plots. **Normality test** runs "
+"Shapiro–Wilk, Kolmogorov–Smirnov (Lilliefors-corrected), or "
 "Anderson–Darling, with optional verbal indicators of normality."
 msgstr ""
-"**Розширена статистика** додає асиметрію, ексцес, квартилі та інше до "
-"базових N / середнє / SD / медіана. **Таблиця частот** перелічує "
-"кількості категорій (для категорійних змінних, з розбивкою за групами, "
-"коли задано групування). **Порядкова таблиця частот** (вимкнена за "
-"замовчуванням) додає таку саму таблицю кількостей для порядкових змінних,"
-" з рядками у їх визначеному порядку. **Таблиця частот для числових "
-"колонок** (вимкнена за замовчуванням) також трактує точні числові "
-"значення як категорії для таблиць частот і діаграм категорій. **Тест на "
-"нормальність** запускає Шапіро–Вілка, Колмогорова–Смирнова (з поправкою "
-"Лілліефорса) або Андерсона–Дарлінга, з необов'язковими словесними "
-"індикаторами нормальності."
+"**Extended numeric stats** додає медіану, квартилі, асиметрію, ексцес та "
+"інше до базових N / пропуски / середнє / SD / мінімум / максимум. "
+"**Categorical frequency table** перелічує кількості категорій (для "
+"категорійних змінних, з розбивкою за групами, коли задано групування). "
+"**Ordinal frequency table** (вимкнена за замовчуванням) додає таку саму "
+"таблицю кількостей для порядкових змінних, з рядками у їх визначеному "
+"порядку. **Numeric frequency table** (вимкнена за замовчуванням) також "
+"трактує точні числові значення як категорії для таблиць частот і діаграм "
+"категорій. **Normality test** запускає тест Шапіро–Вілка, "
+"Колмогорова–Смирнова (з поправкою Лілліефорса) або Андерсона–Дарлінга, з "
+"необов'язковими словесними індикаторами нормальності."
 
-#: ../../analyses/descriptive.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:38
 msgid "Plots"
 msgstr "Графіки"
 
-#: ../../analyses/descriptive.md:39
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:39
 msgid ""
-"**Distribution** (histogram, with an optional KDE smoothing curve and "
-"control over bin width), **Box plot** (optionally marking outliers), "
-"**Q–Q plot**, **Frequency bars**, and **Pie chart**. Ordinal variables "
-"can also get a pie chart in their defined order."
+"**Distribution plots** (histogram, with an optional KDE smoothing curve "
+"and control over bin width), **Box plots** (optionally labeling "
+"outliers), **Q-Q plots**, **Frequency bar charts**, and **Pie charts** "
+"(with their own color, legend and shape settings). Ordinal variables can "
+"also get a pie chart in their defined order."
 msgstr ""
-"**Distribution** (гістограма, з необов'язковою згладжувальною кривою "
-"оцінки густини розподілу (KDE) та керуванням шириною інтервалу), **Box "
-"plot** (з необов'язковим позначенням викидів), **Q–Q plot**, **Frequency "
-"bars** і **Pie chart**. Порядкові змінні також можуть отримати "
+"**Distribution plots** (гістограма, з необов'язковою згладжувальною "
+"кривою оцінки густини розподілу (KDE) та керуванням шириною інтервалу), "
+"**Box plots** (з необов'язковими підписами викидів), **Q-Q plots**, "
+"**Frequency bar charts** і **Pie charts** (з власними налаштуваннями "
+"кольорів, легенди та форми). Порядкові змінні також можуть отримати "
 "pie-діаграму у їх визначеному порядку."
 
-#: ../../analyses/descriptive.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:43
 msgid "Verbal output"
 msgstr "Словесні результати"
 
-#: ../../analyses/descriptive.md:44
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:44
 msgid ""
 "Two independent controls. **Verbal indicators in tables** adds in-table "
 "verbal columns (for example a *Normal?* conclusion in the normality "
 "table). **Verbal report** is a dropdown that sets how much written prose "
 "is added – the outlier report, normality summary, and grouped-frequency "
-"summary: **None**, **Key findings** / **Significant only** (in the "
-"normality summary, only the non-normal variables), or **Full** (every "
-"variable)."
+"summary: **None**, **Headline**, **Key findings** / **Significant only** "
+"(in the normality summary, only the non-normal variables), or **Full** "
+"(every variable)."
 msgstr ""
 "Два незалежні елементи керування. **Verbal indicators in tables** додають"
 " словесні колонки в таблицях (наприклад, висновок *Normal?* у таблиці "
 "нормальності). **Словесний звіт** – це dropdown, що задає, скільки "
 "письмового тексту додається – звіт про викиди, підсумок нормальності та "
-"підсумок згрупованих частот: **None**, **Key findings** / **Significant "
-"only** (у підсумку нормальності – лише ненормальні змінні) або **Full** "
-"(кожна змінна)."
+"підсумок згрупованих частот: **None**, **Headline**, **Key findings** / "
+"**Significant only** (у підсумку нормальності – лише змінні з розподілом,"
+" відмінним від нормального) або **Full** (кожна змінна)."
 
-#: ../../analyses/descriptive.md:50
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:50
 msgid "Other"
 msgstr "Інше"
 
-#: ../../analyses/descriptive.md:51
-msgid "**Number columns** for compact wide tables."
-msgstr "**Number columns** для компактних широких таблиць."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:51
+msgid "**Number variables in tables** for compact wide tables."
+msgstr "**Number variables in tables** для компактних широких таблиць."
 
-#: ../../analyses/descriptive.md:53
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:53
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/descriptive.md:55
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:55
 msgid "A **numeric summary** table (per group when grouping is on)."
 msgstr "Таблиця **числового підсумку** (по групах, коли ввімкнено групування)."
 
-#: ../../analyses/descriptive.md:56
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:56
 msgid ""
 "An **outlier report** beneath the summary (when the plain-language "
 "summary is on), naming each outlier and listing their IDs for follow-up."
@@ -173,37 +175,38 @@ msgstr ""
 "мовою), що називає кожен викид і перелічує їхні ID для подальшого "
 "аналізу."
 
-#: ../../analyses/descriptive.md:58
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:58
 msgid "A **normality** table (if requested)."
 msgstr "Таблиця **нормальності** (за запитом)."
 
-#: ../../analyses/descriptive.md:59
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:59
 msgid "**Frequency** tables and the requested **plots**."
 msgstr "Таблиці **частот** і запитані **графіки**."
 
-#: ../../analyses/descriptive.md:61
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:61
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/descriptive.md:63
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:63
 msgid ""
 "Ordinal columns always get order-based statistics — median, quartiles, "
-"min and max — shown as their category labels. The mean, SD and normality test are numeric-only: they are "
-"computed for an ordinal column **only when its categories are numeric**, "
-"using those face values, and that row is flagged with a note. An ordinal "
-"column with non-numeric categories shows no mean/SD and is not normality-"
-"tested. Frequency tables and pie charts keep the original labels and "
-"order."
+"min and max — shown as their category labels. The mean, SD and normality "
+"test are numeric-only: they are computed for an ordinal column **only "
+"when its categories are numeric**, using those face values, and that row "
+"is flagged with a note. An ordinal column with non-numeric categories "
+"shows no mean/SD and is not normality-tested. Frequency tables and pie "
+"charts keep the original labels and order."
 msgstr ""
-"Порядкові колонки завжди отримують статистики на основі порядку — медіану, "
-"квартилі, мінімум і максимум — показані як мітки їхніх категорій. Середнє, SD і перевірка нормальності є суто "
-"числовими: їх обчислюють для порядкової колонки **лише коли її категорії "
-"числові**, використовуючи ці числові значення, і такий рядок позначають "
-"приміткою. Порядкова колонка з нечисловими категоріями не показує "
-"середнього/SD і не перевіряється на нормальність. Таблиці частот і pie-"
-"діаграми зберігають початкові мітки та порядок."
+"Порядкові колонки завжди отримують статистики на основі порядку — "
+"медіану, квартилі, мінімум і максимум — показані як мітки їхніх "
+"категорій. Середнє, SD і перевірка нормальності є суто числовими: їх "
+"обчислюють для порядкової колонки **лише коли її категорії числові**, "
+"використовуючи ці числові значення, і такий рядок позначають приміткою. "
+"Порядкова колонка з нечисловими категоріями не показує середнього/SD і не"
+" перевіряється на нормальність. Таблиці частот і pie-діаграми зберігають "
+"початкові мітки та порядок."
 
-#: ../../analyses/descriptive.md:69
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:69
 msgid ""
 "Pie charts always use a legend. Pie-chart settings include a **Colors** "
 "palette (Auto plus matplotlib colormaps), legend **%** and **counts**, "
@@ -216,65 +219,14 @@ msgstr ""
 "секторами, товщину контуру, тінь, візерунки штрихування та інтервали "
 "легенди."
 
-#: ../../analyses/descriptive.md:72
-msgid "Bin-width and KDE controls only apply when the distribution plot is shown."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/descriptive.md:72
+msgid ""
+"Bin-width and KDE controls only apply when the distribution plot is "
+"shown. If the manual bin width is far too small for the data, the plot is"
+" replaced by a note asking for a larger one."
 msgstr ""
-"Керування шириною інтервалу та KDE застосовується лише коли показано "
-"графік розподілу."
-
-#~ msgid ""
-#~ "Summarizes one or more variables — "
-#~ "central tendency, spread, distribution shape"
-#~ " — and optionally produces frequency "
-#~ "tables, normality tests, and a range "
-#~ "of plots."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Variables** — the columns to "
-#~ "summarize. Numeric and ordinal columns "
-#~ "get a quantitative summary; nominal "
-#~ "columns get frequency tables and "
-#~ "category charts."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Grouping (optional)** — a categorical "
-#~ "column to split every summary by "
-#~ "group."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Two independent controls. **Verbal indicators"
-#~ " in tables** adds in-table verbal "
-#~ "columns (for example a *Normal?* "
-#~ "conclusion in the normality table). "
-#~ "**Verbal report** is a dropdown that "
-#~ "sets how much written prose is "
-#~ "added — the outlier report, normality"
-#~ " summary, and grouped-frequency summary:"
-#~ " **None**, **Key findings** / **Significant"
-#~ " only** (in the normality summary, "
-#~ "only the non-normal variables), or "
-#~ "**Full** (every variable)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "An **outlier report** beneath the "
-#~ "summary (when the plain-language summary"
-#~ " is on), naming each outlier and "
-#~ "listing their IDs for easy follow-"
-#~ "up."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Ordinal columns are scored numerically "
-#~ "for the quantitative summary but keep"
-#~ " their labels and order in frequency"
-#~ " tables and pie charts."
-#~ msgstr ""
-#~ "Порядкові колонки оцінюються числово для "
-#~ "кількісного підсумку, але зберігають свої "
-#~ "мітки та порядок у таблицях частот "
-#~ "і pie-діаграмах."
+"Елементи керування шириною інтервалу та KDE діють лише тоді, коли "
+"показано графік розподілу. Якщо задана вручну ширина інтервалу надто мала"
+" для даних, замість графіка з'являється примітка з проханням вказати "
+"більшу."
 

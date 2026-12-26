@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,6 +17,7 @@
 
 
 import logging
+from copy import copy
 from typing import TYPE_CHECKING, Union
 
 import qtawesome as qta
@@ -30,6 +31,7 @@ from src.common.messages import Message
 from src.common.translations import t
 from src.common.ui_constructor import create_tool_button_qta
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import ResizeWatcher
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import HBoxLayout
 from src.pyside_ext.markup import css
@@ -37,6 +39,8 @@ from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfigHolder
 from src.side_area_panel.blueprint.registry import PanelRegistry
+from src.side_area_panel.modules.common.cancellation import CancelableRun, ComputationCancelled
+from src.side_area_panel.modules.common.removal import clear_removal
 from src.side_area_panel.modules.common.result.registry import RESULTS
 
 if TYPE_CHECKING:
@@ -100,8 +104,8 @@ class BaseModulePanel:
         self._cancel_button, _ = add_widget(
             widget=create_tool_button_qta(
                 parent=self.widget,
-                icon_path="mdi6.arrow-u-left-top",
-                icon_size=QtCore.QSize(40, 40),
+                icon_path="mdi6.arrow-left",
+                icon_size=QtCore.QSize(26, 26),
             ),
             outer_layout=self._navigation_widget_layout,
         )
@@ -117,7 +121,7 @@ class BaseModulePanel:
             widget=create_tool_button_qta(
                 parent=self.widget,
                 icon_path="ph.arrows-clockwise",
-                icon_size=QtCore.QSize(40, 40),
+                icon_size=QtCore.QSize(26, 26),
             ),
             outer_layout=self._navigation_widget_layout,
         )
@@ -127,13 +131,11 @@ class BaseModulePanel:
             widget=create_tool_button_qta(
                 parent=self.widget,
                 icon_path="mdi6.delete-outline",
-                icon_size=QtCore.QSize(40, 40),
+                icon_size=QtCore.QSize(26, 26),
             ),
             outer_layout=self._navigation_widget_layout,
         )
         self.delete_button.clicked.connect(self.delete)
-
-        self._navigation_widget_layout.addStretch()
 
         self._label, _ = add_widget(
             parent=self._navigation_widget,
@@ -144,6 +146,7 @@ class BaseModulePanel:
                 color=Style.Color.Text,
             ),
         )
+        self._navigation_widget_layout.addStretch()
 
         self.widget_for_elements = QtWidgets.QWidget()
         self.widget_for_elements.setFixedWidth(SettingsPanelSize.width)
@@ -156,6 +159,12 @@ class BaseModulePanel:
         set_stylesheet(self.scroll_area, css(border="none"))
 
         self.scroll_area.setWidget(self.widget_for_elements)
+        # Follow the viewport, which narrows when the vertical scrollbar appears: at a constant width
+        # the scrollbar would cover the right edge of every control.
+        self._viewport_watcher = ResizeWatcher(
+            self.widget, lambda: self.widget_for_elements.setFixedWidth(self.scroll_area.viewport().width())
+        )
+        self.scroll_area.viewport().installEventFilter(self._viewport_watcher)
 
         self.widget_layout.addWidget(self.scroll_area)
         set_stylesheet(self.widget, css("#id>QScrollBar", width=Style.General.scrollbar_width_css))
@@ -230,10 +239,13 @@ class BaseModulePanel:
 
     @log_method_noarg
     def recalculate(self):
-        if self.configuring:
+        if self.configuring or self.result_id not in RESULTS:  # the study was deleted or undone meanwhile
             return
         result = RESULTS[self.result_id]
         result.config = result.config_class(**self.elements_.get_kwargs())
+        result.incomplete = False
+        result.error_message = ""
+        result.warnings, result.notes = [], []
         self.elements_.clear_alerts()
 
         # A column an earlier study renamed/removed (or whose type changed) is shown bold-red in the
@@ -249,41 +261,60 @@ class BaseModulePanel:
             self._handle_broken_inline_filters(result, inline_broken)
             return
 
-        # Computation runs synchronously on the GUI thread; drive the bar with a callback that
-        # forces an immediate repaint of just the bar widget (no event-loop pump, so no reentrancy).
+        # Computation runs synchronously on the GUI thread. CancelableRun drives the inline bar and,
+        # for a run long enough to matter, a modal Cancel dialog whose setValue pumps events (so the
+        # Cancel button works and the bar repaints even on macOS). A study reports progress via the
+        # update() callback it is given.
         progress_bar = self.root_class.settings_panel.progress_bar
-        progress_bar.setRange(0, 100)
-        progress_bar.setValue(0)
-        progress_bar.show()
-        progress_bar.repaint()
-
-        def update(value):
-            progress_bar.setValue(int(value))
-            progress_bar.repaint()
-
+        # The study clears and refills the stored result as it goes; a cancelled run puts it back.
+        before = {
+            name: copy(value) if isinstance(value, (list, dict)) else value for name, value in vars(result).items()
+        }
         try:
-            result = self.main_function(elements=self.elements_, result=result, update=update)
+            with CancelableRun(progress_bar, self.widget) as update:
+                result = self.main_function(elements=self.elements_, result=result, update=update)
+        except ComputationCancelled:
+            logging.info("Computation cancelled by user for result %s", self.result_id)
+            vars(result).update(before)
+            self._mark_card_stale(self.result_id)
+            return
         except Exception as e:
             logging.exception("Error during recalculation")
-            result.set_error(t("common.calc_error", error=str(e)))
+            is_dp = self.result_id in self.root_class.main_area_panel.data_processing_objects
+            self._set_failed(result, t("common.calc_error", error=str(e)), is_dp)
         self.recalculate_on_done(result)
+
+    def _mark_card_stale(self, result_id):
+        """Flag a study's card as out of date (amber Refresh) -- used after a cancelled run."""
+        main_area = self.root_class.main_area_panel
+        card = main_area.data_processing_objects.get(result_id) or main_area.data_analysis_objects.get(result_id)
+        if card is not None and hasattr(card, "set_stale"):
+            card.set_stale(True)
 
     def _set_broken_columns_result(self, result, broken, is_dp):
         """Populate `result` for a broken-column stop: analyses show an error; data-processing steps
         pass the source data through unchanged (a no-op)."""
         names = ", ".join(dict.fromkeys(broken))
-        message = f"Column(s) no longer available: {names}. Re-select them in the column selector."
-        if is_dp:
-            source = getattr(result.config, "data_source", None) or "Auto"
-            try:
-                result.data = DATA_MANAGER.get_data_from_data_label(
-                    data_label=source, current_result_id=result.unique_id
-                ).copy()
-            except Exception:
-                logging.exception("Broken-column no-op: could not resolve source data")
-            result.error_message = message
-        else:
+        message = f"These columns are gone or have a type that does not fit here: {names}. Select them again."
+        self._set_failed(result, message, is_dp)
+
+    @staticmethod
+    def _set_failed(result, message, is_dp):
+        """Show why a study has no result. A data-processing step passes its input on unchanged, so that the
+        steps after it still have data."""
+        if not is_dp:
             result.set_error(message)
+            return
+        source = getattr(result.config, "data_source", None) or "Auto"
+        if source != "Auto" and source not in DATA_MANAGER.get_all_available_data_labels(result.unique_id):
+            source = "Auto"
+        try:
+            result.data = DATA_MANAGER.get_data_from_data_label(data_label=source, current_result_id=result.unique_id)
+        except Exception:
+            logging.exception("Could not resolve the input of a failed step")
+        result.error_message = message
+        if hasattr(result, "removed_positions"):  # nothing is removed now
+            clear_removal(result, result.data, message)
 
     def _handle_broken_columns(self, result, broken):
         """Widget (user-edit) path: stop the study, finalize, and keep an amber Refresh for a
@@ -318,6 +349,22 @@ class BaseModulePanel:
                 if column not in names:
                     broken.append(column)
         return broken
+
+    def _unsuitable_columns_from_config(self, result):
+        """Selected columns whose type an earlier step has changed to one the field does not accept (the
+        same rule the column selector applies when the study is opened). Skipped for studies whose
+        fields depend on their other settings (CFA, SEM), as those widgets show another study."""
+        selector = getattr(self.elements_, "column_selector", None)
+        selected = getattr(result.config, "column_selector", None)
+        if not selected or selector is None or selector.fields_vary or len(selected) != len(selector.fields):
+            return []
+        data = DATA_MANAGER.get_data_from_data_label(result.config.data_source, current_result_id=result.unique_id)
+        return [
+            column
+            for field, columns in zip(selector.fields, selected)
+            for column in columns or []
+            if data[column].column_type not in selector._allowed_types_for_field(field)
+        ]
 
     def _broken_inline_filters(self, result):
         """Indices of this analysis's inline filters whose target column is gone (empty otherwise)."""
@@ -358,7 +405,19 @@ class BaseModulePanel:
         main_area = self.root_class.main_area_panel
         is_dp = result_id in main_area.data_processing_objects
 
+        if None in (getattr(result.config, "data_source", ""), getattr(result.config, "column_selector", "")):
+            # Created but not filled in yet: an analysis keeps its placeholder, a step passes its input on.
+            if is_dp:
+                result.data = DATA_MANAGER.get_data_from_data_label("Auto", current_result_id=result_id)
+                self._finalize_recompute(result, result_id)
+            return
+        result.incomplete = False
+        result.error_message = ""
+        result.warnings, result.notes = [], []
+
         broken = self._broken_columns_from_config(result)
+        if not broken and not is_dp:
+            broken = self._unsuitable_columns_from_config(result)
         if broken:
             self._set_broken_columns_result(result, broken, is_dp)
             self._finalize_recompute(result, result_id)
@@ -386,7 +445,7 @@ class BaseModulePanel:
             result = self.main_function(elements=_SILENT_ELEMENTS, result=result, update=update)
         except Exception as e:
             logging.exception("Error during recompute")
-            result.set_error(t("common.calc_error", error=str(e)))
+            self._set_failed(result, t("common.calc_error", error=str(e)), is_dp)
         self._finalize_recompute(result, result_id)
         card = main_area.data_processing_objects.get(result_id) or main_area.data_analysis_objects.get(result_id)
         if card is not None and hasattr(card, "set_stale"):
@@ -412,8 +471,10 @@ class BaseModulePanel:
         result.drop_numeric_supplement()
         self.root_class.mark_dirty()
         RESULTS[focused_id] = result
+        height_before = card.widget.height() if card is not None else 0
         main_area.refresh_result(result_id=focused_id)
         self.configure(result_id=focused_id)
+        main_area.reveal_result(focused_id, height_before)
         # Propagate to downstream studies. cascade_update recomputes them headlessly (from their
         # stored config), so it never disturbs this panel's widgets -- no restore needed.
         main_area.cascade_update(focused_id)

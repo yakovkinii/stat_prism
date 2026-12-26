@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -77,7 +77,7 @@ class BasePanel:
             widget=create_tool_button_qta(
                 parent=self.widget,
                 icon_path="mdi6.check",
-                icon_size=QtCore.QSize(40, 40),
+                icon_size=QtCore.QSize(26, 26),
             ),
             outer_layout=self._navigation_widget_layout,
         )
@@ -87,15 +87,13 @@ class BasePanel:
         self._cancel_button, _ = add_widget(
             widget=create_tool_button_qta(
                 parent=self.widget,
-                icon_path="mdi6.arrow-u-left-top",
-                icon_size=QtCore.QSize(40, 40),
+                icon_path="mdi6.arrow-left",
+                icon_size=QtCore.QSize(26, 26),
             ),
             outer_layout=self._navigation_widget_layout,
         )
         self._cancel_button.clicked.connect(self.back_button_pressed)
         self._cancel_button.setToolTip("Back")
-
-        self._navigation_widget_layout.addStretch()
 
         self._label, _ = add_widget(
             parent=self._navigation_widget,
@@ -106,6 +104,7 @@ class BasePanel:
                 color=Style.Color.Text,
             ),
         )
+        self._navigation_widget_layout.addStretch()
 
         self.widget_for_elements = QtWidgets.QWidget()
 

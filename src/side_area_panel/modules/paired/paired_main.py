@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,7 +17,9 @@
 
 
 import logging
+from graphlib import CycleError, TopologicalSorter
 
+import numpy as np
 import pandas as pd
 import pingouin as pg
 from scikit_posthocs import posthoc_nemenyi_friedman
@@ -26,14 +28,16 @@ from scipy import stats
 from src.common.constant import MDASH, ColumnType
 from src.common.decorators import log_function
 from src.common.translations import t
-from src.data.data import OrdinalCastError, infer_ordinal_order
+from src.data.data import OrdinalCastError, infer_ordinal_order, is_empty_value, sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
-from src.side_area_panel.modules.common.prose import ProseDetail, prose_includes
+from src.side_area_panel.modules.common.normality import is_normal, shapiro_wilk
+from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
-    format_p_apa_full,
+    format_p_apa_prose,
+    format_r_apa,
     format_statistic_apa,
     format_value_apa,
     ordinal_cast_error_message,
@@ -75,7 +79,8 @@ def recalculate_paired_study(elements: Elements, result: PairedResult, update) -
 
     conditions = cfg.column_selector[0]
     if len(conditions) < 2:
-        return _fail(result, t("paired.error.min_conditions"))
+        result.set_placeholder(t("paired.error.min_conditions"))
+        return result
 
     if cfg.method == PairedMethod.AUTO.value and cfg.assumption_checks == PairedAssumptionChecks.NEVER.value:
         return _fail(result, t("paired.error.auto_no_assumptions"))
@@ -88,6 +93,16 @@ def recalculate_paired_study(elements: Elements, result: PairedResult, update) -
     # nonparametric (fully-ordinal) family; the completeness mask is taken from it so both families
     # agree on which respondents are kept.
     codes_full = data.get_dataframe(columns=conditions, map_ordinal=True)
+    if cfg.method != PairedMethod.PARAMETRIC.value and any(
+        data[col].column_type == ColumnType.ORDINAL for col in conditions
+    ):
+        order = _shared_order(data, conditions)
+        if order is None:
+            return _fail(result, t("paired.error.order_conflict"))
+        data = data.copy()
+        for col in conditions:
+            data[col].order = dict(order)
+        codes_full = data.get_dataframe(columns=conditions).apply(lambda series: series.map(order))
     complete_mask = codes_full.notna().all(axis=1)
     codes_wide = codes_full[complete_mask].reset_index(drop=True)
     if len(codes_wide) < _MIN_CASES:
@@ -116,6 +131,18 @@ def recalculate_paired_study(elements: Elements, result: PairedResult, update) -
             result.set_warning(ordinal_numeric_cast_warning(cast))
     else:
         wide = codes_wide
+
+    if two_conditions:
+        difference = wide[conditions[0]] - wide[conditions[1]]
+        if (difference == 0).all():
+            return _fail(result, t("paired.error.identical"))
+        if parametric and np.isclose(difference, difference.iloc[0], rtol=1e-12, atol=0).all():
+            return _fail(result, t("paired.error.same_change"))
+
+    elif all((wide[col] == wide[conditions[0]]).all() for col in conditions[1:]):
+        return _fail(result, t("paired.error.identical"))
+    elif parametric and _same_change(wide):
+        return _fail(result, t("paired.error.same_change"))
 
     numbering = ColumnNumbering(list(conditions), enabled=bool(getattr(cfg, "number_columns", False)))
 
@@ -157,6 +184,71 @@ def recalculate_paired_study(elements: Elements, result: PairedResult, update) -
     return result
 
 
+def _shared_order(data, conditions):
+    """One rank per answer, the same in all conditions, as ``{value: rank}``. The order of a single column
+    may lack the answers nobody gave there, so its own ranks are not comparable with the others'. None
+    when the orders contradict each other or leave the order of two answers open."""
+
+    def key(value):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return str(value)
+
+    prescribed = [data[col].order for col in conditions if data[col].order]
+    values = [value for col in conditions for value in data[col].data_series.unique() if not is_empty_value(value)]
+    values = list(dict.fromkeys([value for order in prescribed for value in order] + values))
+    if not prescribed:
+        ranked = list(dict.fromkeys(key(value) for value in sorted_numeric_or_alpha(values)))
+    else:
+        after = {key(value): set() for value in values}
+        for order in prescribed:
+            keys = [key(value) for value in sorted(order, key=order.get)]
+            for lower, upper in zip(keys[:-1], keys[1:]):
+                after[upper].add(lower)
+        sorter = TopologicalSorter(after)
+        try:
+            sorter.prepare()
+        except CycleError:
+            return None
+        ranked, certain = [], True
+        while sorter.is_active():
+            ready = sorter.get_ready()
+            certain = certain and len(ready) == 1
+            ranked.extend(ready)
+            sorter.done(*ready)
+        if not certain:  # answers missing from the prescribed orders; numbers still show where they belong
+            position = {value: index for index, value in enumerate(ranked)}
+            if not all(isinstance(value, float) for value in ranked):
+                return None
+            for direction in (1, -1):
+                candidate = sorted(position, key=lambda value: direction * value)
+                place = {value: index for index, value in enumerate(candidate)}
+                if all(place[lower] < place[upper] for upper, lowers in after.items() for lower in lowers):
+                    ranked = candidate
+                    break
+            else:
+                return None
+    rank = {value: index for index, value in enumerate(ranked, start=1)}
+    return {value: rank[key(value)] for value in values}
+
+
+def _same_change(wide) -> bool:
+    """Whether every respondent changes by the same amount from condition to condition (no error variance)."""
+    changes = wide.sub(wide.iloc[:, 0], axis=0)
+    return bool(np.isclose(changes, changes.iloc[0], rtol=1e-12, atol=1e-12).all())
+
+
+def _corrected_anova(aov) -> tuple:
+    """(p, df1, df2, corrected) of a repeated-measures ANOVA: Greenhouse-Geisser corrected when Mauchly's
+    test shows that sphericity is violated."""
+    row = aov.iloc[0]
+    if row["p-spher"] < 0.05:
+        eps = row["eps"]
+        return row["p-GG-corr"], f"{row['ddof1'] * eps:.2f}", f"{row['ddof2'] * eps:.2f}", True
+    return row["p-unc"], str(row["ddof1"]), str(row["ddof2"]), False
+
+
 def _resolve_parametric(cfg, codes_wide, conditions, two_conditions, has_ordinal) -> bool:
     """Whether to use the parametric family. The user's explicit choice wins. AUTO prefers the
     fully-ordinal (nonparametric) family whenever an ordinal condition is present, and otherwise
@@ -173,8 +265,8 @@ def _resolve_parametric(cfg, codes_wide, conditions, two_conditions, has_ordinal
         return False
     if two_conditions:
         diff = codes_wide[conditions[0]] - codes_wide[conditions[1]]
-        return stats.shapiro(diff).pvalue > 0.05
-    return all(stats.shapiro(codes_wide[col]).pvalue > 0.05 for col in conditions)
+        return is_normal(diff)
+    return all(is_normal(codes_wide[col]) for col in conditions)
 
 
 def _to_long(wide: pd.DataFrame, conditions) -> pd.DataFrame:
@@ -192,7 +284,7 @@ def _paired_plot_is_significant(wide: pd.DataFrame, conditions, parametric: bool
     if parametric:
         long = _to_long(wide, conditions)
         aov = pg.rm_anova(data=long, dv=_VALUE, within=_CONDITION, subject=_SUBJECT, correction=True, detailed=False)
-        return aov["p-unc"].values[0] < 0.05
+        return _corrected_anova(aov)[0] < 0.05
     return stats.friedmanchisquare(*[wide[col] for col in conditions]).pvalue < 0.05
 
 
@@ -277,15 +369,15 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
 
     if two_conditions:
         diff = wide[conditions[0]] - wide[conditions[1]]
-        w_stat, p_val = stats.shapiro(diff)
+        w_stat, p_val = shapiro_wilk(diff)
         table.add_single_row_apa(
             Row(
                 [
                     Cell(t("paired.row.differences"), push_to_left=True),
-                    Cell(format_statistic_apa(w_stat), center=True),
+                    Cell(format_r_apa(w_stat, 3), center=True),
                     Cell(format_p_apa(p_val), center=True),
                 ]
-                + [Cell(assumption_met_verbal(p_val), center=True)] * show_verbal
+                + [Cell(t("verbal.yes") if p_val > 0.05 else t("verbal.no"), center=True)] * show_verbal
             )
         )
         table.add_numeric_supplement(
@@ -295,16 +387,16 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
 
     condition_rows = []
     for col in conditions:
-        w_stat, p_val = stats.shapiro(wide[col])
+        w_stat, p_val = shapiro_wilk(wide[col])
         condition_rows.append({"condition": col, "w": float(w_stat), "p": float(p_val)})
         table.add_single_row_apa(
             Row(
                 [
                     Cell(numbering.label(col), push_to_left=True),
-                    Cell(format_statistic_apa(w_stat), center=True),
+                    Cell(format_r_apa(w_stat, 3), center=True),
                     Cell(format_p_apa(p_val), center=True),
                 ]
-                + [Cell(assumption_met_verbal(p_val), center=True)] * show_verbal
+                + [Cell(t("verbal.yes") if p_val > 0.05 else t("verbal.no"), center=True)] * show_verbal
             )
         )
 
@@ -314,7 +406,7 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
         Row(
             [
                 Cell(t("paired.row.sphericity"), push_to_left=True),
-                Cell(format_statistic_apa(spher.W), center=True),
+                Cell(format_r_apa(spher.W, 3), center=True),
                 Cell(format_p_apa(spher.pval), center=True),
             ]
             + [Cell(assumption_met_verbal(spher.pval), center=True)] * show_verbal
@@ -334,13 +426,12 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
 def _result_table(
     caption, headers, values, test_result: TestResult, test_name, p_val, prose_detail=ProseDetail.NONE.value
 ) -> HTMLTableV2:
-    """A single-row omnibus table: a header row, one statistics row, and an optional verbal
-    summary. The "Verbal report" dropdown sets its detail: the sentence is written at *Full*
-    always, and at *Significant only* / *Key findings* only when the test is significant."""
+    """A single-row omnibus table: a header row, one statistics row, and the verbal summary (one test
+    is one sentence, so it is the same at every report level)."""
     table = HTMLTableV2(table_caption=caption)
     table.add_title_row_apa(Row([Cell(label, center=True) for label in headers]))
     table.add_single_row_apa(Row([Cell(value, center=True) for value in values]))
-    if prose_includes(prose_detail, p_val < 0.05, p_val < 0.05):
+    if prose_enabled(prose_detail):
         table.add_text(
             t(
                 "paired.verbal.result",
@@ -410,12 +501,14 @@ def _wilcoxon_test(result, wide, conditions, cfg):
     headers += [t("verbal.col_significant")] * (1 if cfg.verbal_indicators else 0)
     values += [significance_verbal(p_val)] * (1 if cfg.verbal_indicators else 0)
     headers += ["r<sub>rb</sub>"] * (1 if cfg.effect_size else 0)
-    values += [format_statistic_apa(rbc)] * (1 if cfg.effect_size else 0)
+    values += [format_r_apa(rbc)] * (1 if cfg.effect_size else 0)
     headers += [t("effect.col.magnitude")] * show_verbal
     values += [correlation_magnitude(rbc)] * show_verbal
 
     if cfg.effect_size:
-        test_result = TestResult(variable="", letter=["W", "r<sub>rb</sub>"], statistic=[w_stat, rbc], p=p_val)
+        test_result = TestResult(
+            variable="", letter=["W", "r<sub>rb</sub>"], statistic=[w_stat, format_r_apa(rbc)], p=p_val
+        )
     else:
         test_result = TestResult(variable="", letter="W", statistic=w_stat, p=p_val)
 
@@ -437,25 +530,28 @@ def _rm_anova(result, wide, conditions, cfg):
     long = _to_long(wide, conditions)
     aov = pg.rm_anova(data=long, dv=_VALUE, within=_CONDITION, subject=_SUBJECT, correction=True, detailed=False)
     f_stat = aov["F"].values[0]
-    p_val = aov["p-unc"].values[0]
-    df1 = aov["ddof1"].values[0]
-    df2 = aov["ddof2"].values[0]
+    p_val, df1, df2, corrected = _corrected_anova(aov)
     ng2 = aov["ng2"].values[0]
     p_gg = aov["p-GG-corr"].values[0]
     eps = aov["eps"].values[0]
 
     headers = ["F", "df1", "df2", t("common.p_value")]
-    values = [format_statistic_apa(f_stat), str(df1), str(df2), format_p_apa(p_val)]
+    values = [format_statistic_apa(f_stat), df1, df2, format_p_apa(p_val)]
     headers += [t("verbal.col_significant")] * (1 if cfg.verbal_indicators else 0)
     values += [significance_verbal(p_val)] * (1 if cfg.verbal_indicators else 0)
     headers += ["&eta;&sup2;<sub>G</sub>"] * (1 if cfg.effect_size else 0)
-    values += [format_statistic_apa(ng2)] * (1 if cfg.effect_size else 0)
+    values += [format_r_apa(ng2)] * (1 if cfg.effect_size else 0)
     headers += [t("effect.col.magnitude")] * show_verbal
     values += [_eta_squared_magnitude(ng2)] * show_verbal
 
     if cfg.effect_size:
         test_result = TestResult(
-            variable="", letter=["F", "&eta;&sup2;<sub>G</sub>"], statistic=[f_stat, ng2], p=p_val, df=df1, df2=df2
+            variable="",
+            letter=["F", "&eta;&sup2;<sub>G</sub>"],
+            statistic=[f_stat, format_r_apa(ng2)],
+            p=p_val,
+            df=df1,
+            df2=df2,
         )
     else:
         test_result = TestResult(variable="", letter="F", statistic=f_stat, p=p_val, df=df1, df2=df2)
@@ -469,14 +565,18 @@ def _rm_anova(result, wide, conditions, cfg):
         p_val,
         prose_detail=cfg.interpretation,
     )
-    table.table_note = t("paired.note.gg", p=format_p_apa_full(p_gg), eps=format_value_apa(eps))
+    if corrected:
+        p_mauchly = format_p_apa_prose(aov["p-spher"].values[0])
+        table.table_note = t("paired.note.gg_applied", p=p_mauchly, eps=format_r_apa(eps))
+    else:
+        table.table_note = t("paired.note.gg", p=format_p_apa_prose(p_gg), eps=format_r_apa(eps))
     table.add_numeric_supplement(
         {
             "kind": "rm_anova",
             "f": float(f_stat),
-            "df1": float(df1),
-            "df2": float(df2),
-            "p": float(p_val),
+            "df1": float(aov["ddof1"].values[0]),
+            "df2": float(aov["ddof2"].values[0]),
+            "p": float(aov["p-unc"].values[0]),
             "ng2": float(ng2),
             "p_gg": float(p_gg),
             "eps": float(eps),
@@ -521,12 +621,14 @@ def _friedman(result, wide, conditions, cfg):
     headers += [t("verbal.col_significant")] * (1 if cfg.verbal_indicators else 0)
     values += [significance_verbal(p_val)] * (1 if cfg.verbal_indicators else 0)
     headers += ["W"] * (1 if cfg.effect_size else 0)
-    values += [format_statistic_apa(kendall_w)] * (1 if cfg.effect_size else 0)
+    values += [format_r_apa(kendall_w)] * (1 if cfg.effect_size else 0)
     headers += [t("effect.col.magnitude")] * show_verbal
     values += [_kendall_w_magnitude(kendall_w)] * show_verbal
 
     if cfg.effect_size:
-        test_result = TestResult(variable="", letter=["&chi;&sup2;", "W"], statistic=[chi2, kendall_w], p=p_val, df=df)
+        test_result = TestResult(
+            variable="", letter=["&chi;&sup2;", "W"], statistic=[chi2, format_r_apa(kendall_w)], p=p_val, df=df
+        )
     else:
         test_result = TestResult(variable="", letter="&chi;&sup2;", statistic=chi2, p=p_val, df=df)
 
@@ -593,22 +695,23 @@ def _posthoc_table(
                 row.append(Cell(MDASH, center=True))
             else:
                 p_val = get_p(i, j)
+                pair = [t("common.quoted", name=conditions[k]) for k in (i, j)]
                 row.append(Cell(format_p_apa(p_val), center=True))
                 items.append(
                     ReportItem(
-                        label=f"&laquo;{conditions[i]}&raquo;&ndash;&laquo;{conditions[j]}&raquo;",
+                        label="&ndash;".join(pair),
                         significant=p_val < 0.05,
-                        apa=format_p_apa_full(p_val),
+                        apa=format_p_apa_prose(p_val),
                         magnitude=1.0 - min(max(float(p_val), 0.0), 1.0),
                         notable=p_val < 0.05,
                     )
                 )
         table.add_single_row_apa(Row(row))
 
-    prose = summarize(items, prose_detail, noun_nom=t("verbal.noun.pairs.nom"), noun_gen=t("verbal.noun.pairs.gen"))
+    prose = summarize(items, prose_detail, noun="pairs")
     if prose:
         table.add_text(prose)
-    note = "Columns: " + ", ".join(numbering.label(name) for name in conditions) + "."
+    note = t("common.column_numbering.legend", items=", ".join(numbering.label(name) for name in conditions))
     table.table_note = numbering.append_to_note(note)
     return table
 

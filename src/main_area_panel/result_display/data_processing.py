@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,24 +16,25 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import html
+
 import qtawesome as qta
-from PySide6 import QtCore
 from PySide6.QtCore import QSize, QTimer
 from PySide6.QtGui import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout
 
-from src.common.constant import TIMES, WARNING
+from src.common.constant import DOT, TIMES
 from src.common.decorators import log_method
-from src.common.ui_constructor import create_simple_tool_button_qta, create_tool_button_qta
-from src.main_area_panel.data_viewer.data_viewer import view_data_popup
+from src.common.ui_constructor import create_simple_tool_button_qta
+from src.main_area_panel.data_viewer.data_viewer import InlineDataTable, view_data_popup
 from src.main_area_panel.result_display.base import BaseResultDisplay
 from src.main_area_panel.result_display.elements.result_label import EditableTitle
 from src.main_area_panel.result_display.export import export_data_to_excel
-from src.main_area_panel.show_in_main_area_popup import view_widget_in_popup
+from src.main_area_panel.show_in_main_area_popup import view_text_in_popup
 from src.pyside_ext.elements.toggle_switch import ToggleSwitch
 from src.pyside_ext.elements.utility.layout_helpers import empty_widget, widget_in_layout
 from src.pyside_ext.elements.utility.primitive_elements import QLabelClickable, QWidgetClickable
-from src.pyside_ext.markup import HTML, css
+from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.modules.common.result.registry import RESULTS
@@ -51,6 +52,9 @@ class DataProcessingResultDisplay(BaseResultDisplay):
             setup=lambda w, l: [
                 l.setContentsMargins(8, 2, 8, 2),
                 l.setSpacing(0),
+                # Hug content vertically: never grab viewport slack (which otherwise leaves the
+                # collapsed card tall and empty); the scroll area's trailing stretch holds the slack.
+                w.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum),
                 w.clicked.connect(lambda: self.activate_result(self.result_id, None)),
             ],
         )
@@ -64,21 +68,22 @@ class DataProcessingResultDisplay(BaseResultDisplay):
             setup=lambda w, l: [
                 w.clicked.connect(lambda: self.activate_result(self.result_id, None)),
                 w.doubleClicked.connect(self.toggle_collapsed),
-                l.setContentsMargins(4, 2, 4, 2),
-                l.setSpacing(8),
+                l.setContentsMargins(6, 4, 6, 4),
+                l.setSpacing(10),
             ],
         )
 
+        # Same leading table glyph as the Raw Data card, with the same behaviour: a click opens the
+        # full-view data popup.
         self.popup_button = widget_in_layout(
-            widget=create_tool_button_qta(
-                parent=self.body_widget,
-                icon_path="mdi6.eye-outline",
-                icon_size=QtCore.QSize(50, 50),
-            ),
+            widget=QLabelClickable(self.body_widget),
             layout=self.body_layout,
             alignment=Qt.AlignmentFlag.AlignVCenter,
             setup=lambda w, l: [
-                w.setToolTip("View Data"),
+                w.setPixmap(qta.icon("mdi6.table-large", color=Style.Color.SecondaryText.value).pixmap(22, 22)),
+                w.setFixedWidth(26),
+                w.setCursor(Qt.CursorShape.PointingHandCursor),
+                w.setToolTip("Open full view"),
                 w.clicked.connect(self._view_data),
             ],
         )
@@ -90,7 +95,7 @@ class DataProcessingResultDisplay(BaseResultDisplay):
             inner_layout_class=QVBoxLayout,
             setup=lambda w, l: [
                 l.setContentsMargins(0, 0, 0, 0),
-                l.setSpacing(0),
+                l.setSpacing(2),
                 w.clicked.connect(lambda: self.activate_result(self.result_id, None)),
                 w.doubleClicked.connect(self.toggle_collapsed),
             ],
@@ -105,6 +110,8 @@ class DataProcessingResultDisplay(BaseResultDisplay):
             outer_layout=self.text_layout,
             inner_layout_class=QHBoxLayout,
             setup=lambda w, l: [
+                l.setContentsMargins(0, 0, 0, 0),
+                l.setSpacing(8),
                 w.clicked.connect(lambda: self.activate_result(self.result_id, None)),
                 w.doubleClicked.connect(self.toggle_collapsed),
             ],
@@ -114,27 +121,52 @@ class DataProcessingResultDisplay(BaseResultDisplay):
                 parent=self.title_row,
                 result_id=result_id,
                 suffix_fn=lambda: f" [Data{result_id}]",
+                on_rename=self.root_class.mark_dirty,
             ),
             layout=self.title_row_layout,
         )
-        self.title_row_layout.addStretch()
 
-        self.info = widget_in_layout(
-            widget=QLabelClickable(self.text_widget),
-            layout=self.text_layout,
+        # Compact "rows x cols" output-shape pill -- mirrors the Raw Data card.
+        self.badge = widget_in_layout(
+            widget=QLabel(self.title_row),
+            layout=self.title_row_layout,
+            alignment=Qt.AlignmentFlag.AlignVCenter,
             setup=lambda w, l: [
-                w.setWordWrap(True),
-                w.clicked.connect(lambda: self.activate_result(self.result_id, None)),
-                w.doubleClicked.connect(self.toggle_collapsed),
+                set_stylesheet(
+                    w,
+                    css(
+                        color=Style.Color.SecondaryText,
+                        background_color=Style.Color.BackgroundElevated,
+                        border_radius="9px",
+                        padding="1px 8px",
+                        font_size=Style.FontSize.smallest,
+                    ),
+                ),
             ],
         )
 
-        # Collapsed view: the fine-print sits to the right of the title on one line, never
-        # wrapping -- any overflow is simply clipped (Ignored size policy lets the layout
-        # give it only the leftover width).
-        self.info_inline = widget_in_layout(
-            widget=QLabelClickable(self.body_widget),
-            layout=self.body_layout,
+        # Compact status chip in the title row (the reading path): "Failed" (red) / "Warning"
+        # (amber) -- apparent at a glance without the old wrapping red paragraph, and not alarming
+        # enough to read as a hard blocker. Hover shows the full message; a click copies it.
+        self.status_chip = widget_in_layout(
+            widget=QLabelClickable(self.title_row),
+            layout=self.title_row_layout,
+            alignment=Qt.AlignmentFlag.AlignVCenter,
+            setup=lambda w, l: [
+                w.setVisible(False),
+                w.setCursor(Qt.CursorShape.PointingHandCursor),
+                w.setToolTip("Click for details"),
+                w.clicked.connect(self.show_status_popup),
+            ],
+        )
+        self.title_row_layout.addStretch()
+
+        # One muted summary line (what the step did), always on a single line -- any overflow is
+        # clipped (Ignored width policy gives it only the leftover space). Matches the Raw Data
+        # card's metadata line.
+        self.summary_label = widget_in_layout(
+            widget=QLabelClickable(self.text_widget),
+            layout=self.text_layout,
             setup=lambda w, l: [
                 w.setWordWrap(False),
                 w.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred),
@@ -144,14 +176,11 @@ class DataProcessingResultDisplay(BaseResultDisplay):
             ],
         )
 
-        # Compact status indicator: red = error, orange = warning; the full message shows on hover and
-        # in the expanded description. Hidden when the step is fine.
-        self.status_icon = widget_in_layout(
-            widget=QLabel(self.body_widget),
-            layout=self.body_layout,
-            alignment=Qt.AlignmentFlag.AlignVCenter,
-            setup=lambda w, l: [w.setVisible(False)],
-        )
+        # Current error/warning state (populated by refresh; "" / None when the step is fine).
+        self._status_text = ""
+        self._status_title = ""
+        self._status_color = Style.Color.Danger.value
+        self.status_popup = None
 
         # Enable/disable toggle for toggleable results (e.g. the Filter module). It sits to
         # the left of the small action icons in the top row.
@@ -177,21 +206,7 @@ class DataProcessingResultDisplay(BaseResultDisplay):
                 l.setSpacing(2),
             ],
         )
-        self.body_layout.addWidget(self.actions_widget, alignment=Qt.AlignmentFlag.AlignTop)
-
-        self.collapsed = True
-        self.collapse_button = widget_in_layout(
-            widget=create_simple_tool_button_qta(
-                parent=self.actions_widget,
-                icon_path="mdi6.chevron-down",
-                icon_size=QSize(20, 20),
-            ),
-            layout=self.actions_layout,
-            setup=lambda w, l: [
-                w.setToolTip("Collapse / expand"),
-                w.clicked.connect(self.toggle_collapsed),
-            ],
-        )
+        self.body_layout.addWidget(self.actions_widget, alignment=Qt.AlignmentFlag.AlignVCenter)
 
         self.move_up_button = widget_in_layout(
             widget=create_simple_tool_button_qta(
@@ -246,6 +261,19 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         )
         self.description_popup = None
 
+        self.open_button = widget_in_layout(
+            widget=create_simple_tool_button_qta(
+                parent=self.actions_widget,
+                icon_path="mdi6.arrow-expand-all",
+                icon_size=QSize(20, 20),
+            ),
+            layout=self.actions_layout,
+            setup=lambda w, l: [
+                w.setToolTip("Open full view"),
+                w.clicked.connect(self._view_data),
+            ],
+        )
+
         self.export_button = widget_in_layout(
             widget=create_simple_tool_button_qta(
                 parent=self.actions_widget,
@@ -274,47 +302,61 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         self.deleting = False
         self.deleted = False
 
+        self.collapsed = True
+        self.collapse_button = widget_in_layout(
+            widget=create_simple_tool_button_qta(
+                parent=self.actions_widget,
+                icon_path="mdi6.chevron-down",
+                icon_size=QSize(22, 22),
+            ),
+            layout=self.actions_layout,
+            setup=lambda w, l: [
+                w.setToolTip("Collapse / expand"),
+                w.clicked.connect(self.toggle_collapsed),
+            ],
+        )
+
+        # The data grid, inline in the card body, shown when the card is expanded.
+        self.inline_table = InlineDataTable(self.widget)
+        # Dragging the grid's handle down to nothing collapses the card, like the header toggle.
+        self.inline_table.on_collapse_request = lambda: self.set_collapsed(True, animate=True)
+        self.layout.addWidget(self.inline_table)
+
         self.refresh()
         self.set_collapsed(True)
         self.remove_focus(None)
 
     def toggle_collapsed(self):
-        self.set_collapsed(not self.collapsed)
+        was_collapsed = self.collapsed
+        self.set_collapsed(not self.collapsed, animate=True)
+        if was_collapsed:  # the user just expanded this card -> let the accordion setting react
+            self.parent_class.on_card_user_expanded(self)
 
-    def set_collapsed(self, collapsed: bool):
-        """Collapsed: title + one-line fine-print on a single short band. Expanded: the
-        full (wrapping) fine-print below the title and a larger View-Data button."""
+    def set_collapsed(self, collapsed: bool, animate: bool = False):
+        """Collapsed: the compact header band only. Expanded: the same band plus the inline data
+        grid. The error/warning icon (if any) stays in the band either way."""
         self.collapsed = collapsed
-        self.info.setVisible(not collapsed)
-        self.info_inline.setVisible(collapsed)
-        # Collapsed -> title hugs its text and the inline fine-print absorbs the leftover
-        # width (clipping overflow). Expanded -> the text column grows so the block fine-
-        # print can wrap.
-        self.body_layout.setStretchFactor(self.text_widget, 0 if collapsed else 1)
-        self.body_layout.setStretchFactor(self.info_inline, 1 if collapsed else 0)
-        # Keep the View-Data button the same width when collapsed, only shorter (a wide,
-        # flat button) rather than shrinking it to a small square.
-        self.popup_button.setFixedSize(QSize(56, 30) if collapsed else QSize(56, 56))
-        self.popup_button.setIconSize(QSize(28, 28) if collapsed else QSize(50, 50))
         self.collapse_button.setIcon(qta.icon("mdi6.chevron-down" if collapsed else "mdi6.chevron-up", color="#888"))
+        self.inline_table.set_expanded(not collapsed, animate=animate)
 
-    def _view_data(self):
-        """Open the data preview. For a step that tracks removed rows (Filter), show the full
-        data with the removed rows in red; otherwise show the step's output as-is."""
+    def _preview_data(self):
+        """The data and the rows to highlight red for this step: a step that tracks removed rows
+        (Filter / outliers) shows the full data with those rows in red; others show their output."""
         result = RESULTS[self.result_id]
         full_data = getattr(result, "full_data", None)
         removed = getattr(result, "removed_positions", None)
         if full_data is not None and full_data.n_columns() > 0 and removed:
-            view_data_popup(
-                parent=self.root_class.main_area_panel.widget,
-                data=full_data,
-                highlight_rows=removed,
-            )
-        else:
-            view_data_popup(
-                parent=self.root_class.main_area_panel.widget,
-                data=result.data,
-            )
+            return full_data, removed
+        return result.data, None
+
+    def _view_data(self):
+        """Open the data preview popup (the same data the inline grid shows)."""
+        data, highlight = self._preview_data()
+        view_data_popup(
+            parent=self.root_class.main_area_panel.widget,
+            data=data,
+            highlight_rows=highlight,
+        )
 
     @log_method
     def activate_result(self, result_id, result_element_id):
@@ -346,46 +388,102 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         result = RESULTS[self.result_id]
         self.label.refresh()  # in case a reset reverted the title to the module type name
         self.body_widget.show()
-        description = result.description
         data = result.data
-        inline = ""
+
+        # Output shape -> compact pill beside the title (mirrors Raw Data); kept out of the
+        # summary text so the summary stays a single tidy line.
         if data is not None:
-            shape = f"{data.n_rows()} rows &times; {data.n_columns()} columns"
-            description = f"{description}<br>{shape}" if description else shape
-            # One-line version for the collapsed band: full text, line breaks become " | "
-            # and the HTML entity becomes a real multiplication sign (the inline label renders
-            # as plain text).
-            inline = description.replace("<br>", " | ").replace("&times;", TIMES)
-        # A validation / status message (e.g. "Select a column") or a non-fatal warning (e.g. an
-        # ordinal treated as numeric) leads the expanded summary -- red for an error, orange for a
-        # warning. The collapsed band relies on the compact status icon instead of inline text.
+            self.badge.setText(f"{data.n_rows()} {TIMES} {data.n_columns()}")
+            self.badge.setToolTip(f"{data.n_rows()} rows {TIMES} {data.n_columns()} columns")
+            self.badge.setVisible(True)
+        else:
+            self.badge.setVisible(False)
+
+        # One muted line describing what the step did: the description with its line breaks
+        # flattened to dot separators (a plain-text label would render <br> / newlines as hard
+        # breaks and balloon the header).
+        flat = (result.description or "").replace("<br/>", "\n").replace("<br>", "\n")
+        parts = [p.strip() for p in flat.splitlines() if p.strip()]
+        summary = (f"  {DOT}  ".join(parts)).replace("&times;", TIMES)
+        self.summary_label.setText(summary)
+        self.summary_label.setToolTip("<br>".join(parts) if len(parts) > 1 else "")  # a long line is cut off
+        self.summary_label.setVisible(bool(summary))
+
+        # A validation error (red) or non-fatal warning (orange), shown as a small coloured chip in
+        # the title row: the full text is the hover tooltip, and a click copies it to the clipboard.
         error = getattr(result, "error_message", "")
         warnings = getattr(result, "warnings", []) or []
-        if error:
-            error_html = HTML.div(HTML.bold(error), color=Style.Color.Danger.value)
-            description = f"{error_html}<br>{description}" if description else error_html
+        notes = getattr(result, "notes", []) or []
+        if error and result.incomplete:
+            self._status_text = error
+            self._status_title, self._status_color = "Not set up yet", Style.Color.SecondaryText.value
+            self._style_status_chip("Not set up yet", self._status_color)
+        elif error:
+            self._status_text = error
+            self._status_title, self._status_color = "Error", Style.Color.Danger.value
+            self._style_status_chip("Error", self._status_color)
         elif warnings:
-            warning_html = HTML.div(HTML.bold(f"{WARNING} " + "<br>".join(warnings)), color=Style.Color.Warning.value)
-            description = f"{warning_html}<br>{description}" if description else warning_html
-        # Collapse any literal newlines/tabs (a plain-text QLabel would render them as hard
-        # breaks) so the collapsed band always stays on a single line.
-        inline = " ".join(inline.split())
-        self.info.setText(description)
-        self.info_inline.setText(inline)
-        self._update_status_icon(error, warnings)
-        self._update_toggle()
-
-    def _update_status_icon(self, error, warnings):
-        if error:
-            self.status_icon.setPixmap(qta.icon("mdi6.alert-circle", color=Style.Color.Danger.value).pixmap(18, 18))
-            self.status_icon.setToolTip(error)
-            self.status_icon.setVisible(True)
-        elif warnings:
-            self.status_icon.setPixmap(qta.icon("mdi6.alert", color=Style.Color.Warning.value).pixmap(18, 18))
-            self.status_icon.setToolTip("\n".join(warnings))
-            self.status_icon.setVisible(True)
+            self._status_text = "\n\n".join(warnings + notes)
+            self._status_title, self._status_color = "Warning", Style.Color.Warning.value
+            self._style_status_chip("Warning", self._status_color)
+        elif notes:
+            self._status_text = "\n\n".join(notes)
+            self._status_title, self._status_color = "Note", Style.Color.SecondaryText.value
+            self._style_status_chip("Note", self._status_color)
         else:
-            self.status_icon.setVisible(False)
+            self._status_text = ""
+        self.status_chip.setVisible(bool(self._status_text))
+
+        self._update_toggle()
+        preview_data, highlight = self._preview_data()
+        self.inline_table.set_data(preview_data, highlight_rows=highlight)
+        self.inline_table.set_expanded(not self.collapsed, animate=False)
+
+    def _style_status_chip(self, text: str, color_hex: str):
+        """A small bold chip tinted by severity -- coloured text on a faint wash of the same
+        colour (apparent, but softer than a solid fill so it does not read as a hard blocker)."""
+        self.status_chip.setText(text)
+        r, g, b = (int(color_hex[i : i + 2], 16) for i in (1, 3, 5))
+        set_stylesheet(
+            self.status_chip,
+            css(
+                color=color_hex,
+                background_color=f"rgba({r}, {g}, {b}, 0.18)",
+                border_radius="8px",
+                padding="1px 7px",
+                font_size=Style.FontSize.smallest,
+                font_weight="bold",
+            ),
+        )
+
+    def show_status_popup(self):
+        """Explain the error / warning in a dimmed popup (click-outside to close), wrapped across
+        several lines for comfortable reading -- the chip is just the at-a-glance signal."""
+        if not self._status_text:
+            return
+        body = html.escape(self._status_text).replace("\n", "<br>")
+        doc = (
+            f"<div style='color:{self._status_color}; font-weight:bold; font-size:14px; "
+            f"margin-bottom:10px'>{self._status_title}</div>"
+            f"<div style='line-height:150%'>{body}</div>"
+        )
+
+        self._close_status_popup()
+        self.status_popup = view_text_in_popup(
+            parent=self.root_class.main_area_panel.widget,
+            html=doc,
+            width=460,
+            handler_on_close=self._on_status_popup_closed,
+        )
+
+    def _close_status_popup(self):
+        popup = self.status_popup
+        self.status_popup = None
+        if popup is not None:
+            popup.close()
+
+    def _on_status_popup_closed(self):
+        self.status_popup = None
 
     def _update_toggle(self):
         if self.toggle_button is None:
@@ -397,8 +495,8 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         self.toggle_button.blockSignals(False)
 
     def toggle_enabled(self, checked: bool):
-        result = RESULTS[self.result_id]
-        result.config.enabled = bool(checked)
+        self.root_class.commit_typing()  # it can replace the config
+        RESULTS[self.result_id].config.enabled = bool(checked)
         # Round-trips enabled through the side panel (configure pushes it into the
         # hidden checkbox, recalculate reads it back) and refreshes this card.
         self.recalculate()
@@ -409,30 +507,11 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         result = RESULTS[self.result_id]
         html = getattr(result, "methodology", "") or getattr(result, "description", "") or ""
 
-        container = QWidget()
-        container_layout = QVBoxLayout(container)
-        container_layout.setContentsMargins(0, 0, 0, 0)
-        browser = QTextBrowser(container)
-        browser.setOpenExternalLinks(True)
-        browser.setHtml(html)
-        container_layout.addWidget(browser)
-        container.setFixedSize(QSize(560, 520))
-        set_stylesheet(
-            browser,
-            css(
-                background_color=Style.Color.BackgroundElevated,
-                color=Style.Color.Text,
-                border=Style.General.border,
-                border_color=Style.Color.BorderElevated,
-                border_radius="8px",
-                padding="16px",
-            ),
-        )
-
         self._close_description_popup()
-        self.description_popup = view_widget_in_popup(
+        self.description_popup = view_text_in_popup(
             parent=self.root_class.main_area_panel.widget,
-            widget=container,
+            html=html,
+            width=560,
             handler_on_close=self._on_description_popup_closed,
         )
 
@@ -446,10 +525,7 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         self.description_popup = None
 
     def recalculate(self):
-        panel = self.root_class.settings_panel.panels[RESULTS[self.result_id].settings_panel_index]
-        panel.configure(self.result_id)
-        panel.recalculate()
-        self.set_stale(False)
+        self.root_class.main_area_panel.recalculate_result(self.result_id)
 
     def set_stale(self, stale: bool):
         """Flag this study as out of date (manual-recalculate mode): tint the Refresh button
@@ -464,7 +540,7 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         if not self.deleting:
             self.delete_button.setIcon(qta.icon("mdi6.delete-alert", color="#AF4C50"))
             self.deleting = True
-            QTimer.singleShot(1500, lambda: self.set_not_deleting())
+            QTimer.singleShot(1500, self.delete_button, lambda: self.set_not_deleting())
         else:
             self.deleted = True
             self.parent_class.delete_result(self.result_id)

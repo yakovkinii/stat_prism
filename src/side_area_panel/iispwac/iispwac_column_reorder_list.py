@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,11 +22,9 @@ from PySide6.QtWidgets import QAbstractItemView, QLabel, QListWidget, QListWidge
 
 from src.common.constant import ColumnType, column_text_color
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import style_list
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import VBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
@@ -53,12 +51,7 @@ class IISPWACColumnReorderList(ItemInSidePanelWithAutoConfig):
         self.list_widget.setUniformItemSizes(True)
         self.list_widget.setMinimumHeight(200)
         self.list_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        # Compact rows so more columns fit without scrolling.
-        set_stylesheet(
-            self.list_widget,
-            css(border=Style.General.border_elevated),
-            css(selector="QListWidget::item", padding="1px 4px"),
-        )
+        style_list(self.list_widget)
         # Recompute after a drag-drop reorder. Done via dropEvent (deferred a tick so the model has
         # settled) because a QListWidget internal move does not reliably emit rowsMoved.
         self.list_widget.dropEvent = self._drop_event

@@ -54,10 +54,3 @@ msgstr ""
 msgid "Only the column order changes; the values are untouched."
 msgstr "Змінюється лише порядок колонок; значення залишаються недоторканими."
 
-#~ msgid ""
-#~ "Sets the dataset's column order by "
-#~ "dragging every column into place in "
-#~ "a single list &mdash; there is no"
-#~ " column selector."
-#~ msgstr ""
-

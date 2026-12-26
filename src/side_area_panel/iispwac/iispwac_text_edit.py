@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,17 +18,17 @@
 
 from PySide6.QtWidgets import QLabel, QLineEdit
 
+from src.pyside_ext.controls import style_field
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import VBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
 class IISPWACLongTextEdit(ItemInSidePanelWithAutoConfig):
-    def __init__(self, label_text: str, visible_when=None):
+    def __init__(self, label_text: str, visible_when=None, label_for=None):
         super().__init__()
+        # Optional function(kwargs) -> str for a label that depends on the other settings.
+        self.label_for = label_for
         self.label_text = label_text
         # Optional predicate(kwargs) -> bool. When supplied, the edit (with its label) is
         # shown only while it returns True and hidden (not grayed) otherwise.
@@ -61,24 +61,17 @@ class IISPWACLongTextEdit(ItemInSidePanelWithAutoConfig):
     def configure(self, **kwargs):
         text = kwargs[self.name]
         self.edit.setText(text if text is not None else "")
+        self.edit.setCursorPosition(0)  # a long text shows its beginning
         if self.visible_when is not None:
             self.widget.setVisible(bool(self.visible_when(kwargs)))
+        if self.label_for is not None:
+            self.label.setText(self.label_for(kwargs))
 
     def set_alert(self):
-        set_stylesheet(
-            self.edit,
-            css(
-                border="1px solid red",
-            ),
-        )
+        style_field(self.edit, alert=True)
 
     def clear_alert(self):
-        set_stylesheet(
-            self.edit,
-            css(
-                border=Style.General.border_elevated,
-            ),
-        )
+        style_field(self.edit)
 
     def on_editing_finished(self):
         if self.handler_editing_finished is not None:

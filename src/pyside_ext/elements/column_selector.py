@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -486,7 +486,7 @@ class ColumnSelectorExPopup:
                     icon = self.panel_list_icons[button_index]
                     old_pixmap = icon.pixmap()
                     icon.setPixmap(qta.icon("mdi.alert", color="red").pixmap(24, 24))
-                    QtCore.QTimer.singleShot(50, lambda _=old_pixmap: icon.setPixmap(_))
+                    QtCore.QTimer.singleShot(50, icon, lambda _=old_pixmap: icon.setPixmap(_))
                     return
 
                 for item in selected_main:

@@ -21,7 +21,7 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #: ../../data-processing/onehot.md:1
-msgid "One-hot encoding"
+msgid "One-Hot Encoding"
 msgstr "One-hot кодування"
 
 #: ../../data-processing/onehot.md:3
@@ -58,15 +58,4 @@ msgid ""
 msgstr ""
 "Пропущені або порожні значення кодуються як категорія `—`. Вихідна колонка "
 "залишається недоторканою, а індикатори вставляються одразу після неї."
-
-#~ msgid ""
-#~ "Turns a single-select **nominal** column"
-#~ " with *k* categories into **0/1 "
-#~ "indicator columns** (one per category, "
-#~ "named *column = category*). This lets"
-#~ " a categorical variable be used as"
-#~ " a **regression predictor** (regression "
-#~ "accepts only numeric/ordinal inputs — "
-#~ "see {doc}`../analyses/regression`)."
-#~ msgstr ""
 

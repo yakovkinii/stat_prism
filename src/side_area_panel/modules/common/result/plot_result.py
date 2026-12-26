@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,7 +19,8 @@
 import base64
 import colorsys
 import io
-import logging
+import sys
+import textwrap
 from typing import List, Tuple, Union
 
 import numpy as np
@@ -29,22 +30,31 @@ from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import MaxNLocator
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication
 
+from src.common.color_scales import AUTO_SCALE, OKABE_ITO
 from src.common.constant import ELLIPSIS, PROPORTIONAL
 from src.common.qcolor import Colors, rgba_tuple_from_rgb_and_a
-from src.common.theme import THEME
-from src.pyside_ext.elements.base import BasePanelElement
+from src.common.theme import THEME, Themes, plot_theme
+from src.pyside_ext.markup import escape_stray_less_than
+from src.savefile.versioning import series_names
 from src.side_area_panel.modules.common.result.base_result import BaseResultElement
 from src.side_area_panel.modules.common.utility import format_r_apa, round_to_one_sig_fig
 from src.side_area_panel.panels.result_item_settings_classes import (
     ColorGridItemSetting,
-    ContainerResultItemSetting,
+    ColorScaleItemSetting,
     DropdownResultItemSetting,
+    ItemSetting,
     PlainCheckboxResultItemSetting,
+    SeriesRow,
     SingleLineTextResultItemSetting,
     SliderResultItemSetting,
+    XYRow,
+    finite_number,
 )
+
+# Names and answers are shown as they are: a pair of dollar signs in them is not a formula.
+plt.rcParams["text.parse_math"] = False
+_LEGEND_FONT = "Arial" if sys.platform == "darwin" else "Segoe UI"
 
 # Axis-title layout presets. Titles can be long, so these control where the x/y
 # titles sit and whether the y title is rotated.
@@ -159,6 +169,7 @@ class Band:
 
 _MAX_TICK_LABEL_CHARS = 18
 _MAX_AXIS_TITLE_CHARS = 40
+_MAX_TICKS = 200  # a smaller step would take minutes to draw and be unreadable
 
 
 def _ellipsize(text, max_chars=_MAX_TICK_LABEL_CHARS):
@@ -169,12 +180,27 @@ def _ellipsize(text, max_chars=_MAX_TICK_LABEL_CHARS):
     return s if len(s) <= max_chars else s[: max_chars - 1] + ELLIPSIS
 
 
+def _legend_text(name) -> str:
+    """matplotlib leaves names that start with "_" out of the legend."""
+    name = str(name)
+    return f" {name}" if name.startswith("_") else name
+
+
 class Heatmap:
     def __init__(self, df, p, label, config=None):
         self.df = df
         self.p = p
         self.label = label
         self.config = config if config else HeatmapPlotConfig()
+
+
+def _rows_height(item) -> int:
+    """The height in px at which every row of a heatmap or a factor diagram is readable; 0 for the rest."""
+    if isinstance(item, Heatmap) and len(item.df.index) > 2 * len(item.df.columns):
+        return 20 * len(item.df.index) + 140
+    if isinstance(item, FactorDiagram):
+        return 26 * sum(len(indicators) for _, indicators in item.factors) + 60
+    return 0
 
 
 class Dendrogram:
@@ -246,18 +272,27 @@ LINE_STYLE_TO_MATPLOTLIB = {
 }
 
 
+# The lines and points a user can choose from (the "+" and "x" markers have no fill, so they are not offered).
+LINE_STYLES = ["Solid", "Dash", "Dot", "Dash-dot"]
+MARKER_SHAPES = ["Circle", "Square", "Diamond", "Star"]
+
+
 class BasePlotConfig:
     def __init__(self, **kwargs):
-        self.display_settings = None
+        # The settings the user can change, in the order the settings panel shows them.
+        self.shown_settings = []
+
+    def named_settings(self):
+        return {name: value for name, value in self.__dict__.items() if isinstance(value, ItemSetting)}
 
     def __getstate__(self):
         state = self.__dict__.copy()
-        state.pop("display_settings", None)
+        state.pop("shown_settings", None)
 
         # Flatten settings to current values; persist their defaults in parallel.
         setting_defaults = {}
         for k, v in list(state.items()):
-            if isinstance(v, BasePanelElement) and hasattr(v, "get_current_value"):
+            if isinstance(v, ItemSetting):
                 setting_defaults[k] = v.get_default_value()
                 state[k] = v.get_current_value()
         state["_setting_defaults"] = setting_defaults
@@ -273,8 +308,7 @@ class BasePlotConfig:
 
 
 class DendrogramPlotConfig(BasePlotConfig):
-    # No per-series controls; rendered with the figure's frame color. (display_settings
-    # stays None, so no settings group is shown for it.)
+    # No settings of its own; rendered with the figure's frame color.
     pass
 
 
@@ -294,14 +328,12 @@ class PathDiagramConfig(BasePlotConfig):
             label="Label size", current_value=label_font_size, min_value=5, max_value=60, step=1
         )
         self.node_font_size = SliderResultItemSetting(
-            label="Name label size", current_value=node_font_size, min_value=4, max_value=60, step=1
+            label="Name size", current_value=node_font_size, min_value=4, max_value=60, step=1
         )
         self.spread = SliderResultItemSetting(
             label="Horizontal spread", current_value=spread, min_value=0.5, max_value=5.0, step=0.1
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[self.arrow_color, self.label_font_size, self.node_font_size, self.spread], add_stretch=True
-        )
+        self.shown_settings = [self.arrow_color, self.label_font_size, self.node_font_size, self.spread]
 
 
 class FactorDiagramConfig(BasePlotConfig):
@@ -332,7 +364,7 @@ class FactorDiagramConfig(BasePlotConfig):
         # Font for the factor / indicator (column) name boxes. Its default is set by the caller from
         # the item count (smaller for larger models); the slider overrides.
         self.node_font_size = SliderResultItemSetting(
-            label="Name label size", current_value=node_font_size, min_value=4, max_value=60, step=1
+            label="Name size", current_value=node_font_size, min_value=4, max_value=60, step=1
         )
         self.proportional_arrows = PlainCheckboxResultItemSetting(
             label=f"Arrow width {PROPORTIONAL} loading", current_value=proportional_arrows
@@ -341,48 +373,59 @@ class FactorDiagramConfig(BasePlotConfig):
         self.curve_strength = SliderResultItemSetting(
             label="Correlation curve", current_value=curve_strength, min_value=0.0, max_value=1.0, step=0.05
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[
-                self.row_spacing,
-                self.column_gap,
-                self.arrow_color,
-                self.label_font_size,
-                self.node_font_size,
-                self.curve_strength,
-                self.proportional_arrows,
-            ],
-            add_stretch=True,
-        )
+        self.shown_settings = [
+            self.row_spacing,
+            self.column_gap,
+            self.arrow_color,
+            self.label_font_size,
+            self.node_font_size,
+            self.curve_strength,
+            self.proportional_arrows,
+        ]
 
 
 def factor_diagram_font_defaults(n_indicators):
     """Default (node label, edge label) font sizes for a factor / path diagram, shrinking as the
     model grows so a large diagram stays readable. The plot's font sliders still override these."""
     n = max(int(n_indicators), 10)
-    node = max(5, min(9, round(90 / n)))
-    edge = max(5, min(10, round(100 / n)))
+    # The largest sizes at which the boxes of neighboring rows still do not touch.
+    node = max(5, min(10, round(140 / n)))
+    edge = max(5, min(10, round(130 / n)))
     return node, edge
 
 
 class ContingencyPlotConfig(BasePlotConfig):
     def __init__(self, numbered_labels: bool = False):
         super().__init__()
-        self.numbered_labels = PlainCheckboxResultItemSetting(label="Numbered labels", current_value=numbered_labels)
-        self.display_settings = ContainerResultItemSetting(items=[self.numbered_labels], add_stretch=True)
+        self.numbered_labels = PlainCheckboxResultItemSetting(label="Number the labels", current_value=numbered_labels)
+        self.shown_settings = [self.numbered_labels]
 
 
 # "Auto" keeps the app's own themed categorical palette; the rest are matplotlib colormaps
 # sampled across the slices (qualitative maps first, then a couple of sequential ones).
-PIE_COLORMAPS = ["Auto", "tab10", "Set2", "Set3", "Pastel1", "Dark2", "viridis", "plasma"]
+PIE_COLORMAPS = [
+    AUTO_SCALE,
+    OKABE_ITO,
+    "tab10",
+    "Set2",
+    "Set3",
+    "Pastel1",
+    "Dark2",
+    "viridis",
+    "plasma",
+    "cividis",
+]
 
 
-def _pie_slice_colors(colormap: str, n: int, alpha: float = 1.0) -> list:
-    """Colours for the n pie slices. "Auto" uses the theme palette first, then extends with
+def _pie_slice_colors(colormap: str, n: int, palette) -> list:
+    """Colors for the n pie slices. "Auto" uses the plot's palette first, then extends with
     matplotlib palettes instead of repeating immediately."""
     if n <= 0:
         return []
     if colormap == "Auto" or colormap not in PIE_COLORMAPS:
-        rgb_colors = list(THEME.current.palette)
+        rgb_colors = list(palette)
+        if n > len(rgb_colors) and all(r == g == b for r, g, b in rgb_colors):
+            rgb_colors = [(int(level),) * 3 for level in np.linspace(30, 220, n)]  # stays a set of grays
         extra = max(0, n - len(rgb_colors))
         # Continue the theme colors with a golden-angle hue sequence. This avoids the
         # adjacent near-duplicates that qualitative colormaps can produce after the theme's
@@ -392,10 +435,10 @@ def _pie_slice_colors(colormap: str, n: int, alpha: float = 1.0) -> list:
             sat = 0.62 + 0.18 * (i % 3 == 1)
             val = 0.82 - 0.08 * (i % 3 == 2)
             rgb_colors.append(tuple(int(round(c * 255)) for c in colorsys.hsv_to_rgb(hue, sat, val)))
-        return [rgba_tuple_from_rgb_and_a(rgb, int(round(alpha * 255))) for rgb in rgb_colors[:n]]
+        return [rgba_tuple_from_rgb_and_a(rgb, 255) for rgb in rgb_colors[:n]]
     cmap = plt.get_cmap(colormap)
     positions = [0.5] if n == 1 else np.linspace(0.0, 1.0, n)
-    return [(*cmap(float(pos))[:3], alpha) for pos in positions]
+    return [(*cmap(float(pos))[:3], 1.0) for pos in positions]
 
 
 class PiePlotConfig(BasePlotConfig):
@@ -414,45 +457,43 @@ class PiePlotConfig(BasePlotConfig):
         legend_spacing: float = 0.75,
     ):
         super().__init__()
-        self.colormap = DropdownResultItemSetting(label="Colors", current_value=colormap, items=PIE_COLORMAPS)
-        self.show_percent = PlainCheckboxResultItemSetting(label="Legend %", current_value=show_percent)
-        self.show_counts = PlainCheckboxResultItemSetting(label="Legend counts", current_value=show_counts)
+        self.colormap = ColorScaleItemSetting(label="Colors", current_value=colormap, items=PIE_COLORMAPS)
+        self.show_percent = PlainCheckboxResultItemSetting(label="Percents in the legend", current_value=show_percent)
+        self.show_counts = PlainCheckboxResultItemSetting(label="Counts in the legend", current_value=show_counts)
         self.shadow = PlainCheckboxResultItemSetting(label="Shadow", current_value=shadow)
-        self.hatch = PlainCheckboxResultItemSetting(label="Hatch", current_value=hatch)
+        self.hatch = PlainCheckboxResultItemSetting(label="Pattern fill", current_value=hatch)
         self.label_font_size = SliderResultItemSetting(
             label="Legend size", current_value=label_font_size, min_value=6, max_value=60, step=1
         )
         self.donut_hole = SliderResultItemSetting(
-            label="Donut hole", current_value=donut_hole, min_value=0, max_value=0.8, step=0.1
+            label="Donut hole", current_value=donut_hole, min_value=0, max_value=80, step=1, percent_of=1
         )
         self.gap = SliderResultItemSetting(
-            label="Slice gap", current_value=gap, min_value=0.0, max_value=0.16, step=0.01
+            label="Slice gap", current_value=gap, min_value=0, max_value=16, step=1, percent_of=1
         )
         self.outline_width = SliderResultItemSetting(
             label="Outline width", current_value=outline_width, min_value=0.0, max_value=5.0, step=0.5
         )
         self.shadow_size = SliderResultItemSetting(
-            label="Shadow size", current_value=shadow_size, min_value=0.005, max_value=0.08, step=0.005
+            label="Shadow size", current_value=shadow_size, min_value=0.5, max_value=8, step=0.5, percent_of=1
         )
         self.legend_spacing = SliderResultItemSetting(
             label="Legend spacing", current_value=legend_spacing, min_value=0.1, max_value=2.0, step=0.1
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[
-                self.colormap,
-                self.show_percent,
-                self.show_counts,
-                self.shadow,
-                self.hatch,
-                self.label_font_size,
-                self.donut_hole,
-                self.gap,
-                self.outline_width,
-                self.shadow_size,
-                self.legend_spacing,
-            ],
-            add_stretch=True,
-        )
+        self.shadow_size.visible_when = self.shadow.get_current_value
+        self.shown_settings = [
+            self.colormap,
+            self.show_percent,
+            self.show_counts,
+            self.shadow,
+            self.hatch,
+            self.label_font_size,
+            self.donut_hole,
+            self.gap,
+            self.outline_width,
+            self.shadow_size,
+            self.legend_spacing,
+        ]
 
 
 # Cyclic colormaps read best on a rose/radar: the hue wraps smoothly around the circle. "hsv" is
@@ -460,16 +501,16 @@ class PiePlotConfig(BasePlotConfig):
 ROSE_COLORMAPS = ["hsv", "twilight", "rainbow", "turbo", "Auto"]
 
 
-def _rose_colors(colormap: str, n: int, alpha: float = 1.0) -> list:
-    """One colour per ray, sampled from the chosen colormap. Cyclic maps are sampled with
+def _rose_colors(colormap: str, n: int, palette) -> list:
+    """One color per ray, sampled from the chosen colormap. Cyclic maps are sampled with
     endpoint=False so the first and last rays do not share a colour."""
     if n <= 0:
         return []
     if colormap == "Auto" or colormap not in ROSE_COLORMAPS:
-        return _pie_slice_colors("Auto", n, alpha)
+        return _pie_slice_colors(AUTO_SCALE, n, palette)
     cmap = plt.get_cmap(colormap)
     positions = [0.5] if n == 1 else np.linspace(0.0, 1.0, n, endpoint=False)
-    return [(*cmap(float(pos))[:3], alpha) for pos in positions]
+    return [(*cmap(float(pos))[:3], 1.0) for pos in positions]
 
 
 ROSE_DECIMALS = ["Off", "0", "1", "2", "3", "4"]
@@ -481,7 +522,7 @@ ROSE_SHADE_GROUPS = ["Off", "2", "3", "4", "5", "6", "8", "10"]
 class RosePlotConfig(BasePlotConfig):
     def __init__(
         self,
-        colormap: str = ROSE_COLORMAPS[0],
+        colormap: str = None,
         show_values: bool = True,
         decimals: str = ROSE_DECIMALS[0],
         value_distance: float = 0.10,
@@ -492,17 +533,18 @@ class RosePlotConfig(BasePlotConfig):
         shade_alpha: int = 40,
     ):
         super().__init__()
-        self.colormap = DropdownResultItemSetting(label="Colors", current_value=colormap, items=ROSE_COLORMAPS)
+        colormap = colormap if colormap is not None else THEME.current.rose_colormap
+        self.colormap = ColorScaleItemSetting(label="Colors", current_value=colormap, items=ROSE_COLORMAPS)
         # Print each ray's aggregate value just outside the rim; turn off for a plain rose.
-        self.show_values = PlainCheckboxResultItemSetting(label="Ray values", current_value=show_values)
+        self.show_values = PlainCheckboxResultItemSetting(label="Show values", current_value=show_values)
         # Round each printed value to this many decimal places; "Off" prints the value in full.
         self.decimals = DropdownResultItemSetting(label="Decimal places", current_value=decimals, items=ROSE_DECIMALS)
         # How far past the rim the value labels sit, as a fraction of the radial span.
         self.value_distance = SliderResultItemSetting(
-            label="Value label distance", current_value=value_distance, min_value=0.0, max_value=0.5, step=0.05
+            label="Value distance", current_value=value_distance, min_value=0, max_value=50, step=5, percent_of=1
         )
         self.angular_gap = SliderResultItemSetting(
-            label="Angular gap", current_value=angular_gap, min_value=0.0, max_value=0.8, step=0.05
+            label="Ray gap", current_value=angular_gap, min_value=0, max_value=80, step=5, percent_of=1
         )
         self.trim_labels = PlainCheckboxResultItemSetting(label="Trim long labels", current_value=trim_labels)
         # Shade alternating blocks of N rays (and the matching legend rows) so groups are easy to
@@ -512,22 +554,23 @@ class RosePlotConfig(BasePlotConfig):
         )
         self.shade_color = ColorGridItemSetting(current_color=shade_color, label="Shade color")
         self.shade_alpha = SliderResultItemSetting(
-            label="Shade alpha", current_value=shade_alpha, min_value=0, max_value=255, step=5
+            label="Shade opacity", current_value=shade_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[
-                self.colormap,
-                self.show_values,
-                self.decimals,
-                self.value_distance,
-                self.angular_gap,
-                self.trim_labels,
-                self.shade_groups,
-                self.shade_color,
-                self.shade_alpha,
-            ],
-            add_stretch=True,
-        )
+        self.decimals.visible_when = self.show_values.get_current_value
+        self.value_distance.visible_when = self.show_values.get_current_value
+        for setting in (self.shade_color, self.shade_alpha):
+            setting.visible_when = lambda: self.shade_groups.get_current_value() != ROSE_SHADE_GROUPS[0]
+        self.shown_settings = [
+            self.colormap,
+            self.show_values,
+            self.decimals,
+            self.value_distance,
+            self.angular_gap,
+            self.trim_labels,
+            self.shade_groups,
+            self.shade_color,
+            self.shade_alpha,
+        ]
 
 
 class ScatterPlotConfig(BasePlotConfig):
@@ -550,32 +593,32 @@ class ScatterPlotConfig(BasePlotConfig):
         point_size = point_size if point_size is not None else theme.point_size
         self.color: ColorGridItemSetting = ColorGridItemSetting(current_color=color)
         self.fill_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Fill Alpha", current_value=fill_alpha, min_value=0, max_value=250, step=50
+            label="Fill opacity", current_value=fill_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
         self.line_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Line Alpha", current_value=line_alpha, min_value=0, max_value=250, step=50
+            label="Line opacity", current_value=line_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
-        self.marker_shape: str = marker_shape
+        self.marker_shape = DropdownResultItemSetting(
+            label="Point shape", current_value=marker_shape, items=MARKER_SHAPES
+        )
         self.point_size: SliderResultItemSetting = SliderResultItemSetting(
-            label="Point Size", current_value=point_size, min_value=0, max_value=40, step=1
+            label="Point size", current_value=point_size, min_value=0, max_value=40, step=1
         )
         self.jitter_x: SliderResultItemSetting = SliderResultItemSetting(
-            label="Jitter X", current_value=jitter_x, min_value=0, max_value=2, step=0.2
+            label="Spread points X", current_value=jitter_x, min_value=0, max_value=2, step=0.2
         )
         self.jitter_y: SliderResultItemSetting = SliderResultItemSetting(
-            label="Jitter Y", current_value=jitter_y, min_value=0, max_value=2, step=0.2
+            label="Spread points Y", current_value=jitter_y, min_value=0, max_value=2, step=0.2
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[
-                self.color,
-                self.fill_alpha,
-                self.line_alpha,
-                self.point_size,
-                self.jitter_x,
-                self.jitter_y,
-            ],
-            add_stretch=True,
-        )
+        self.shown_settings = [
+            self.color,
+            self.point_size,
+            self.marker_shape,
+            self.fill_alpha,
+            self.line_alpha,
+            self.jitter_x,
+            self.jitter_y,
+        ]
 
 
 class BarPlotConfig(BasePlotConfig):
@@ -587,15 +630,12 @@ class BarPlotConfig(BasePlotConfig):
         width_scale = width_scale if width_scale is not None else 1.0
         self.color: ColorGridItemSetting = ColorGridItemSetting(current_color=color)
         self.fill_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Fill Alpha", current_value=fill_alpha, min_value=0, max_value=250, step=50
+            label="Fill opacity", current_value=fill_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
         self.width_scale: SliderResultItemSetting = SliderResultItemSetting(
-            label="Bar Width", current_value=width_scale, min_value=0.1, max_value=1.5, step=0.1
+            label="Bar width", current_value=width_scale, min_value=10, max_value=150, step=5, percent_of=1
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[self.color, self.fill_alpha, self.width_scale],
-            add_stretch=True,
-        )
+        self.shown_settings = [self.color, self.fill_alpha, self.width_scale]
 
 
 class BoxPlotConfig(BasePlotConfig):
@@ -612,19 +652,16 @@ class BoxPlotConfig(BasePlotConfig):
         fill_alpha = fill_alpha if fill_alpha is not None else theme.box_fill_alpha
         self.color: ColorGridItemSetting = ColorGridItemSetting(current_color=color)
         self.fill_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Fill Alpha", current_value=fill_alpha, min_value=0, max_value=250, step=50
+            label="Fill opacity", current_value=fill_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
         # Jitter spreads overlapping outlier points apart (x within the box, y in data units).
         self.jitter_x: SliderResultItemSetting = SliderResultItemSetting(
-            label="Outlier Jitter X", current_value=jitter_x, min_value=0, max_value=2, step=0.2
+            label="Spread outliers X", current_value=jitter_x, min_value=0, max_value=2, step=0.2
         )
         self.jitter_y: SliderResultItemSetting = SliderResultItemSetting(
-            label="Outlier Jitter Y", current_value=jitter_y, min_value=0, max_value=2, step=0.2
+            label="Spread outliers Y", current_value=jitter_y, min_value=0, max_value=2, step=0.2
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[self.color, self.fill_alpha, self.jitter_x, self.jitter_y],
-            add_stretch=True,
-        )
+        self.shown_settings = [self.color, self.fill_alpha, self.jitter_x, self.jitter_y]
 
 
 class LinePlotConfig(BasePlotConfig):
@@ -643,16 +680,13 @@ class LinePlotConfig(BasePlotConfig):
         line_style = line_style if line_style is not None else theme.line_style
         self.color: ColorGridItemSetting = ColorGridItemSetting(current_color=color)
         self.line_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Line Alpha", current_value=line_alpha, min_value=0, max_value=250, step=50
+            label="Line opacity", current_value=line_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
         self.line_width: SliderResultItemSetting = SliderResultItemSetting(
-            label="Line Width", current_value=line_width, min_value=0, max_value=8, step=1
+            label="Line width", current_value=line_width, min_value=0, max_value=8, step=1
         )
-        self.line_style = line_style
-        self.display_settings = ContainerResultItemSetting(
-            items=[self.color, self.line_alpha, self.line_width],
-            add_stretch=True,
-        )
+        self.line_style = DropdownResultItemSetting(label="Line style", current_value=line_style, items=LINE_STYLES)
+        self.shown_settings = [self.color, self.line_width, self.line_style, self.line_alpha]
 
 
 class BandPlotConfig(BasePlotConfig):
@@ -663,17 +697,14 @@ class BandPlotConfig(BasePlotConfig):
         fill_alpha = fill_alpha if fill_alpha is not None else theme.band_fill_alpha
         self.color: ColorGridItemSetting = ColorGridItemSetting(current_color=color)
         self.fill_alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Fill Alpha", current_value=fill_alpha, min_value=0, max_value=250, step=50
+            label="Fill opacity", current_value=fill_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[self.color, self.fill_alpha],
-            add_stretch=True,
-        )
+        self.shown_settings = [self.color, self.fill_alpha]
 
 
 # Diverging maps first (the default use case: signed correlations/loadings around zero),
 # then a couple of sequential options for non-negative matrices.
-HEATMAP_COLORMAPS = ["bwr", "RdBu", "coolwarm", "seismic", "PuOr", "viridis", "Blues"]
+HEATMAP_COLORMAPS = ["bwr", "RdBu", "coolwarm", "seismic", "PuOr", "viridis", "cividis", "Blues", "Greys"]
 
 
 class HeatmapPlotConfig(BasePlotConfig):
@@ -685,69 +716,112 @@ class HeatmapPlotConfig(BasePlotConfig):
         font_size=10,
         numbered_labels: bool = False,
         trim_labels: bool = True,
+        left_align_labels: bool = False,
         colorbar_width: float = 0.15,
-        colormap: str = HEATMAP_COLORMAPS[0],
+        colormap: str = None,
     ):
         super().__init__()
-        self.colormap = DropdownResultItemSetting(
-            label="Color Scale",
+        colormap = colormap if colormap is not None else THEME.current.heatmap_colormap
+        self.colormap = ColorScaleItemSetting(
+            label="Colors",
             current_value=colormap,
             items=HEATMAP_COLORMAPS,
         )
         self.symmetric_color_scale = PlainCheckboxResultItemSetting(
-            label="Symmetric Color Scale",
+            label="Same range above and below zero",
             current_value=symmetric_color_scale,
         )
         self.only_significant = PlainCheckboxResultItemSetting(
-            label="Significant Only",
+            label="Show significant values only",
             current_value=only_significant,
         )
         self.numbered_labels = PlainCheckboxResultItemSetting(
-            label="Numbered labels",
+            label="Number the labels",
             current_value=numbered_labels,
         )
         self.alpha: SliderResultItemSetting = SliderResultItemSetting(
-            label="Alpha",
+            label="Color opacity",
             current_value=alpha,
             min_value=0,
-            max_value=1,
-            step=0.1,
+            max_value=100,
+            step=5,
+            percent_of=1,
         )
         self.font_size: SliderResultItemSetting = SliderResultItemSetting(
-            label="Font Size",
+            label="Number size",
             current_value=font_size,
             min_value=5,
             max_value=60,
             step=1,
         )
-        # Trim long row/column names with an ellipsis. Meaningless when labels are numbered, so it is
-        # hidden then (see PlotV2.__init__, where its `enabled` is tied to numbered_labels). Assigned
-        # last so it appends to _value_settings order and doesn't shift older saved plots' settings.
+        # Trim long row/column names with an ellipsis.
         self.trim_labels = PlainCheckboxResultItemSetting(
             label="Trim long labels",
             current_value=trim_labels,
         )
-        # Width of the color bar, as a fraction of the plot area. Assigned last for save-order stability.
+        self.left_align_labels = PlainCheckboxResultItemSetting(
+            label="Left-align row labels",
+            current_value=left_align_labels,
+        )
+        # Width of the color bar, as a fraction of the plot area.
         self.colorbar_width: SliderResultItemSetting = SliderResultItemSetting(
             label="Color bar width",
             current_value=colorbar_width,
-            min_value=0.02,
-            max_value=0.4,
-            step=0.01,
+            min_value=2,
+            max_value=40,
+            step=1,
+            percent_of=1,
         )
-        self.display_settings = ContainerResultItemSetting(
-            items=[
-                self.colormap,
-                self.symmetric_color_scale,
-                self.only_significant,
-                self.numbered_labels,
-                self.trim_labels,
-                self.alpha,
-                self.font_size,
-                self.colorbar_width,
-            ],
-            add_stretch=True,
-        )
+        # Numbers are never too long.
+        self.trim_labels.visible_when = lambda: not self.numbered_labels.get_current_value()
+        self.left_align_labels.visible_when = self.trim_labels.visible_when
+        self.shown_settings = [
+            self.colormap,
+            self.symmetric_color_scale,
+            self.only_significant,
+            self.numbered_labels,
+            self.trim_labels,
+            self.left_align_labels,
+            self.alpha,
+            self.font_size,
+            self.colorbar_width,
+        ]
+
+
+# What belongs to one plot's content rather than its look; copying a style to other plots leaves it alone.
+_CONTENT_SETTINGS = {
+    "plot_title", "x_axis_title", "y_axis_title", "tilt_x_axis_labels", "numbered_x_labels", "x_min", "x_max", "y_min",
+    "y_max", "x_tick_step", "x_tick_reference", "y_tick_step", "y_tick_reference", "only_significant",
+    "numbered_labels",
+}  # fmt: skip
+
+# Theme fields that set a plot setting of the same name, on the figure and on its series.
+_FIGURE_THEME_FIELDS = (
+    "frame_color", "background_color", "text_color", "background_alpha", "axis_layout", "box_frame", "gridlines",
+)  # fmt: skip
+_SERIES_THEME_FIELDS = {
+    "Line": {"line_alpha": "line_alpha", "line_width": "line_width", "line_style": "line_style"},
+    "Bar": {"fill_alpha": "bar_fill_alpha"},
+    "Box": {"fill_alpha": "box_fill_alpha"},
+    "Band": {"fill_alpha": "band_fill_alpha"},
+    "Scatter": {
+        "fill_alpha": "scatter_fill_alpha",
+        "line_alpha": "scatter_line_alpha",
+        "point_size": "point_size",
+        "marker_shape": "marker_shape",
+    },
+    "Heatmap": {"colormap": "heatmap_colormap"},
+    "RosePlot": {"colormap": "rose_colormap"},
+}
+
+
+def _copy_setting(source, target):
+    """Make `target` look like `source`: the same change from the default, or the default if there is none
+    (a default can depend on the plot, e.g. smaller labels when there are many)."""
+    if source.is_modified():
+        target.set_current_value(source.get_current_value())
+    else:
+        target.restore_default_value()
 
 
 class PlotV2(BaseResultElement):
@@ -789,6 +863,7 @@ class PlotV2(BaseResultElement):
         numbered_x_labels=False,
         x_axis_tick_labels=None,
         y_axis_tick_labels=None,
+        palette=None,
     ):
         super().__init__()
         # Defaults come from the active theme unless explicitly provided (e.g. restored
@@ -797,7 +872,9 @@ class PlotV2(BaseResultElement):
         # carry-over-only-if-modified behavior in load_settings_from.
         theme = THEME.current
         plot_size = plot_size if plot_size is not None else theme.plot_size
-        plot_aspect = plot_aspect if plot_aspect is not None else theme.plot_aspect
+        if plot_aspect is None:  # many rows (questions) need a taller plot to stay readable
+            rows_height = max((_rows_height(item) for item in items or []), default=0)
+            plot_aspect = round(min(4.0, max(theme.plot_aspect, rows_height / plot_size)), 1)
         axis_title_font_size = axis_title_font_size if axis_title_font_size is not None else theme.axis_title_font_size
         tick_label_font_size = tick_label_font_size if tick_label_font_size is not None else theme.tick_label_font_size
         legend_font_size = legend_font_size if legend_font_size is not None else theme.legend_font_size
@@ -825,10 +902,17 @@ class PlotV2(BaseResultElement):
         # value overrides.
         if tilt_x_axis_labels is None:
             wide_labels = any(isinstance(it, (Heatmap, ContingencyPlot)) for it in self.items)
-            tilt_x_axis_labels = 90 if wide_labels else 0
+            names = x_axis_tick_labels if x_axis_tick_labels is not None else x_axis_items
+            names = [str(name) for name in (names if names is not None else [])]
+            crowded = len(names) * max(map(len, names), default=0) > 50
+            tilt_x_axis_labels = 90 if wide_labels else 45 if crowded else 0
         # Many categories crowd the tick labels (heatmap rows/cols, or a categorical x axis), so
         # shrink the default tick font as the count grows past ~10. A saved/user value still overrides.
-        category_counts = [max(len(it.df.columns), len(it.df.index)) for it in self.items if isinstance(it, Heatmap)]
+        category_counts = [
+            max(len(it.df.columns), len(it.df.index) * theme.plot_aspect / plot_aspect)
+            for it in self.items
+            if isinstance(it, Heatmap)
+        ]
         if x_axis_items is not None and len(x_axis_items):
             category_counts.append(len(x_axis_items))
         if x_axis_tick_labels is not None and len(x_axis_tick_labels):
@@ -838,147 +922,222 @@ class PlotV2(BaseResultElement):
         max_categories = max(category_counts) if category_counts else 0
         if max_categories > 10:
             tick_label_font_size = max(6, int(round(tick_label_font_size * 10.0 / max_categories)))
-        self.plot_title = SingleLineTextResultItemSetting(label="Title:", current_value=plot_title)
-        self.x_axis_title = SingleLineTextResultItemSetting(label="X axis title", current_value=x_axis_title)
-        self.y_axis_title = SingleLineTextResultItemSetting(label="Y axis title", current_value=y_axis_title)
+            if any(isinstance(it, Heatmap) for it in self.items):  # the titles stay in proportion to the labels
+                axis_title_font_size = max(8, int(round(axis_title_font_size * 10.0 / max_categories)))
+        self.plot_title = SingleLineTextResultItemSetting(label="Title", current_value=plot_title)
+        self.x_axis_title = SingleLineTextResultItemSetting(label="X title", current_value=x_axis_title)
+        self.y_axis_title = SingleLineTextResultItemSetting(label="Y title", current_value=y_axis_title)
         self.tilt_x_axis_labels = SliderResultItemSetting(
-            label="Rotate X Axis Labels",
+            label="Rotate X labels",
             current_value=tilt_x_axis_labels,
             min_value=0,
             max_value=90,
             step=15,
+            unit="\N{DEGREE SIGN}",
         )
         # --- Figure-level appearance (applies to every plot type) ---
         self.plot_size = SliderResultItemSetting(
-            label="Plot Size", current_value=plot_size, min_value=200, max_value=3000, step=50
+            label="Width, px", current_value=plot_size, min_value=200, max_value=3000, step=50
         )
         self.plot_aspect = SliderResultItemSetting(
-            label="Aspect (H/W)", current_value=plot_aspect, min_value=0.2, max_value=4.0, step=0.1
+            label="Height / width", current_value=plot_aspect, min_value=0.2, max_value=4.0, step=0.1
         )
         self.axis_title_font_size = SliderResultItemSetting(
-            label="Axis Title Size", current_value=axis_title_font_size, min_value=6, max_value=72, step=1
+            label="Axis title size", current_value=axis_title_font_size, min_value=6, max_value=72, step=1
         )
         self.tick_label_font_size = SliderResultItemSetting(
-            label="Tick Label Size", current_value=tick_label_font_size, min_value=6, max_value=72, step=1
+            label="Axis label size", current_value=tick_label_font_size, min_value=6, max_value=72, step=1
         )
         self.legend_font_size = SliderResultItemSetting(
-            label="Legend Size", current_value=legend_font_size, min_value=6, max_value=72, step=1
+            label="Legend size", current_value=legend_font_size, min_value=6, max_value=72, step=1
         )
         self.frame_thickness = SliderResultItemSetting(
-            label="Frame Thickness", current_value=frame_thickness, min_value=0, max_value=12, step=0.5
+            label="Frame width", current_value=frame_thickness, min_value=0, max_value=12, step=0.5
         )
         self.margin = SliderResultItemSetting(
             label="Margin", current_value=margin, min_value=0, max_value=5.0, step=0.1
         )
-        self.frame_color = ColorGridItemSetting(current_color=frame_color, label="Frame / Tick Color")
-        self.text_color = ColorGridItemSetting(current_color=text_color, label="Text Color")
-        self.background_color = ColorGridItemSetting(current_color=background_color, label="Background Color")
+        self.frame_color = ColorGridItemSetting(current_color=frame_color, label="Frame color")
+        self.text_color = ColorGridItemSetting(current_color=text_color, label="Text color")
+        self.background_color = ColorGridItemSetting(current_color=background_color, label="Background")
         self.background_alpha = SliderResultItemSetting(
-            label="Background Alpha", current_value=background_alpha, min_value=0, max_value=255, step=15
+            label="Opacity", current_value=background_alpha, min_value=0, max_value=100, step=5, percent_of=255
         )
-        self.axis_layout = DropdownResultItemSetting(label="Axis layout", current_value=axis_layout, items=AXIS_LAYOUTS)
-        self.box_frame = PlainCheckboxResultItemSetting(label="Full box frame (top/right)", current_value=box_frame)
-        self.gridlines = DropdownResultItemSetting(label="Gridlines", current_value=gridlines, items=GRIDLINES)
-        # Per-axis numeric tick control. Both blank = automatic. "step" sets the spacing
-        # between ticks; "ref. tick" anchors one tick on that value (default 0). Ignored
-        # for the x-axis when it carries categorical labels (x_axis_items).
-        self.x_tick_step = SingleLineTextResultItemSetting(label="X step (blank=auto)", current_value=x_tick_step)
-        self.x_tick_reference = SingleLineTextResultItemSetting(
-            label="X ref. tick (blank=0)", current_value=x_tick_reference
+        self.axis_layout = DropdownResultItemSetting(
+            label="Title position", current_value=axis_layout, items=AXIS_LAYOUTS
         )
-        self.y_tick_step = SingleLineTextResultItemSetting(label="Y step (blank=auto)", current_value=y_tick_step)
-        self.y_tick_reference = SingleLineTextResultItemSetting(
-            label="Y ref. tick (blank=0)", current_value=y_tick_reference
-        )
-        # Per-axis limits. Each bound is independent and blank = automatic. Like the tick
-        # fields, x limits are ignored when the x-axis carries categorical labels.
-        self.x_min = SingleLineTextResultItemSetting(label="X min (blank=auto)", current_value=x_min)
-        self.x_max = SingleLineTextResultItemSetting(label="X max (blank=auto)", current_value=x_max)
-        self.y_min = SingleLineTextResultItemSetting(label="Y min (blank=auto)", current_value=y_min)
-        self.y_max = SingleLineTextResultItemSetting(label="Y max (blank=auto)", current_value=y_max)
+        self.box_frame = PlainCheckboxResultItemSetting(label="Frame on all four sides", current_value=box_frame)
+        self.gridlines = DropdownResultItemSetting(label="Grid lines", current_value=gridlines, items=GRIDLINES)
+        # Per-axis limits and ticks; blank = automatic. "step" sets the spacing between ticks, "reference"
+        # anchors one tick on that value. They do nothing on an axis that carries categories.
+        self.x_tick_step = SingleLineTextResultItemSetting(label="Step", current_value=x_tick_step)
+        self.x_tick_reference = SingleLineTextResultItemSetting(label="Tick at", current_value=x_tick_reference)
+        self.y_tick_step = SingleLineTextResultItemSetting(label="Step", current_value=y_tick_step)
+        self.y_tick_reference = SingleLineTextResultItemSetting(label="Tick at", current_value=y_tick_reference)
+        self.x_min = SingleLineTextResultItemSetting(label="Minimum", current_value=x_min)
+        self.x_max = SingleLineTextResultItemSetting(label="Maximum", current_value=x_max)
+        self.y_min = SingleLineTextResultItemSetting(label="Minimum", current_value=y_min)
+        self.y_max = SingleLineTextResultItemSetting(label="Maximum", current_value=y_max)
         # Replace categorical X labels (category / column / group names) with 1, 2, 3 ... --
         # the same enumerate option the correlation heatmap offers. No effect on numeric axes.
         self.numbered_x_labels = PlainCheckboxResultItemSetting(
-            label="Number X labels", current_value=numbered_x_labels
+            label="Number the X labels", current_value=numbered_x_labels
         )
-        self.display_settings = {
-            "General": ContainerResultItemSetting(
-                items=[
-                    self.plot_title,
-                    self.axis_layout,
-                    self.tilt_x_axis_labels,
-                    self.plot_size,
-                    self.plot_aspect,
-                    self.margin,
-                    self.axis_title_font_size,
-                    self.tick_label_font_size,
-                    self.legend_font_size,
-                    self.frame_thickness,
-                    self.box_frame,
-                    self.gridlines,
-                    self.frame_color,
-                    self.text_color,
-                    self.background_color,
-                    self.background_alpha,
-                ],
-                add_stretch=True,
-            ),
-            "Axes": ContainerResultItemSetting(
-                items=[
-                    self.x_axis_title,
-                    self.y_axis_title,
-                    self.numbered_x_labels,
-                    self.x_min,
-                    self.x_max,
-                    self.y_min,
-                    self.y_max,
-                    self.x_tick_step,
-                    self.x_tick_reference,
-                    self.y_tick_step,
-                    self.y_tick_reference,
-                ],
-                add_stretch=True,
-            ),
-        }
+        # The colors that "Auto" scales and contingency plots use; set together with the style preset.
+        self.palette = DropdownResultItemSetting(
+            label="Palette",
+            current_value=palette if palette is not None else THEME.name(),
+            items=[theme.value for theme in Themes],
+        )
 
         for item in self.items:
-            if item.config.display_settings is not None:
-                class_name = item.__class__.__name__
-                label = class_name + ": " + item.label
-                if label in self.display_settings:
-                    raise ValueError(f"duplicated label found: {label}")
-                self.display_settings[label] = item.config.display_settings
+            if hasattr(item.config, "colormap"):
+                item.config.colormap.get_palette = self._palette
+            if isinstance(item, Heatmap) and len(item.df.columns) > 10 and not item.config.font_size.is_modified():
+                number_size = max(4, round(item.config.font_size.get_default_value() * 10 / len(item.df.columns)))
+                item.config.font_size.set_default_value(number_size)
+                item.config.font_size.restore_default_value()
 
-        # Gray out controls that can't affect this plot's actual contents: the legend size
-        # when nothing carries a legend entry, and a heatmap's "Significant Only" when no
-        # p-value matrix was supplied (e.g. factor-loading heatmaps, where it is meaningless).
-        legend_used = any(getattr(item, "legend_string", "") for item in self.items)
-        self.legend_font_size.enabled = bool(legend_used)
-        for item in self.items:
-            if isinstance(item, Heatmap):
-                item.config.only_significant.enabled = item.p is not None
-                # "Trim long labels" is pointless once labels are numbers -> hide it then.
-                item.config.trim_labels.enabled = not item.config.numbered_labels.get_current_value()
-
+        self._set_relevance()
         self._gc_ignore = []
 
-    def _value_settings(self):
-        """All value-holding settings in a stable order: figure-level first, then each
-        series' config settings. Self and a sibling plot built the same way share this
-        order, so they can be zipped for load_settings_from."""
-        settings = []
-        for value in self.__dict__.values():
-            if isinstance(value, BasePanelElement) and hasattr(value, "get_current_value"):
-                settings.append(value)
+    def _set_relevance(self):
+        """Hide the settings that cannot affect this plot, e.g. the axes of a pie chart."""
+
+        def has(*classes):
+            return any(isinstance(item, classes) for item in self.items)
+
+        def show_only_if(condition, *settings):
+            for setting in settings:
+                setting.visible_when = lambda: condition
+
+        has_axes = not has(Pie, RosePlot, MediationDiagram, FactorDiagram)
+        numeric = has_axes and not has(Heatmap, ContingencyPlot)
+        show_only_if(
+            has_axes, self.x_axis_title, self.y_axis_title, self.axis_layout, self.tilt_x_axis_labels, self.box_frame,
+            self.gridlines,
+        )  # fmt: skip
+        show_only_if(has_axes or has(RosePlot), self.axis_title_font_size, self.tick_label_font_size)
+        show_only_if(has_axes or has(RosePlot), self.frame_thickness)
+        show_only_if(not has(Pie), self.frame_color)
+        show_only_if(has(RosePlot) or any(getattr(i, "legend_string", "") for i in self.items), self.legend_font_size)
+        show_only_if(self.x_axis_items is not None, self.numbered_x_labels)
+        show_only_if(numeric and self.x_axis_items is None, self.x_min, self.x_max)
+        show_only_if(numeric, self.y_min, self.y_max)
+        show_only_if(
+            numeric and self.x_axis_items is None and not self.x_axis_tick_labels,
+            self.x_tick_step, self.x_tick_reference,
+        )  # fmt: skip
+        show_only_if(numeric and not self.y_axis_tick_labels, self.y_tick_step, self.y_tick_reference)
         for item in self.items:
-            for value in item.config.__dict__.values():
-                if isinstance(value, BasePanelElement) and hasattr(value, "get_current_value"):
-                    settings.append(value)
+            if isinstance(item, Heatmap):
+                show_only_if(item.p is not None, item.config.only_significant)
+
+    def settings_sections(self):
+        """What the settings panel shows. Series drawn for the same group (bars and their line) share a row."""
+        groups = {}
+        own_sections = []
+        for item in self.items:
+            if hasattr(item.config, "color"):
+                groups.setdefault(item.label, []).append(item.config)
+            elif item.config.shown_settings:
+                own_sections.append((item.label, item.config.shown_settings))
+        sections = []
+        if groups:
+            rows = [SeriesRow(label, configs, is_open=len(groups) == 1) for label, configs in groups.items()]
+            sections.append(("Colors and lines", rows))
+        sections += own_sections
+        sections += [
+            (
+                "Text",
+                [
+                    self.plot_title, self.x_axis_title, self.y_axis_title, self.axis_layout, self.axis_title_font_size,
+                    self.tick_label_font_size, self.legend_font_size, self.text_color,
+                ],
+            ),
+            (
+                "Axes",
+                [
+                    XYRow("Minimum", self.x_min, self.y_min, "auto", header=True),
+                    XYRow("Maximum", self.x_max, self.y_max, "auto"),
+                    XYRow("Step", self.x_tick_step, self.y_tick_step, "auto"),
+                    XYRow("Tick at", self.x_tick_reference, self.y_tick_reference, "0"),
+                    self.tilt_x_axis_labels, self.numbered_x_labels, self.gridlines,
+                ],
+            ),
+            ("Size", [self.plot_size, self.plot_aspect, self.margin]),
+            (
+                "Frame and background",
+                [
+                    self.frame_color, self.frame_thickness, self.box_frame, self.background_color,
+                    self.background_alpha,
+                ],
+            ),
+        ]  # fmt: skip
+        return sections
+
+    def series_class_names(self):
+        return [type(item).__name__ for item in self.items]
+
+    def _figure_settings(self):
+        return {name: value for name, value in self.__dict__.items() if isinstance(value, ItemSetting)}
+
+    def named_settings(self):
+        """Every setting by the name it is stored under: those of the figure, then those of each series."""
+        settings = self._figure_settings()
+        for series, item in zip(series_names(self.series_class_names()), self.items):
+            for name, setting in item.config.named_settings().items():
+                settings[f"{series}.{name}"] = setting
         return settings
+
+    def _palette(self):
+        return plot_theme(Themes(self.palette.get_current_value())).palette
+
+    def apply_theme(self, theme: Themes):
+        """Give this plot the look of a style preset. Sizes and fonts stay (presets do not differ in them),
+        and so does what the module set itself, such as a gray reference line."""
+        new, project = plot_theme(theme), THEME.current
+        self.palette.set_current_value(theme.value)
+        for name in _FIGURE_THEME_FIELDS:
+            getattr(self, name).set_current_value(getattr(new, name))
+        for item in self.items:
+            for name, field in _SERIES_THEME_FIELDS.get(type(item).__name__, {}).items():
+                setting = getattr(item.config, name)
+                if setting.get_default_value() == getattr(project, field):
+                    setting.set_current_value(getattr(new, field))
+            color = getattr(item.config, "color", None)
+            if color is not None and color.get_default_value() in project.palette:
+                color.set_current_value(new.palette[project.palette.index(color.get_default_value())])
+
+    def copy_style_from(self, source: "PlotV2"):
+        """Take over the look of another plot, but not its titles, axis limits and other content. A series
+        follows the source's series of the same kind; with more of them than the source has, the last one."""
+        preset = Themes(source.palette.get_current_value())
+        self.apply_theme(preset)
+        palette, preset_palette = THEME.current.palette, plot_theme(preset).palette
+        own_settings = self._figure_settings()
+        for name, setting in source._figure_settings().items():
+            if name not in _CONTENT_SETTINGS:
+                _copy_setting(setting, own_settings[name])
+        seen = {}
+        for item in self.items:
+            position = seen[type(item)] = seen.get(type(item), -1) + 1
+            sources = [other for other in source.items if type(other) is type(item)]
+            if not sources:
+                continue
+            settings = item.config.named_settings()
+            for name, setting in sources[min(position, len(sources) - 1)].config.named_settings().items():
+                if name in _CONTENT_SETTINGS or (name == "color" and position >= len(sources)):
+                    continue
+                if name == "color" and settings[name].get_default_value() not in palette:
+                    continue
+                if name == "color" and setting.get_default_value() in palette:
+                    if setting.get_current_value() == preset_palette[palette.index(setting.get_default_value())]:
+                        continue  # the source only follows its preset, as this series does by now
+                _copy_setting(setting, settings[name])
 
     def __getstate__(self):
         state = self.__dict__.copy()
-        state.pop("display_settings", None)
         state.pop("class_id", None)
         state.pop("_gc_ignore", None)
 
@@ -986,7 +1145,7 @@ class PlotV2(BaseResultElement):
         # defaults in parallel so a reloaded project still knows each setting's default.
         setting_defaults = {}
         for k, v in list(state.items()):
-            if isinstance(v, BasePanelElement) and hasattr(v, "get_current_value"):
+            if isinstance(v, ItemSetting):
                 setting_defaults[k] = v.get_default_value()
                 state[k] = v.get_current_value()
         state["_setting_defaults"] = setting_defaults
@@ -1006,16 +1165,18 @@ class PlotV2(BaseResultElement):
         setting when the cached one was actually changed from its own default. So
         untouched settings adopt the new defaults (e.g. on a theme switch) while the
         user's explicit tweaks are preserved."""
-        try:
-            for new_setting, old_setting in zip(self._value_settings(), plot._value_settings()):
-                if old_setting.is_modified():
-                    new_setting.set_up_from_other_instance(old_setting)
-        except Exception as e:
-            logging.warning(f"Error trying to set settings from another plot: {e}")
+        settings, old_settings = self.named_settings(), plot.named_settings()
+        if plot.palette.is_modified():
+            self.apply_theme(Themes(plot.palette.get_current_value()))  # for the series the old plot did not have
+            for name in settings.keys() & old_settings.keys():
+                settings[name].restore_default_value()
+        for name, old_setting in old_settings.items():
+            if name in settings and old_setting.is_modified():
+                settings[name].set_up_from_other_instance(old_setting)
 
     def reset_to_defaults(self):
         """Reset every setting to the default it was created with."""
-        for setting in self._value_settings():
+        for setting in self.named_settings().values():
             setting.restore_default_value()
 
     def _create_rose_figure(self):
@@ -1045,7 +1206,7 @@ class PlotV2(BaseResultElement):
         n = len(values)
         theta = np.linspace(0.0, 2 * np.pi, n, endpoint=False) if n else np.array([])
         bar_width = (2 * np.pi / n) * (1.0 - item.config.angular_gap.get_current_value()) if n else 1.0
-        colors = _rose_colors(item.config.colormap.get_current_value(), n)
+        colors = _rose_colors(item.config.colormap.get_current_value(), n, self._palette())
         heights = np.clip(values - item.scale_min, 0.0, None)
         ax.bar(
             theta,
@@ -1119,6 +1280,8 @@ class PlotV2(BaseResultElement):
             places = int(dec) if str(dec).isdigit() else None
             for angle, value in zip(theta, values):
                 label = f"{value:g}" if places is None else f"{float(value):.{places}f}"
+                if "e+" in label:
+                    label = f"{float(value):.0f}"
                 ax.text(angle, value_r, label, color=text_color, fontsize=tick_fs, ha="center", va="center", zorder=7)
 
         trim = item.config.trim_labels.get_current_value()
@@ -1126,7 +1289,7 @@ class PlotV2(BaseResultElement):
             Patch(
                 facecolor=colors[i],
                 edgecolor=frame_rgba,
-                label=_ellipsize(item.names[i]) if trim else item.names[i],
+                label=_legend_text(_ellipsize(item.names[i]) if trim else item.names[i]),
             )
             for i in range(n)
         ]
@@ -1240,11 +1403,11 @@ class PlotV2(BaseResultElement):
                     x_data,
                     y_data,
                     s=item.config.point_size.get_current_value() ** 2,
-                    marker=MARKER_SHAPE_TO_MATPLOTLIB[item.config.marker_shape],
+                    marker=MARKER_SHAPE_TO_MATPLOTLIB[item.config.marker_shape.get_current_value()],
                     edgecolors=line_color,
                     facecolors=fill_color,
                     linewidth=2,
-                    label=item.legend_string if item.legend_string != "" else None,
+                    label=_legend_text(item.legend_string) if item.legend_string != "" else None,
                 )
 
             if isinstance(item, Line):
@@ -1260,8 +1423,8 @@ class PlotV2(BaseResultElement):
                     item.y,
                     color=line_color,
                     linewidth=item.config.line_width.get_current_value(),
-                    linestyle=LINE_STYLE_TO_MATPLOTLIB[item.config.line_style],
-                    label=item.legend_string if item.legend_string != "" else None,
+                    linestyle=LINE_STYLE_TO_MATPLOTLIB[item.config.line_style.get_current_value()],
+                    label=_legend_text(item.legend_string) if item.legend_string != "" else None,
                     solid_capstyle="round",
                 )
 
@@ -1279,7 +1442,7 @@ class PlotV2(BaseResultElement):
                     width=item.width * item.config.width_scale.get_current_value(),
                     color=fill_color,
                     linewidth=2,
-                    label=item.legend_string if item.legend_string != "" else None,
+                    label=_legend_text(item.legend_string) if item.legend_string != "" else None,
                 )
 
             if isinstance(item, Box):
@@ -1347,11 +1510,13 @@ class PlotV2(BaseResultElement):
                             linewidths=1,
                             zorder=3,
                         )
-                        flier_positions = {round(float(f), 9): (xs[k], ys[k]) for k, f in enumerate(fliers)}
+                        for k, flier in enumerate(fliers):  # equal values: one point for each label
+                            flier_positions.setdefault(round(float(flier), 9), []).append((xs[k], ys[k]))
                 if item.outlier_labels:
                     annotation_color = rgba_tuple_from_rgb_and_a(self.text_color.get_current_value(), 255)
                     for value, text in item.outlier_labels:
-                        px, py = flier_positions.get(round(float(value), 9), (item.x_value, value))
+                        points = flier_positions.get(round(float(value), 9))
+                        px, py = points.pop(0) if points else (item.x_value, value)
                         ax.annotate(
                             str(text),
                             (px, py),
@@ -1376,16 +1541,18 @@ class PlotV2(BaseResultElement):
                 )
 
             if isinstance(item, Heatmap):
-                # cell + colorbar text follow the tick/frame color
+                # Colorbar text follows the tick/frame color; the values in the cells use the darker text color,
+                # as they have to stay readable on saturated cells.
+                value_color = rgba_tuple_from_rgb_and_a(self.text_color.get_current_value(), 255)
                 tick_color = rgba_tuple_from_rgb_and_a(self.frame_color.get_current_value(), 255)
                 is_symmetric = item.config.symmetric_color_scale.get_current_value()
                 alpha = item.config.alpha.get_current_value()
                 if is_symmetric:
-                    vmin = -max(abs(item.df.values.min()), abs(item.df.values.max()))
-                    vmax = max(abs(item.df.values.min()), abs(item.df.values.max()))
+                    vmin = -np.nanmax(np.abs(item.df.values))
+                    vmax = np.nanmax(np.abs(item.df.values))
                 else:
-                    vmin = item.df.values.min()
-                    vmax = item.df.values.max()
+                    vmin = np.nanmin(item.df.values)
+                    vmax = np.nanmax(item.df.values)
 
                 self._gc_ignore.append(
                     ax.imshow(
@@ -1395,6 +1562,8 @@ class PlotV2(BaseResultElement):
                         vmax=vmax,
                         interpolation="nearest",
                         alpha=alpha,
+                        # Square cells, unless they would make a narrow strip out of a few factors.
+                        aspect="auto" if len(item.df.index) > 2 * len(item.df.columns) else "equal",
                     )
                 )
                 # add colorbar (its width is a fraction of the plot area, user-controlled)
@@ -1406,6 +1575,8 @@ class PlotV2(BaseResultElement):
                     fraction=item.config.colorbar_width.get_current_value(),
                 )
                 cbar.ax.tick_params(colors=tick_color)
+                # The colors are semi-transparent: over the plot's own background they match the cells.
+                cbar.ax.set_facecolor(ax.get_facecolor())
 
                 if item.config.numbered_labels.get_current_value():
                     col_labels = [str(i + 1) for i in range(len(item.df.columns))]
@@ -1442,7 +1613,7 @@ class PlotV2(BaseResultElement):
                                     text,
                                     ha="center",
                                     va="center",
-                                    color=tick_color,
+                                    color=value_color,
                                     fontsize=item.config.font_size.get_current_value(),
                                 )
                             )
@@ -1468,8 +1639,7 @@ class PlotV2(BaseResultElement):
                 bar_widths = contingency_table.sum() / total_number
                 positions_non_centered = (bar_widths.cumsum() + bar_widths.cumsum().shift(1, fill_value=0)) / 2
                 positions = [bar_width - bar_widths.iloc[0] / 2 for bar_width in positions_non_centered]
-                color_manager = Colors()
-                colors = [rgba_tuple_from_rgb_and_a(color_manager.get_color_list(), 255) for _ in range(len(data_pct))]
+                colors = _pie_slice_colors(AUTO_SCALE, len(data_pct), self._palette())
 
                 # Plot the stacked bar chart accounting for widths of each bar
                 for j, col in enumerate(data_pct.columns):
@@ -1492,7 +1662,7 @@ class PlotV2(BaseResultElement):
                 if numbered:
                     ax.set_xticklabels([str(i + 1) for i in range(len(data_pct.columns))])
                 else:
-                    ax.set_xticklabels(data_pct.columns)
+                    ax.set_xticklabels([_ellipsize(name) for name in data_pct.columns])
 
                 ax.set_ylim(0, 100)
                 ax.set_xlim(-bar_widths.iloc[0] / 2, positions[-1] + bar_widths.iloc[-1] / 2)
@@ -1516,9 +1686,15 @@ class PlotV2(BaseResultElement):
                 if numbered:
                     ax2.set_yticklabels([str(i + 1) for i in range(len(contingency_table.index))])
                 else:
-                    ax2.set_yticklabels(contingency_table.index)
+                    ax2.set_yticklabels([_ellipsize(name) for name in contingency_table.index])
                 # y ticks on the right
                 ax2.yaxis.tick_right()
+                ax2.tick_params(
+                    axis="y",
+                    labelsize=self.tick_label_font_size.get_current_value(),
+                    labelcolor=rgba_tuple_from_rgb_and_a(self.text_color.get_current_value(), 255),
+                    color=rgba_tuple_from_rgb_and_a(self.frame_color.get_current_value(), 255),
+                )
                 ax2.spines["left"].set_visible(False)
                 ax2.spines["right"].set_color("gray")
                 ax2.spines["top"].set_visible(False)
@@ -1527,7 +1703,7 @@ class PlotV2(BaseResultElement):
             if isinstance(item, Pie):
                 cfg = item.config
                 bg = self.background_color.get_current_value()
-                slice_colors = _pie_slice_colors(cfg.colormap.get_current_value(), len(item.values), 1.0)
+                slice_colors = _pie_slice_colors(cfg.colormap.get_current_value(), len(item.values), self._palette())
                 label_size = cfg.label_font_size.get_current_value()
                 show_percent = cfg.show_percent.get_current_value()
                 show_counts = cfg.show_counts.get_current_value()
@@ -1552,7 +1728,7 @@ class PlotV2(BaseResultElement):
                         parts.append(f"{value / total * 100:.1f}%" if total > 0 else "0.0%")
                     if show_counts:
                         parts.append(f"({int(value)})")
-                    return f"{' '.join(parts)}  {label}" if parts else str(label)
+                    return f"{' '.join(parts)}  {label}" if parts else _legend_text(label)
 
                 pie_labels = item.labels
 
@@ -1594,7 +1770,7 @@ class PlotV2(BaseResultElement):
                     loc="center left",
                     bbox_to_anchor=(1.0, 0.5),
                     frameon=False,
-                    prop={"family": "Segoe UI", "size": label_size},
+                    prop={"family": _LEGEND_FONT, "size": label_size},
                     handlelength=1.8,
                     handleheight=1.8,
                     labelspacing=legend_spacing,
@@ -1657,7 +1833,11 @@ class PlotV2(BaseResultElement):
             ax.set_yticks(ticks)
             ax.set_yticklabels([_ellipsize(v) for v in labels])
 
-        ax.tick_params(axis="x", rotation=self.tilt_x_axis_labels.current_value)
+        rotation = self.tilt_x_axis_labels.current_value
+        ax.tick_params(axis="x", rotation=rotation)
+        if 0 < rotation < 90:  # a slanted label ends at its own tick, not under the next one
+            for label in ax.get_xticklabels():
+                label.set(ha="right", rotation_mode="anchor")
 
         # axis titles -- placement follows the chosen layout (titles can be long). A title still at
         # its default (usually a column name) is trimmed with an ellipsis; an edited one is kept full.
@@ -1722,6 +1902,13 @@ class PlotV2(BaseResultElement):
         # re-fit the overflowing node labels non-monotonically (it made the horizontal-distance
         # slider jump around), so skip it for them and let bbox_inches="tight" crop at save time.
         is_diagram = any(isinstance(it, (MediationDiagram, FactorDiagram)) for it in self.items)
+        if any(
+            isinstance(it, Heatmap)
+            and it.config.left_align_labels.get_current_value()
+            and not it.config.numbered_labels.get_current_value()
+            for it in self.items
+        ):
+            self._left_align_row_labels(fig, ax)
         if not is_diagram:
             fig.tight_layout()
 
@@ -1730,9 +1917,19 @@ class PlotV2(BaseResultElement):
 
         return fig, ax
 
+    @staticmethod
+    def _left_align_row_labels(fig, ax):
+        """Start all row labels at the same place: as far from the axis as the longest one needs."""
+        renderer = fig.canvas.get_renderer()
+        labels = ax.get_yticklabels()
+        longest = max(label.get_window_extent(renderer).width for label in labels)
+        ax.tick_params(axis="y", pad=plt.rcParams["ytick.major.pad"] + longest * 72 / fig.get_dpi())
+        for label in labels:
+            label.set_horizontalalignment("left")
+
     def _numbering_caption(self) -> str:
         """Legend text for any active "number the variables" option, e.g. ``1 = Age; 2 = Sex``.
-        Covers the categorical x-axis, pie slices and heatmap rows/columns; returns "" when no
+        Covers the categorical x-axis and heatmap rows/columns; returns "" when no
         numbering is switched on."""
 
         def _mapping(names) -> str:
@@ -1745,14 +1942,15 @@ class PlotV2(BaseResultElement):
             numbered = getattr(getattr(item, "config", None), "numbered_labels", None)
             if numbered is None or not numbered.get_current_value():
                 continue
-            if isinstance(item, Pie):
-                parts.append(_mapping(item.labels))
-            elif isinstance(item, Heatmap):
+            if isinstance(item, Heatmap):
                 cols = list(item.df.columns)
                 rows = list(item.df.index)
                 parts.append(_mapping(cols))
                 if rows != cols:
                     parts.append("rows: " + _mapping(rows))
+            elif isinstance(item, ContingencyPlot):
+                parts.append(_mapping(item.contingency_table.columns))
+                parts.append("rows: " + _mapping(item.contingency_table.index))
         return "   |   ".join(parts)
 
     def display_title(self) -> str:
@@ -1772,7 +1970,8 @@ class PlotV2(BaseResultElement):
         return edge, text, face
 
     def _draw_node(self, ax, xy, label, edge, text, face, font_size, ha="center"):
-        ax.text(
+        """Draw a name in a box; returns the box in display coordinates, for the arrows that end at it."""
+        node = ax.text(
             xy[0],
             xy[1],
             label,
@@ -1784,21 +1983,60 @@ class PlotV2(BaseResultElement):
             bbox=dict(boxstyle="round,pad=0.4", facecolor=face, edgecolor=edge, linewidth=1.2),
             zorder=3,
         )
+        points = ax.figure.get_dpi() / 72.0
+        return node.get_window_extent(ax.figure.canvas.get_renderer()).padded((0.4 * font_size + 1.5) * points)
+
+    @staticmethod
+    def _outside_boxes(ax, x, y, start_box, end_box):
+        """The part of a line between the two boxes it connects, so that its arrowhead is not hidden."""
+        points = ax.transData.transform(np.column_stack([x, y]))
+        outside_start, outside_end = (
+            np.flatnonzero([not box.contains(*point) for point in points]) for box in (start_box, end_box)
+        )
+        if not len(outside_start) or not len(outside_end) or outside_end[-1] - outside_start[0] < 2:
+            return x, y  # the boxes overlap
+        first, last = outside_start[0], outside_end[-1] + 1
+        return x[first:last], y[first:last]
 
     def _draw_edge(
-        self, ax, start, end, label, edge, text, face, font_size, curve=0.0, directed=True, linewidth=1.6, linestyle="-"
+        self,
+        ax,
+        start,
+        end,
+        label,
+        edge,
+        text,
+        face,
+        font_size,
+        curve=0.0,
+        directed=True,
+        linewidth=1.6,
+        linestyle="-",
+        gap=20,
+        boxes=None,
     ):
-        if curve:
+        """`boxes`: those of the two nodes; the line then runs from one to the other instead of leaving `gap`."""
+        if curve or boxes:
             # Draw the arc ourselves as a quadratic Bezier in DATA space (control point matches
             # matplotlib's arc3: C = midpoint + rad*(dy, -dx)). Because it lives in data space, the
             # label sits exactly on it -- B(0.5) = 1/4 P0 + 1/2 C + 1/4 P2 -- regardless of the axes aspect.
             dx, dy = end[0] - start[0], end[1] - start[1]
             mx, my = (start[0] + end[0]) / 2.0, (start[1] + end[1]) / 2.0
             cx, cy = mx + curve * dy, my - curve * dx
-            t = np.linspace(0.0, 1.0, 40)
+            t = np.linspace(0.0, 1.0, 400)
             bx = (1 - t) ** 2 * start[0] + 2 * (1 - t) * t * cx + t**2 * end[0]
             by = (1 - t) ** 2 * start[1] + 2 * (1 - t) * t * cy + t**2 * end[1]
-            ax.plot(bx, by, color=edge, linewidth=linewidth, linestyle=linestyle, zorder=1)
+            if boxes:
+                bx, by = self._outside_boxes(ax, bx, by, *boxes)
+            ax.plot(bx, by, color=edge, linewidth=linewidth, linestyle=linestyle, solid_capstyle="butt", zorder=1)
+            if directed:
+                ax.annotate(
+                    "",
+                    xy=(bx[-1], by[-1]),
+                    xytext=(bx[-3], by[-3]),
+                    arrowprops=dict(arrowstyle="-|>", color=edge, lw=linewidth, shrinkA=0, shrinkB=0),
+                    zorder=1,
+                )
             label_x = 0.25 * start[0] + 0.5 * cx + 0.25 * end[0]
             label_y = 0.25 * start[1] + 0.5 * cy + 0.25 * end[1]
         else:
@@ -1811,8 +2049,8 @@ class PlotV2(BaseResultElement):
                     color=edge,
                     lw=linewidth,
                     linestyle=linestyle,
-                    shrinkA=20,
-                    shrinkB=20,
+                    shrinkA=gap,
+                    shrinkB=gap,
                 ),
                 zorder=1,
             )
@@ -1840,11 +2078,21 @@ class PlotV2(BaseResultElement):
         arrow_color = rgba_tuple_from_rgb_and_a(item.config.arrow_color.get_current_value(), 255)
         s = item.config.spread.get_current_value()  # widens the triangle horizontally
         x_node, m_node, y_node = (0.0, 0.0), (s, 0.9), (2.0 * s, 0.0)
-        self._draw_edge(ax, x_node, m_node, item.a, arrow_color, text, face, label_fs)
-        self._draw_edge(ax, m_node, y_node, item.b, arrow_color, text, face, label_fs)
-        self._draw_edge(ax, x_node, y_node, item.c_direct, arrow_color, text, face, label_fs)
-        for xy, lbl in [(x_node, item.x_label), (m_node, item.m_label), (y_node, item.y_label)]:
-            self._draw_node(ax, xy, lbl, edge, text, face, fs)
+        ax.set_xlim(-0.6, 2.0 * s + 0.6)
+        ax.set_ylim(-0.4, 1.6)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.apply_aspect()  # the scale has to be final: the arrows are fitted between the boxes
+        x_box, m_box, y_box = (
+            self._draw_node(ax, xy, textwrap.fill(name, 18, max_lines=3, placeholder=ELLIPSIS), edge, text, face, fs)
+            for xy, name in [(x_node, item.x_label), (m_node, item.m_label), (y_node, item.y_label)]
+        )
+        for start, end, label, boxes in [
+            (x_node, m_node, item.a, (x_box, m_box)),
+            (m_node, y_node, item.b, (m_box, y_box)),
+            (x_node, y_node, item.c_direct, (x_box, y_box)),
+        ]:
+            self._draw_edge(ax, start, end, label, arrow_color, text, face, label_fs, boxes=boxes)
         if item.indirect:
             ax.text(
                 s,
@@ -1857,14 +2105,13 @@ class PlotV2(BaseResultElement):
                 fontname="Times New Roman",
                 zorder=3,
             )
-        ax.set_xlim(-0.6, 2.0 * s + 0.6)
-        ax.set_ylim(-0.4, 1.6)
-        ax.set_aspect("equal")
-        ax.axis("off")
 
     def _draw_factor_diagram(self, ax, item):
         edge, text, face = self._diagram_colors()
-        fs = self.tick_label_font_size.get_current_value()
+        fs = item.config.node_font_size.get_current_value()
+        # Distance from a node's anchor (the edge of its text) to the outside of its box, in points:
+        # arrows run from box to box, so each one visibly ends at its own indicator.
+        gap = 0.4 * fs + 2
         row_inch = item.config.row_spacing.get_current_value()  # vertical inches per row
         h_distance = item.config.column_gap.get_current_value()  # indicator column position (data units)
         proportional = item.config.proportional_arrows.get_current_value()
@@ -1880,6 +2127,15 @@ class PlotV2(BaseResultElement):
         FRAME = 10.0
         LEFT_LABEL_ROOM = 2.6  # room for factor labels (drawn ha=right)
         RIGHT_LABEL_ROOM = 2.6  # room for indicator labels (drawn ha=left)
+        # Figure size is fixed by Plot Size (width, in pixels) and Aspect (height / width). Set before
+        # drawing, because the arrows between factors are fitted to their boxes.
+        width_in = self.plot_size.get_current_value() / ax.figure.get_dpi()
+        ax.figure.set_size_inches(width_in, max(1.0, width_in * self.plot_aspect.get_current_value()))
+        ax.set_position([0.0, 0.0, 1.0, 1.0])
+        ax.set_xlim(0.0, FRAME)
+        ax.set_ylim(0.0, FRAME)
+        ax.set_aspect("auto")
+        ax.axis("off")
         rows = [(fname, ind, load, value) for fname, inds in item.factors for (ind, load, value) in inds]
         n_ind = max(len(rows), 1)
 
@@ -1898,6 +2154,21 @@ class PlotV2(BaseResultElement):
             ys = [y_of[(fname, ind)] for ind, _l, _v in inds] or [FRAME / 2.0]
             factor_pos[fname] = (factor_x, sum(ys) / len(ys))
 
+        # A link between factors that are not neighbors passes to the left of the boxes between them, each
+        # distance in a lane of its own; otherwise its label would be hidden behind a box.
+        order = {fname: i for i, (fname, _inds) in enumerate(item.factors)}
+        longest_name = max((len(str(fname)) for fname in order), default=0)
+        inches_to_frame = FRAME * ax.figure.get_dpi() / self.plot_size.get_current_value()
+        first_lane = min((0.5 * longest_name + 1.5) * fs / 72.0 * inches_to_frame, 1.8) + 0.3
+        lane_width = min(0.4, (LEFT_LABEL_ROOM - 0.2 - first_lane) / max(1, len(order) - 3))
+
+        def _link_curve(a, b, curve):
+            steps = abs(order[a] - order[b])
+            height = abs(factor_pos[a][1] - factor_pos[b][1])
+            if steps >= 2 and height:
+                curve = max(curve, 2.0 * (first_lane + (steps - 2) * lane_width) / height)
+            return curve if order[a] < order[b] else -curve  # always on the left, away from the loadings
+
         def _edge_width(value):
             if not proportional:
                 return 1.6
@@ -1907,11 +2178,22 @@ class PlotV2(BaseResultElement):
             for ind, load, value in inds:
                 pos = (indicator_x, y_of[(fname, ind)])
                 self._draw_edge(
-                    ax, factor_pos[fname], pos, load, arrow_color, text, face, label_fs, linewidth=_edge_width(value)
+                    ax,
+                    factor_pos[fname],
+                    pos,
+                    load,
+                    arrow_color,
+                    text,
+                    face,
+                    label_fs,
+                    linewidth=_edge_width(value),
+                    gap=gap,
                 )
                 self._draw_node(ax, pos, ind, edge, text, face, fs, ha="left")
-        for fname, pos in factor_pos.items():
-            self._draw_node(ax, pos, fname, edge, text, face, fs, ha="right")
+        factor_boxes = {
+            fname: self._draw_node(ax, pos, fname, edge, text, face, fs, ha="right")
+            for fname, pos in factor_pos.items()
+        }
         for a, b, r in item.correlations:
             if a in factor_pos and b in factor_pos:
                 self._draw_edge(
@@ -1923,7 +2205,7 @@ class PlotV2(BaseResultElement):
                     text,
                     face,
                     label_fs,
-                    curve=curve_strength,
+                    curve=_link_curve(a, b, curve_strength),
                     directed=False,
                 )
         # Cross-loadings: an indicator also loading on another factor (dashed to distinguish from
@@ -1941,6 +2223,7 @@ class PlotV2(BaseResultElement):
                     label_fs,
                     linewidth=_edge_width(value),
                     linestyle="--",
+                    gap=gap,
                 )
         # Freed residual correlations: undirected curved links between two indicators.
         for a, b, load, value in getattr(item, "residual_correlations", []):
@@ -1970,37 +2253,17 @@ class PlotV2(BaseResultElement):
                     text,
                     face,
                     label_fs,
-                    curve=curve_strength + 0.15,
-                    directed=True,
+                    curve=_link_curve(src, dst, curve_strength + 0.15),
+                    boxes=(factor_boxes[src], factor_boxes[dst]),
                 )
-
-        # Figure size is fixed by Plot Size (width) and Aspect (height / width); the item positions
-        # above already live in the fixed [0, FRAME] frame, so the spacing sliders redistribute items
-        # within this size rather than resizing the figure.
-        dpi = ax.figure.get_dpi()
-        width_in = self.plot_size.get_current_value() / dpi  # "Plot Size" is in pixels
-        height_in = max(1.0, width_in * self.plot_aspect.get_current_value())
-        ax.figure.set_size_inches(width_in, height_in)
-        ax.set_position([0.0, 0.0, 1.0, 1.0])
-        ax.set_xlim(0.0, FRAME)
-        ax.set_ylim(0.0, FRAME)
-        ax.set_aspect("auto")
-        ax.axis("off")
 
     def _apply_axis_limits(self, ax, axis):
         """Override the auto-scaled limits on one axis from the user's min / max fields. Each
         bound is independent; a blank or invalid entry leaves that bound untouched."""
-
-        def parse(text):
-            try:
-                return float(text)
-            except (TypeError, ValueError):
-                return None
-
         if axis == "x":
-            lo, hi = parse(self.x_min.get_current_value()), parse(self.x_max.get_current_value())
+            lo, hi = finite_number(self.x_min.get_current_value()), finite_number(self.x_max.get_current_value())
         else:
-            lo, hi = parse(self.y_min.get_current_value()), parse(self.y_max.get_current_value())
+            lo, hi = finite_number(self.y_min.get_current_value()), finite_number(self.y_max.get_current_value())
         if lo is None and hi is None:
             return
         if axis == "x":
@@ -2022,19 +2285,14 @@ class PlotV2(BaseResultElement):
             ref_text = self.y_tick_reference.get_current_value()
             lo, hi = ax.get_ylim()
 
-        try:
-            step = float(step_text)
-        except (TypeError, ValueError):
-            step = 0.0
-        if step <= 0:
-            span = hi - lo
+        lo, hi = sorted((lo, hi))  # the axis is reversed when the minimum is above the maximum
+        span = hi - lo
+        step = finite_number(step_text) or 0.0
+        if step <= 0 or span / step > _MAX_TICKS:
             step = round_to_one_sig_fig(span / 5.0) if span > 0 else 0.0
         if step <= 0:
             return
-        try:
-            reference = float(ref_text)
-        except (TypeError, ValueError):
-            reference = 0.0
+        reference = finite_number(ref_text) or 0.0
 
         k_start = int(np.ceil((lo - reference) / step))
         k_end = int(np.floor((hi - reference) / step))
@@ -2060,11 +2318,20 @@ class PlotV2(BaseResultElement):
             left_x = -0.05
         ax.yaxis.set_label_coords(left_x, 1.05)
 
+    def _write_figure(self, fig, ax, target, **kwargs):
+        """Save the figure cropped to its content. matplotlib does not count an axis title that is longer
+        than its axis as content and would cut it off."""
+        content = fig.get_default_bbox_extra_artists()
+        if ax.axison:
+            content += [ax.xaxis.label, ax.yaxis.label]
+        pad = self.margin.get_current_value()
+        fig.savefig(target, bbox_inches="tight", bbox_extra_artists=content, pad_inches=pad, **kwargs)
+
     def get_html(self):
-        fig, _ = self.create_figure()
+        fig, ax = self.create_figure()
 
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=self.margin.get_current_value(), dpi=150)
+        self._write_figure(fig, ax, buf, format="png", dpi=150)
         plt.close(fig)
         buf.seek(0)
 
@@ -2080,7 +2347,7 @@ class PlotV2(BaseResultElement):
         # The number->name mapping (when variables are numbered) travels with the copied plot so
         # a pasted numbered figure stays interpretable.
         mapping = self._numbering_caption()
-        caption_html = f'<div class="font">{mapping}</div>\n' if mapping else ""
+        caption_html = f'<div class="font">{escape_stray_less_than(mapping)}</div>\n' if mapping else ""
         html = f"""
         {title_html}<img src="data:image/png;base64,{base64_png}"
              alt="Plot Image"
@@ -2088,36 +2355,22 @@ class PlotV2(BaseResultElement):
         {caption_html}"""
         return html
 
-    def get_svg_buffer(self):
-        fig, _ = self.create_figure()
-        buf = io.BytesIO()
-        fig.savefig(buf, format="svg", bbox_inches="tight", pad_inches=self.margin.get_current_value())
-        plt.close(fig)
-        buf.seek(0)
-        return buf
-
-    def get_png_buffer(self):
-        fig, _ = self.create_figure()
-        buf = io.BytesIO()
-        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=self.margin.get_current_value(), dpi=150)
-        plt.close(fig)
-        buf.seek(0)
-        return buf
+    def save_image(self, file_path, dpi=150):
+        """Write the plot to a file; the format follows the extension (.png or .svg)."""
+        fig, ax = self.create_figure()
+        try:
+            self._write_figure(fig, ax, file_path, dpi=dpi)
+        finally:
+            plt.close(fig)
 
     def render_qimage(self, dpi=150):
         """Render directly to a QImage via a raster (PNG/Agg) buffer. Avoids the slow
         SVG serialize + QSvgRenderer parse round-trip used previously for on-screen
         display."""
-        fig, _ = self.create_figure()
+        fig, ax = self.create_figure()
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=self.margin.get_current_value(), dpi=dpi)
+        self._write_figure(fig, ax, buf, format="png", dpi=dpi)
         plt.close(fig)
         image = QImage.fromData(buf.getvalue(), "PNG")
         buf.close()
         return image
-
-    def copy_to_clipboard(self):
-        buf = self.get_png_buffer()
-        image = QImage.fromData(buf.getvalue(), "PNG")
-        QApplication.clipboard().setImage(image)
-        buf.close()

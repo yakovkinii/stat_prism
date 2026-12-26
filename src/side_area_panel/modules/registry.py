@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -38,6 +38,10 @@ class ModuleRegistryItem:
     settings_stacked_widget_index: int = None
     icon_path: str = None
     module_type: ModuleType = ModuleType.DATA_ANALYSIS
+    # Retired modules (creatable=False) stay fully registered so old projects that contain them still
+    # load, edit and recompute, but they are hidden from the "create study" menus so new projects
+    # cannot add them. Set False when a module is replaced by a successor (e.g. Bootstrap -> Monte Carlo).
+    creatable: bool = True
 
 
 class ModuleRegistry(Enum):
@@ -58,16 +62,20 @@ class ModuleRegistry(Enum):
         module_type=ModuleType.DATA_PROCESSING,
     )
 
+    # Retired in 1.4.0: Preprocess edits several columns at once and covers everything this did.
     TRANSFORM = ModuleRegistryItem(
         display_name="Transform Column(s)",
         icon_path="mdi6.table-edit",
         module_type=ModuleType.DATA_PROCESSING,
+        creatable=False,
     )
 
+    # Retired in 1.4.0: replaced by Rename in Preprocess.
     RENAME = ModuleRegistryItem(
         display_name="Rename Column(s)",
         icon_path="mdi6.table-edit",
         module_type=ModuleType.DATA_PROCESSING,
+        creatable=False,
     )
 
     # Scale construction -- shared icon.
@@ -77,10 +85,12 @@ class ModuleRegistry(Enum):
         module_type=ModuleType.DATA_PROCESSING,
     )
 
+    # Retired in 1.4.0: replaced by Invert in Preprocess.
     INVERT_SCALE = ModuleRegistryItem(
         display_name="Invert Scale",
         icon_path="mdi6.scale-balance",
         module_type=ModuleType.DATA_PROCESSING,
+        creatable=False,
     )
 
     ARRANGE_COLUMNS = ModuleRegistryItem(
@@ -104,7 +114,7 @@ class ModuleRegistry(Enum):
 
     # Expand a categorical column into indicator columns -- shared icon.
     ONE_HOT = ModuleRegistryItem(
-        display_name="One-hot encoding",
+        display_name="One-Hot Encoding",
         icon_path="mdi6.matrix",
         module_type=ModuleType.DATA_PROCESSING,
     )
@@ -128,21 +138,9 @@ class ModuleRegistry(Enum):
         module_type=ModuleType.DATA_PROCESSING,
     )
 
-    # Outlier detection -- shared icon.
+    # Outlier detection -- per-column, within-group, and multivariate scopes in one study.
     OUTLIERS = ModuleRegistryItem(
         display_name="Outliers",
-        icon_path="mdi6.chart-scatter-plot",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    GROUPED_OUTLIERS = ModuleRegistryItem(
-        display_name="Grouped Outliers",
-        icon_path="mdi6.chart-scatter-plot",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    TWO_D_OUTLIERS = ModuleRegistryItem(
-        display_name="ND Outliers",
         icon_path="mdi6.chart-scatter-plot",
         module_type=ModuleType.DATA_PROCESSING,
     )
@@ -154,16 +152,25 @@ class ModuleRegistry(Enum):
         module_type=ModuleType.DATA_PROCESSING,
     )
 
-    # Structural / synthetic.
-    SELECT_ID = ModuleRegistryItem(
-        display_name="Select ID Column",
-        icon_path="mdi6.key-variant",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
+    # Synthetic rows and groups.
+    # Retired in 1.4.0: replaced by the Monte Carlo module. Kept registered (loads/edits old saves)
+    # but hidden from the create menu via creatable=False.
     BOOTSTRAP = ModuleRegistryItem(
         display_name="Bootstrap Sensitivity",
         icon_path="mdi6.dice-multiple-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+        creatable=False,
+    )
+
+    MONTE_CARLO = ModuleRegistryItem(
+        display_name="Monte Carlo",
+        icon_path="mdi6.dice-multiple-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+    )
+
+    MANUAL_ENTRY = ModuleRegistryItem(
+        display_name="Add Rows (manual)",
+        icon_path="mdi6.table-row-plus-after",
         module_type=ModuleType.DATA_PROCESSING,
     )
 
@@ -243,6 +250,13 @@ class ModuleRegistry(Enum):
     RANDOM_SUBSAMPLES = ModuleRegistryItem(
         display_name="Random Sub-samples",
         icon_path="mdi6.dice-multiple-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+    )
+
+    # Rarely needed (an ID column is added on import), so last among the data-processing steps.
+    SELECT_ID = ModuleRegistryItem(
+        display_name="Select ID Column",
+        icon_path="mdi6.key-variant",
         module_type=ModuleType.DATA_PROCESSING,
     )
 

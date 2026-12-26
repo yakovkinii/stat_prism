@@ -12,9 +12,108 @@ r{
 
 # StatPrism Release Notes
 
+
+
+### StatPrism 1.4.0 (26 Dec 2026)
+
+**New modules**
+
+* Introduced a new module: Add Rows
+* Introduced a new module: Monte Carlo
+
+**Retired modules** (projects that contain them still open)
+
+* Transform Column(s), Rename Column(s) and Invert Scale: now part of Preprocess
+* Grouped Outliers and ND Outliers: now part of Outliers
+* Bootstrap Sensitivity: replaced by Monte Carlo
+
+**Alignment of statistical analyses**
+
+*T-test/ANOVA*
+
+* Levene's test: now median-centered (Brown&ndash;Forsythe)
+* One-way ANOVA: added omega-squared
+* Welch's ANOVA: not calculated when a group has no variance
+* Kruskal&ndash;Wallis: Dunn's post-hoc p-values are now Holm-adjusted
+* Mann&ndash;Whitney: sign of the rank-biserial correlation aligned with Cohen's d
+* T-test and ANOVA: group order aligned with Mann&ndash;Whitney and Kruskal&ndash;Wallis by using the defined order of the groups; this can change the sign of Cohen's d
+
+*Paired T-test/ANOVA*
+
+* Repeated-measures ANOVA: Greenhouse&ndash;Geisser correction is now used when sphericity is violated
+* Ordinal columns: fixed ranking by using one shared scale for all conditions
+
+*Correlation*
+
+* Spearman: confidence interval now uses the Bonett&ndash;Wright standard error
+* Added Holm and Benjamini&ndash;Hochberg corrections for multiple comparisons
+
+*Contingency Table*
+
+* Fisher's exact test is now shown for every 2&times;2 table with low counts
+* Added a Bonferroni-adjusted threshold for post-hoc residuals
+* Exact McNemar test: fixed the reported statistic (the p-value is unchanged)
+
+*Regression*
+
+* Moderation: predictors are now mean-centered before forming the interaction
+* Mediation: added a bootstrap 95% confidence interval for the indirect effect
+* Logistic and multinomial: respondents without an outcome are now excluded; perfect separation is now reported instead of coefficients
+
+*Reliability*
+
+* All coefficients now use listwise deletion; N is reported
+* Cronbach's &alpha; is now labeled as standardized (the value is calculated as before)
+
+*Exploratory Factor Analysis*
+
+* Principal Axis: aligned with R `psych` by using iterated principal axis factoring
+* Communalities with an oblique rotation: aligned with R `psych` by including the factor correlations
+* Oblique rotation: fixed the order of factors in the factor correlation and structure matrices
+* Default rotation is now oblimin
+* Added a choice of the number of factors: manual, Kaiser's rule or parallel analysis
+* Factor direction aligned with Confirmatory Factor Analysis
+
+*Confirmatory Factor Analysis and Structural Equation Model*
+
+* Ordinal (polychoric) estimator: aligned with R `lavaan` by using robust ULSMV fit indices and standard errors
+* SRMR, residuals and modification hints: fixed for models with more than 10 items
+* Second-order models: fixed the correlations between factors
+* Models without degrees of freedom are no longer rated; models that the data cannot determine are no longer reported
+
+*Exploratory and Confirmatory Factor Analysis*
+
+* Polychoric matrices: aligned with Reliability by smoothing to positive-definite
+
+*Other*
+
+* Power Analysis, one-way ANOVA: sample size is now per group
+* Multivariate outliers: fixed for columns that are exact sums of each other
+* Bootstrap Sensitivity (existing projects): generated data is closer to the requested correlation
+* Impute Missing: mean and median no longer erase text answers
+* Response Quality: fixed detection of identical answers in ordinal questions; blank answers count as missing
+* Response Quality and Outliers: flagged respondents are removed only when selected
+* Import: the answer "None" is no longer treated as missing
+* Tables: p-values are shown as &lt; .05, &lt; .01 or &lt; .001 when significant, otherwise exactly; no leading zero for statistics that cannot exceed 1
+* Results that cannot be calculated are shown as a dash
+
+**Interface**
+
+* Redesigned Preprocess and Outliers
+* Redesigned plot settings, with style presets and image export
+* New start screen, recent files, drag and drop, and blank projects
+* New import formats: SPSS, Stata, SAS and tab-separated text
+* Data tables are shown inside the cards
+* Long calculations can be canceled, and are faster
+* Clearer notes, error messages and verbal reports; more results available in Ukrainian
+* Improved macOS support
+* Safer saving, crash recovery and undo; formulas can no longer run arbitrary code
+* Many smaller fixes
+
+
 ### StatPrism 1.3.9 (17 Dec 2026)
 
-* New data-processing study: Rename Column(s) — bulk-rename selected columns (strip a regex prefix and/or suffix, add a prefix and suffix where `#` inserts an auto-number) with a live preview and one shared color tag
+* New data-processing study: Rename Column(s) &mdash; bulk-rename selected columns (strip a regex prefix and/or suffix, add a prefix and suffix where `#` inserts an auto-number) with a live preview and one shared color tag
 * First macOS build (StatPrism.app)
 
 
@@ -77,7 +176,7 @@ r{
 * Descriptive statistics now avoid arithmetic summaries for ordinal variables, show ordinal min/median/quartiles/max as face values, and relabel ordinal plot axes so internal order codes are not exposed
 * Nominal and ordinal category ordering is respected more broadly in frequency tables, plots, one-hot encoding, grouping, regression outcomes, and categorical filters; missing/blank category values are displayed consistently as an em dash
 * Calculate Scale now accepts ordinal items by parsing their face values as numbers; reverse-keyed ordinal items remain ordinal when written back, while the calculated scale itself is numeric
-* One-hot encoding now keeps all generated columns by default instead of dropping a reference category
+* One-Hot Encoding now keeps all generated columns by default instead of dropping a reference category
 * Transform / Preprocess value mapping and category ordering now use the same string/mdash-safe comparison rules as filters and one-hot encoding
 * Undo / redo is available through Ctrl+Z / Ctrl+Y using autosave snapshots; crash recovery autosave is always kept in the background
 * Pop-up editors are easier to close: reset pop-ups now also have an OK button, and overlay pop-ups show a visible close mark on the dimmed background
@@ -224,7 +323,7 @@ r{
 
 * Transform Column — change type / mapping / order / normalisation, now over **multiple
   columns at once** (one shared spec; rename disabled for multi-select)
-* One-hot encoding and Split Multi-Select for "select all that apply" data
+* One-Hot Encoding and Split Multi-Select for "select all that apply" data
 * Group Values, Impute Missing, Select ID, and Bootstrap Sensitivity
 * Outlier detection: grouped and 2-D variants, with ordinal support
 

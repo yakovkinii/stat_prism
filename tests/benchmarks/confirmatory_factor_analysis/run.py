@@ -21,6 +21,9 @@ RELATIVE_TOLERANCES = {
     # routine and lavaan's -> a little looser.
     "cfa_uls_loadings": 2e-2,
     "cfa_uls_phi": 2e-2,
+    # Robust (ULSMV) fit indices vs lavaan: the categorical-Gamma scaling matches to machine
+    # precision; the residual gap is the in-house polychoric matrix differing slightly from lavaan's.
+    "cfa_uls_fit": 2e-2,
     "cfa_orthogonal_loadings": 5e-3,
     "cfa_second_order": 1e-2,
     "cfa_cross_loading_loadings": 5e-3,

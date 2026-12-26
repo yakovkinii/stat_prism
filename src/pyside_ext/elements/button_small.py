@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -46,7 +46,7 @@ class SmallButton(BasePanelElement):
             self.widget,
             css(
                 margin_top="2px",
-                font_family=Style.FontFamily.SegoeUI,
+                font_family=Style.FontFamily.Interface,
                 font_size=Style.FontSize.larger,
                 text_align="left",
                 border=Style.General.border,

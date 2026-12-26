@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -100,26 +100,23 @@ def describe_single_test_multiple_variables(
     yes_property: str,
     no_property: str,
 ):
+    """``yes_property`` / ``no_property`` are text keys; with ``_one`` added they fit a single column."""
     # Single report (the previous compact + detailed duality was removed).
     text = t("ttest.verbal.used_to_check", test_name=test_name, test_check=test_check)
 
-    def _wrap_with_parentheses(x):
-        return f" ({x})" if str(x) != "" else ""
+    def _names(results) -> str:
+        """The quoted column names, each with its statistics in parentheses (if there are any)."""
+        return smart_comma_join(
+            [t("common.quoted", name=result.variable) + (f" ({result})" if str(result) else "") for result in results]
+        )
 
     suffix = ""
     if len(yes_columns) != 0:
-        text += (
-            smart_comma_join([f"{result.variable}{_wrap_with_parentheses(result)}" for result in yes_columns])
-            + f" {yes_property}."
-        )
+        text += _names(yes_columns) + f" {t(yes_property + ('_one' if len(yes_columns) == 1 else ''))}."
         suffix = t("ttest.verbal.on_other_hand")
 
     if len(no_columns) != 0:
-        text += (
-            suffix
-            + smart_comma_join([f"{result.variable}{_wrap_with_parentheses(result)}" for result in no_columns])
-            + f" {no_property}."
-        )
+        text += suffix + _names(no_columns) + f" {t(no_property + ('_one' if len(no_columns) == 1 else ''))}."
 
     return text
 
@@ -129,8 +126,7 @@ def describe_grouped_test(
     yes_columns,
     no_columns,
     *,
-    noun_nom,
-    noun_gen,
+    noun,
     notable_one_key,
     notable_key,
 ):
@@ -146,7 +142,7 @@ def describe_grouped_test(
 
     def to_item(test_result, significant):
         return ReportItem(
-            label=f"&laquo;{test_result.variable}&raquo;",
+            label=t("common.quoted", name=test_result.variable),
             significant=significant,
             apa=str(test_result),
             magnitude=test_result._magnitude(),
@@ -160,8 +156,7 @@ def describe_grouped_test(
     text = summarize(
         items,
         detail,
-        noun_nom=noun_nom,
-        noun_gen=noun_gen,
+        noun=noun,
         notable_one_key=notable_one_key,
         notable_key=notable_key,
     )

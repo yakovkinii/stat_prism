@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -35,6 +35,19 @@ TEST_TYPES = [
 SOLVE_FOR = ["Sample size", "Power", "Effect size"]
 TAILS = ["Two-sided", "One-sided"]
 
+# The translation key of every choice, for showing it in the results.
+CHOICE_KEYS = {
+    "Two-sample t-test": "power.test.two_sample",
+    "Paired / one-sample t-test": "power.test.paired",
+    "One-way ANOVA": "power.test.anova",
+    "Correlation": "power.test.correlation",
+    "Sample size": "power.solve.sample_size",
+    "Power": "power.solve.power",
+    "Effect size": "power.solve.effect_size",
+    "Two-sided": "power.tails.two",
+    "One-sided": "power.tails.one",
+}
+
 # The effect-size symbol shown for each test family.
 EFFECT_SYMBOL = {
     "Two-sample t-test": "d",
@@ -42,15 +55,6 @@ EFFECT_SYMBOL = {
     "One-way ANOVA": "f",
     "Correlation": "r",
 }
-
-_METHODOLOGY = (
-    "<b>Power analysis</b><br>"
-    "Solves the relationship between significance level (α), statistical power (1 − β), "
-    "effect size and sample size for a chosen test, fixing three of them to find the fourth. "
-    "t-tests and one-way ANOVA use the standard non-central distributions (statsmodels); "
-    "correlation uses Cohen's (1988) Fisher z approximation. Effect sizes follow Cohen's metrics: "
-    "d for t-tests, f for ANOVA, r for correlation."
-)
 
 
 @attrs.define
@@ -75,7 +79,6 @@ class PowerAnalysisResult(BaseResult):
         self.settings_panel_index = settings_panel_index
         self.config_class = PowerAnalysisStudyConfig
         self.config: PowerAnalysisStudyConfig = config
-        self.methodology = _METHODOLOGY
 
         self.needs_update: bool = False
         self.update_description()
@@ -97,7 +100,5 @@ class PowerAnalysisResult(BaseResult):
 
     def update_description(self):
         self.description = (
-            "Estimate the sample size, power, or detectable effect size for a planned study."
-            + HTML.hr()
-            + HTML.div(_METHODOLOGY, font_size=Style.FontSize.smaller)
+            t("power.description") + HTML.hr() + HTML.div(t("power.fine_print"), font_size=Style.FontSize.smaller)
         )

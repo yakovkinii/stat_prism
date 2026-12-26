@@ -33,9 +33,9 @@ ULS = "Unweighted LS (polychoric)"
 # to the identification choice; fit indices carry convention risk (chi-square scaling, SRMR flavor).
 # DWLS: robust-continuous -- semopy DWLS on the standardized item values + WLSMV-scaled fit indices;
 # the closest trusted reference is lavaan WLSMV on the same values as continuous (compared loosely).
-# ULS: the ordinal estimator -- ULS on the in-house polychoric matrix. Benchmark the honest outputs
-# (standardized loadings + factor correlation) against lavaan estimator="ULS" with ordered items;
-# the fit indices are naive (non-robust) on both sides, so they are not benchmarked for ULS.
+# ULS: the ordinal estimator -- ULS on the in-house polychoric matrix. Benchmark the standardized
+# loadings + factor correlation against lavaan estimator="ULS", and the robust (ULSMV) fit indices
+# -- chi-square, CFI, TLI, RMSEA -- against lavaan estimator="ULSMV" (categorical-Gamma scaling).
 CASES = [
     {"study": "cfa_fit", "estimator": ML, "data": cfa_data, "kind": "cfa_fit"},
     {"study": "cfa_loadings", "estimator": ML, "data": cfa_data, "kind": "cfa_loadings"},
@@ -45,6 +45,7 @@ CASES = [
     {"study": "cfa_dwls_phi", "estimator": DWLS, "data": cfa_dwls_data, "kind": "cfa_phi"},
     {"study": "cfa_uls_loadings", "estimator": ULS, "data": cfa_dwls_data, "kind": "cfa_loadings"},
     {"study": "cfa_uls_phi", "estimator": ULS, "data": cfa_dwls_data, "kind": "cfa_phi"},
+    {"study": "cfa_uls_fit", "estimator": ULS, "data": cfa_dwls_data, "kind": "cfa_fit"},
     # Orthogonal model: factor covariance fixed to 0 -> distinct loadings branch.
     {
         "study": "cfa_orthogonal_loadings",

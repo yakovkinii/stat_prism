@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,6 +19,7 @@
 from PySide6.QtWidgets import QCheckBox
 
 from src.common.decorators import log_method_noarg
+from src.pyside_ext.controls import style_frame
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import VBoxLayout
 from src.pyside_ext.markup import css
@@ -61,7 +62,7 @@ class IISPWACMap(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):

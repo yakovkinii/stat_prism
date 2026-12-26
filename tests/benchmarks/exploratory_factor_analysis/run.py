@@ -7,14 +7,14 @@ from tests.benchmarks.exploratory_factor_analysis.cases import CASES, efa_data
 from tests.benchmarks.exploratory_factor_analysis.paths import BENCHMARK_PATH, GENERATOR_PATH, HERE
 
 MODULE = "exploratory_factor_analysis"
-# Unrotated MINRES/ML loadings match psych closely. Rotated loadings, oblique phi/structure, PAF and
+# Unrotated MINRES/ML loadings match psych closely. Rotated loadings, oblique phi/structure and
 # the polychoric path depend on rotation-normalization and polychoric conventions that differ between
 # factor_analyzer and psych, so they use loose, clearly-flagged tolerances (they may still fail -- the
 # point is that every supported branch has a test against R).
 RELATIVE_TOLERANCES = {
     "loadings_unrotated": 1e-3,
     "loadings_ml": 1e-3,
-    "loadings_principal": 1e-2,
+    "loadings_principal": 1e-4,
     "loadings_varimax": 5e-2,
     "loadings_quartimax": 5e-2,
     "loadings_equamax": 5e-2,

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -27,6 +27,7 @@ class Themes(Enum):
     DEFAULT = "Default"
     STRICT = "Strict"
     DARK = "Dark"
+    GRAYSCALE = "Grayscale"
 
 
 # A theme supplies only defaults; a user's per-plot tweak is preserved across recomputes (see
@@ -59,6 +60,8 @@ class PlotTheme:
     background_alpha: int = 255
     box_frame: bool = True  # show top+right spines (full box) vs only left+bottom
     gridlines: str = "None"  # None / Both / Horizontal / Vertical
+    heatmap_colormap: str = "bwr"
+    rose_colormap: str = "hsv"
     # Sizes / fonts -- shared (identical) across themes, kept here so every default
     # is collected in one place.
     plot_size: int = 600  # width in px
@@ -157,11 +160,45 @@ _DARK = PlotTheme(
     axis_layout="Centered",
 )
 
+# For black-and-white print: grays ordered so that neighboring series differ clearly in lightness.
+_GRAYSCALE = PlotTheme(
+    palette=[
+        (40, 40, 40),
+        (160, 160, 160),
+        (95, 95, 95),
+        (200, 200, 200),
+        (0, 0, 0),
+        (130, 130, 130),
+        (180, 180, 180),
+    ],
+    frame_color=(0, 0, 0),
+    background_color=(255, 255, 255),
+    text_color=(0, 0, 0),
+    line_alpha=255,
+    line_width=2,
+    line_style="Solid",
+    bar_fill_alpha=200,
+    box_fill_alpha=130,
+    scatter_fill_alpha=180,
+    scatter_line_alpha=255,
+    point_size=8,
+    marker_shape="Circle",
+    band_fill_alpha=80,
+    box_frame=False,
+    heatmap_colormap="Greys",
+    rose_colormap="Auto",
+)
+
 _THEMES: Dict[Themes, PlotTheme] = {
     Themes.DEFAULT: _DEFAULT,
     Themes.STRICT: _STRICT,
     Themes.DARK: _DARK,
+    Themes.GRAYSCALE: _GRAYSCALE,
 }
+
+
+def plot_theme(theme: Themes) -> PlotTheme:
+    return _THEMES[theme]
 
 
 class ThemeManager:

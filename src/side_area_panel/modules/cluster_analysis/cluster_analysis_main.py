@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -88,7 +88,8 @@ def recalculate_cluster_analysis_study(elements, result: ClusterAnalysisResult, 
 
     selected = cfg.column_selector[0]
     if not selected:
-        return _fail(result, t("cluster.msg.select_variable"))
+        result.set_placeholder(t("cluster.msg.select_variable"))
+        return result
     update(5)
 
     data = DATA_MANAGER.get_data_from_data_label(
@@ -141,6 +142,9 @@ def recalculate_cluster_analysis_study(elements, result: ClusterAnalysisResult, 
         kmeans = KMeans(n_clusters=k, n_init=10, random_state=0)
         labels = kmeans.fit_predict(x)
         inertia = kmeans.inertia_
+    # Ties (the same answers, the same distances) can leave fewer clusters than requested.
+    found, labels = np.unique(labels, return_inverse=True)
+    requested, k = k, len(found)
     counts = np.bincount(labels, minlength=k)
     update(25)
 
@@ -162,6 +166,8 @@ def recalculate_cluster_analysis_study(elements, result: ClusterAnalysisResult, 
             + [Cell(col, center=True) for col in columns]
         )
     )
+    if k < requested:
+        centroid_table.table_note = t("cluster.note.fewer", found=k, wanted=requested)
     cluster_rows = []
     for c in range(k):
         cluster_original = original[labels == c]

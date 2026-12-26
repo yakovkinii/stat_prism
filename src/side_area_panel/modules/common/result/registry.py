@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -29,6 +29,8 @@ from src.side_area_panel.modules.dp_formula.dp_formula_result import FormulaResu
 from src.side_area_panel.modules.dp_group.dp_group_result import GroupValuesResult
 from src.side_area_panel.modules.dp_impute.dp_impute_result import ImputeResult
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_result import InvertScaleResult
+from src.side_area_panel.modules.dp_manual_entry.dp_manual_entry_result import ManualEntryResult
+from src.side_area_panel.modules.dp_montecarlo.dp_montecarlo_result import MonteCarloResult
 from src.side_area_panel.modules.dp_onehot.dp_onehot_result import OneHotResult
 from src.side_area_panel.modules.dp_outliers.dp_outliers_result import OutliersResult
 from src.side_area_panel.modules.dp_preprocess.dp_preprocess_result import PreprocessResult
@@ -74,6 +76,8 @@ RESULTS: Dict[
         TransformResult,
         FormulaResult,
         BootstrapResult,
+        ManualEntryResult,
+        MonteCarloResult,
         SplitMultiSelectResult,
         OneHotResult,
         MultipleResponseResult,

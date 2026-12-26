@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,17 +22,14 @@ from src.common.constant import ColumnType
 from src.common.decorators import log_method_noarg
 from src.data.data import category_display_value, infer_ordinal_order, sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.controls import style_frame
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
-from src.side_area_panel.modules.dp_filter.filter_values import saved_filter_value_label
+from src.side_area_panel.modules.dp_filter.filter_values import EMPTY_OPERATIONS, saved_filter_value_label
 
 
 class IISPWACColumnFilter(ItemInSidePanelWithAutoConfig):
-    OPERATIONS = ["==", "!=", "<", ">", "<=", ">=", "is empty", "is not empty"]
+    OPERATIONS = ["==", "!=", "<", ">", "<=", ">=", *EMPTY_OPERATIONS]
     # Operations that ignore the value box (they test for missing / blank cells).
-    EMPTY_OPERATIONS = ["is empty", "is not empty"]
 
     def __init__(self):
         super().__init__()
@@ -50,7 +47,7 @@ class IISPWACColumnFilter(ItemInSidePanelWithAutoConfig):
         self.layout = QVBoxLayout(self.widget)
         self.layout.setContentsMargins(5, 5, 5, 5)
         self.layout.setSpacing(5)
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
         self.label = QLabel("Filter:", self.widget)
         self.layout.addWidget(self.label)
@@ -104,6 +101,7 @@ class IISPWACColumnFilter(ItemInSidePanelWithAutoConfig):
             item = self.container_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
     def _build_numeric(self, spec):
@@ -136,7 +134,7 @@ class IISPWACColumnFilter(ItemInSidePanelWithAutoConfig):
         # "is empty" / "is not empty" test for missing cells and ignore the value box.
         if self.operation_combo is None or self.value_edit is None:
             return
-        ignores_value = self.operation_combo.currentText() in self.EMPTY_OPERATIONS
+        ignores_value = self.operation_combo.currentText() in EMPTY_OPERATIONS
         self.value_edit.setEnabled(not ignores_value)
         self.value_edit.setPlaceholderText("" if ignores_value else "value")
 
@@ -188,11 +186,11 @@ class IISPWACColumnFilter(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
     def on_changed(self, *args):
         if self.handler_changed:

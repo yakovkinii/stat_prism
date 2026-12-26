@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -15,19 +15,28 @@
 #  You should have received a copy of the GNU General Public License along with
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
-
-from typing import cast
-
+import numpy as np
 import pandas as pd
 from scipy import stats
-from scipy.stats._morestats import ShapiroResult
 
 from src.common.translations import t
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
-from src.side_area_panel.modules.common.utility import format_p_apa, format_statistic_apa
-from src.side_area_panel.modules.common.verbal.significance import assumption_met_verbal
+from src.side_area_panel.modules.common.utility import format_p_apa, format_r_apa
 from src.side_area_panel.modules.common.verbal.test import TestResult, describe_single_test_multiple_variables
+
+
+def shapiro_wilk(values):
+    """(W, p) of the Shapiro-Wilk test; both missing when all values are the same: such values are not
+    normally distributed, though scipy reports W = 1 and p = 1 for them."""
+    if values.nunique() < 2:
+        return np.nan, np.nan
+    w_stat, p_val = stats.shapiro(values)
+    return float(w_stat), float(p_val)
+
+
+def is_normal(values) -> bool:
+    return shapiro_wilk(values)[1] > 0.05
 
 
 def process_normality_check(
@@ -62,22 +71,21 @@ def process_normality_check(
     for index, col in enumerate(selected_columns):
         all_normal = True
         for i, (group_name, group) in enumerate(df.groupby(grouping_column, sort=False)):
-            shapiro_result = cast(ShapiroResult, stats.shapiro(group[col].dropna()))
-            supplement_rows.append(
-                {"variable": col, "group": str(group_name), "w": shapiro_result.statistic, "p": shapiro_result.pvalue}
-            )
+            w_stat, p_val = shapiro_wilk(group[col].dropna())
+            normal = p_val > 0.05  # False when it is missing
+            supplement_rows.append({"variable": col, "group": str(group_name), "w": w_stat, "p": p_val})
             table.add_single_row_apa(
                 Row(
                     [
                         Cell(numbering.label(col), push_to_left=True) if i == 0 else Cell(),
                         Cell(str(group_name), center=True),
-                        Cell(format_statistic_apa(shapiro_result.statistic), center=True),
-                        Cell(format_p_apa(shapiro_result.pvalue), center=True),
+                        Cell(format_r_apa(w_stat, 3), center=True),
+                        Cell(format_p_apa(p_val), center=True),
                     ]
-                    + [Cell(assumption_met_verbal(shapiro_result.pvalue), center=True)] * show_verbal
+                    + [Cell(t("verbal.yes") if normal else t("verbal.no"), center=True)] * show_verbal
                 )
             )
-            if shapiro_result.pvalue <= 0.05:
+            if not normal:
                 all_normal = False
 
         if all_normal:
@@ -93,8 +101,8 @@ def process_normality_check(
             test_check=t("ttest.check.normality"),
             yes_columns=normal_columns_classes,
             no_columns=non_normal_columns_classes,
-            yes_property=t("ttest.prop.normal"),
-            no_property=t("ttest.prop.not_normal"),
+            yes_property="ttest.prop.normal",
+            no_property="ttest.prop.not_normal",
         )
     )
     table.table_note = numbering.append_to_note(table.table_note or "")

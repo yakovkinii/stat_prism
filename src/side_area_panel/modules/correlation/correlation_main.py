@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,6 +21,7 @@ import logging
 import numpy as np
 import pandas as pd
 from scipy.stats import linregress
+from statsmodels.stats.multitest import multipletests
 
 from src.common.constant import TIMES
 from src.common.decorators import log_function
@@ -59,24 +60,60 @@ def _fail(result: CorrelationResult, message: str) -> CorrelationResult:
     return result
 
 
-# A Fisher-z confidence interval is statistically defensible only for Pearson and (with a
-# small variance inflation) Spearman; other coefficients show no CI.
-_CI_SE_FACTOR = {CorrelationType.PEARSON: 1.0, CorrelationType.SPEARMAN: 1.03}
+# A Fisher-z confidence interval is statistically defensible only for Pearson and (via the
+# Bonett-Wright standard error) Spearman; other coefficients show no CI.
+_CI_KINDS = (CorrelationType.PEARSON, CorrelationType.SPEARMAN)
+
+# Optional multiple-comparison correction over all pairwise p-values in the matrix. Off by default.
+_P_ADJUST_METHODS = {"Holm": "holm", "FDR (BH)": "fdr_bh"}
+
+
+def _adjust_p_matrix(p_matrix, method_label):
+    """Return a copy of the p-value matrix (lower triangle, or two sets of variables) with every pairwise
+    p-value jointly corrected for multiple comparisons (Holm or Benjamini-Hochberg FDR). Returns the
+    matrix unchanged when no correction is selected. The pairs in the matrix are treated as one family; a
+    pair that two overlapping sets contain twice counts once."""
+    method = _P_ADJUST_METHODS.get(method_label)
+    if method is None:
+        return p_matrix
+    adjusted = p_matrix.copy()
+    cells = {}  # pair of variables -> its cells
+    pvals = {}
+    for i, row in enumerate(p_matrix.index):
+        for j, column in enumerate(p_matrix.columns):
+            value = p_matrix.iloc[i, j]
+            if row != column and pd.notna(value):
+                pair = frozenset((row, column))
+                cells.setdefault(pair, []).append((i, j))
+                pvals[pair] = float(value)
+    if pvals:
+        corrected = multipletests(list(pvals.values()), method=method)[1]
+        for pair, value in zip(pvals, corrected):
+            for i, j in cells[pair]:
+                adjusted.iloc[i, j] = value
+    return adjusted
+
+
+def _note_p_adjustment(html_table, method_label):
+    if method_label in _P_ADJUST_METHODS:
+        note = t("correlation.note.p_adjust", method=method_label)
+        html_table.table_note = (html_table.table_note or "") + " " + note
 
 
 def _ci_string(r, df, kind: CorrelationType):
     """95% CI for a correlation via the Fisher z transform, as a display string
     '[lo, hi]'. Returns None when a CI is not defensible (unsupported kind, missing r/df,
     or too few df). df == n - 2 (already reduced by any control variables), so the
-    Fisher SE 1/sqrt(n - 3) is 1/sqrt(df - 1)."""
-    factor = _CI_SE_FACTOR.get(kind)
-    if factor is None or r is None or pd.isna(r) or df is None or pd.isna(df):
+    Fisher SE 1/sqrt(n - 3) is 1/sqrt(df - 1). For Spearman the SE carries the Bonett-Wright
+    factor sqrt(1 + r^2 / 2) rather than a flat approximation."""
+    if kind not in _CI_KINDS or r is None or pd.isna(r) or df is None or pd.isna(df):
         return None
     df = float(df)
     if df <= 1:
         return None
     r_clipped = max(min(float(r), 0.999), -0.999)
     z = np.arctanh(r_clipped)
+    factor = np.sqrt(1.0 + r_clipped**2 / 2.0) if kind == CorrelationType.SPEARMAN else 1.0
     se = factor / np.sqrt(df - 1)
     lo, hi = np.tanh(z - 1.96 * se), np.tanh(z + 1.96 * se)
     return f"[{format_r_apa(lo)}, {format_r_apa(hi)}]"
@@ -109,7 +146,18 @@ def _pairwise_plot(df, name1, name2, data):
     axis is relabelled from its plotted values to the face-value categories, so the plot never shows
     order codes (for a rank estimator `df` holds codes; for Pearson it already holds the numeric face
     values, where the relabel is an identity or a no-op)."""
+    df = df[[name1, name2]].dropna()  # the pairs that the coefficient is computed from
     scatter = Scatter(x=df[name1], y=df[name2], label=t("correlation.plot.points"))
+    titles = {
+        "title": t("correlation.plot.scatter_tab", a=name1[:16], b=name2[:16]),
+        "plot_title": t("correlation.plot.scatter_title", a=name1, b=name2),
+        "x_axis_title": name1,
+        "y_axis_title": name2,
+        "x_axis_tick_labels": ordinal_axis_tick_labels(data, name1, df[name1]),
+        "y_axis_tick_labels": ordinal_axis_tick_labels(data, name2, df[name2]),
+    }
+    if df[name1].nunique() < 2:
+        return PlotV2(items=[scatter], **titles)  # no regression line through a single x value
 
     regression = linregress(df[name1], df[name2])
     slope, intercept = regression.slope, regression.intercept
@@ -132,12 +180,7 @@ def _pairwise_plot(df, name1, name2, data):
     )
     return PlotV2(
         items=[scatter, plot_band, plot_line],
-        title=t("correlation.plot.scatter_tab", a=name1[:16], b=name2[:16]),
-        plot_title=t("correlation.plot.scatter_title", a=name1, b=name2),
-        x_axis_title=name1,
-        y_axis_title=name2,
-        x_axis_tick_labels=ordinal_axis_tick_labels(data, name1, df[name1]),
-        y_axis_tick_labels=ordinal_axis_tick_labels(data, name2, df[name2]),
+        **titles,
     )
 
 
@@ -156,7 +199,7 @@ def _get_correlation_df(result, data, columns, kind):
 
 def _constant_column_warning(df, columns, html_table):
     """Note any selected column with no variance: its correlations are undefined (r is
-    NaN), so the cells are blank by design -- spell that out so it doesn't read as a bug."""
+    NaN), so the cells show a dash by design -- spell that out so it doesn't read as a bug."""
     constant = [col for col in columns if pd.to_numeric(df[col], errors="coerce").dropna().nunique() <= 1]
     if constant:
         msg = t("correlation.warning.constant_column", columns=smart_comma_join(constant))
@@ -181,9 +224,11 @@ def recalculate_correlation_study(elements, result: CorrelationResult, update) -
 
     if is_cross:
         if len(selected_columns) < 1 or len(second_set) < 1:
-            return _fail(result, t("correlation.error.cross_min"))
+            result.set_placeholder(t("correlation.error.cross_min"))
+            return result
     elif len(selected_columns) < 2:
-        return _fail(result, t("correlation.error.min_variables"))
+        result.set_placeholder(t("correlation.error.min_variables"))
+        return result
 
     control_columns = [c for c in (control_columns or []) if c not in selected_columns and c not in second_set]
     is_partial = len(control_columns) > 0
@@ -212,6 +257,7 @@ def recalculate_correlation_study(elements, result: CorrelationResult, update) -
         correlation_matrix, p_matrix, df_matrix = calculate_partial_correlations(df, columns, control_columns, kind)
     else:
         correlation_matrix, p_matrix, df_matrix = calculate_correlations(df[columns], kind)
+    p_matrix = _adjust_p_matrix(p_matrix, cfg.p_adjust)
     update(45)
 
     ci_matrix = _build_ci_matrix(correlation_matrix, df_matrix, kind) if cfg.confidence_intervals else None
@@ -226,6 +272,7 @@ def recalculate_correlation_study(elements, result: CorrelationResult, update) -
     html_table.add_numeric_supplement(
         {"kind": "correlation", "correlation_matrix": correlation_matrix, "p_matrix": p_matrix}
     )
+    _note_p_adjustment(html_table, cfg.p_adjust)
 
     # Verbal report (optional; prefixed with a note when these are partial correlations)
     if prose_enabled(cfg.interpretation):
@@ -301,6 +348,7 @@ def _run_cross(result, cfg, data, rows, cols, control_columns, kind, is_partial,
         )
     else:
         correlation_matrix, p_matrix, df_matrix = calculate_cross_correlations(df, rows, cols, kind)
+    p_matrix = _adjust_p_matrix(p_matrix, cfg.p_adjust)
     update(45)
 
     ci_matrix = _build_ci_matrix(correlation_matrix, df_matrix, kind) if cfg.confidence_intervals else None
@@ -320,6 +368,7 @@ def _run_cross(result, cfg, data, rows, cols, control_columns, kind, is_partial,
     html_table.add_numeric_supplement(
         {"kind": "correlation", "correlation_matrix": correlation_matrix, "p_matrix": p_matrix}
     )
+    _note_p_adjustment(html_table, cfg.p_adjust)
 
     if prose_enabled(cfg.interpretation):
         verbal = get_cross_report(

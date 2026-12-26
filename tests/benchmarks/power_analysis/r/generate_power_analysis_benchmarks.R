@@ -52,19 +52,18 @@ paired_effect <- function() {
 
 anova_n <- function() {
   r <- pwr::pwr.anova.test(k = 4, f = 0.25, power = 0.8, sig.level = 0.05)
-  ntot <- ceiling(r$n * 4)
   npg <- ceiling(r$n)
+  ntot <- npg * 4
   list(error = "", solved_value = num(ntot), n_total = num(ntot), n_per_group = num(npg))
 }
 
 anova_power <- function() {
-  # StatPrism passes total N (= 80) to statsmodels; pwr takes per-group n = 80 / k.
-  r <- pwr::pwr.anova.test(k = 4, n = 80 / 4, f = 0.25, sig.level = 0.05)
+  r <- pwr::pwr.anova.test(k = 4, n = 20, f = 0.25, sig.level = 0.05)
   list(error = "", solved_value = num(r$power))
 }
 
 anova_effect <- function() {
-  r <- pwr::pwr.anova.test(k = 4, n = 80 / 4, power = 0.8, sig.level = 0.05)
+  r <- pwr::pwr.anova.test(k = 4, n = 20, power = 0.8, sig.level = 0.05)
   list(error = "", solved_value = num(r$f))
 }
 

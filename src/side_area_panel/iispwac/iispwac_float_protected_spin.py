@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,11 +21,9 @@ from PySide6.QtWidgets import QCheckBox, QDoubleSpinBox, QLabel
 
 from src.common.decorators import log_method_noarg
 from src.common.ui_constructor import create_simple_tool_button_qta
+from src.pyside_ext.controls import style_field
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import HBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
@@ -71,35 +69,6 @@ class IISPWACFloatProtectedSpin(ItemInSidePanelWithAutoConfig):
         self.check, _ = add_widget(parent=self.widget, outer_layout=self.layout, widget=QCheckBox(parent_widget))
 
         self.check.stateChanged.connect(self.on_check_changed)
-        set_stylesheet(
-            self.check,
-            css(
-                font_family=Style.FontFamily.SegoeUI,
-                font_size=Style.FontSize.regular,
-            ),
-            css(
-                "#id::indicator",
-                width=Style.General.checkbox_size_css,
-                height=Style.General.checkbox_size_css,
-            ),
-            css(
-                "#id::indicator:checked",
-                image="url(:/mat/resources/checked.png)",
-            ),
-            css(
-                "#id::indicator:unchecked",
-                image="url(:/mat/resources/unchecked.png)",
-            ),
-            css(
-                "#id::indicator:checked:disabled",
-                image="url(:/mat/resources/checked_disabled.png)",
-            ),
-            css(
-                "#id::indicator:unchecked:disabled",
-                image="url(:/mat/resources/unchecked_disabled.png)",
-            ),
-        )
-
         self.minus_button, _ = add_widget(
             widget=create_simple_tool_button_qta(parent=self.widget, icon_path="mdi6.minus", icon_size=QSize(20, 20)),
             outer_layout=self.layout,
@@ -157,11 +126,11 @@ class IISPWACFloatProtectedSpin(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.spin_box, css(border="1px solid red"))
+        style_field(self.spin_box, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.spin_box, css(border=Style.General.border_elevated))
+        style_field(self.spin_box)
 
     @log_method_noarg
     def on_check_changed(self):

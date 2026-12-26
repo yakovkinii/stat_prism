@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -39,25 +39,27 @@ class LargeButton(BasePanelElement):
     def setup(self):
         self.widget = QtWidgets.QPushButton(self.label_text)
         self.widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.widget.setCursor(Qt.CursorShape.PointingHandCursor)
         set_stylesheet(
             self.widget,
             css(
-                margin_top="2px",
-                font_family=Style.FontFamily.SegoeUI,
-                font_size=Style.FontSize.larger,
+                font_family=Style.FontFamily.Interface,
+                font_size="13pt",  # the longest name fits beside the scrollbar of the menu
                 text_align="left",
-                border=Style.General.border,
-                border_color=Style.Color.BorderElevated,
+                color=Style.Color.Text,
+                background_color=Style.Color.BackgroundEdit,
+                border=f"1px solid {Style.Color.BorderElevated}",
+                border_radius="6px",
+                padding="0px 4px 0px 12px",
             ),
-            css(
-                "#id:hover",
-                border_color=Style.Color.Highlight,
-            ),
+            css("#id:hover", border_color=Style.Color.Highlight),
+            css("#id:pressed", background_color=Style.Color.Selection),
+            css("#id:disabled", color=Style.Color.SecondaryText, background_color="transparent"),
         )
-        icon = qta.icon(self.icon_path)
-        self.widget.setIcon(icon)
-        self.widget.setIconSize(QSize(60, 60))
-        self.widget.setFixedHeight(Style.General.button_height_large.value)
+        self.widget.setText(f"  {self.label_text}")  # gap between icon and text
+        self.widget.setIcon(qta.icon(self.icon_path, color=Style.Color.Text.value))
+        self.widget.setIconSize(QSize(34, 34))
+        self.widget.setFixedHeight(62)
         self.widget.clicked.connect(self.clicked)
 
     def clicked(self):

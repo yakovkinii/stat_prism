@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-26 16:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,68 +19,103 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../projects-and-settings.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:1
 msgid "Projects & settings"
 msgstr "Проєкти та налаштування"
 
-#: ../../projects-and-settings.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:3
+msgid "Start screen"
+msgstr "Стартовий екран"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:5
+#, python-brace-format
+msgid ""
+"**Blank project** on the panel starts without a file (see {doc"
+"}`importing-data`). With no data open, the main area lets you **drop a "
+"file** or click to choose one, and lists the **recent files**. **Clear "
+"list** empties that list; the files themselves are not touched. You can "
+"drop a data file or a project onto the window at any other time as well."
+msgstr ""
+"**Blank project** на панелі дає змогу почати без файлу (див. {doc"
+"}`importing-data`). Коли дані не відкрито, в основній області можна "
+"**перетягнути файл** або натиснути, щоб вибрати його; там само перелічено"
+" **нещодавні файли**. **Clear list** очищує цей перелік; самі файли "
+"залишаються на місці. Перетягнути файл даних або проєкт у вікно програми "
+"можна і будь-коли пізніше."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:10
 msgid "Saving and reopening your work"
 msgstr "Збереження та повторне відкриття вашої роботи"
 
-#: ../../projects-and-settings.md:5
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:12
 msgid ""
 "A StatPrism **project** (`.sp` file) stores your imported dataset and "
 "every step and analysis with its settings; the results are recomputed "
 "from those when you reopen it."
 msgstr ""
-"**Проєкт** StatPrism (файл `.sp`) зберігає ваш імпортований набір даних та "
-"кожен крок і аналіз з його налаштуваннями; результати переобчислюються з "
-"них, коли ви знову відкриваєте проєкт."
+"**Проєкт** StatPrism (файл `.sp`) зберігає ваш імпортований набір даних "
+"та кожен крок і аналіз з його налаштуваннями; результати переобчислюються"
+" з них, коли ви знову відкриваєте проєкт."
 
-#: ../../projects-and-settings.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:16
 msgid ""
 "Projects use a JSON + parquet format (since version 1.2.8). Projects "
 "saved by versions **before 1.2.8** use the old format, which this version"
 " no longer opens – open such a project once in **version 1.2.8** and "
-"**Save** it to convert it, then it will open here. Opening a project "
-"saved by a *newer* version than you have installed is also not supported "
-"– update StatPrism first."
+"**Save** it to convert it, then it will open here. A project of version "
+"1.2.8 or later is converted when you open it: StatPrism offers to save "
+"the converted project as a new file, and the original file is not "
+"changed. Opening a project saved by a *newer* version than you have "
+"installed is also not supported – update StatPrism first."
 msgstr ""
 "Проєкти використовують формат JSON + parquet (починаючи з версії 1.2.8). "
-"Проєкти, збережені версіями **до 1.2.8**, використовують старий формат, який "
-"ця версія більше не відкриває – відкрийте такий проєкт один раз у **версії "
-"1.2.8** і **збережіть** його, щоб перетворити, після чого він "
-"відкриватиметься тут. Відкриття проєкту, збереженого *новішою* версією, ніж "
-"встановлена у вас, також не підтримується – спершу оновіть StatPrism."
+"Проєкти, збережені версіями **до 1.2.8**, використовують старий формат, "
+"який ця версія більше не відкриває – відкрийте такий проєкт один раз у "
+"**версії 1.2.8** і **збережіть** його, щоб перетворити, після чого він "
+"відкриватиметься тут. Проєкт версії 1.2.8 або новішої перетворюється під "
+"час відкриття: StatPrism пропонує зберегти перетворений проєкт як новий "
+"файл, а початковий файл не змінюється. Відкриття проєкту, збереженого "
+"*новішою* версією, ніж встановлена у вас, також не підтримується – спершу"
+" оновіть StatPrism."
 
-#: ../../projects-and-settings.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:24
 msgid "**File ▸ Save**: save to the current project file."
 msgstr "**File ▸ Save**: зберегти в поточний файл проєкту."
 
-#: ../../projects-and-settings.md:16
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:25
 msgid "**File ▸ Save As…**: save to a new file."
 msgstr "**File ▸ Save As…**: зберегти в новий файл."
 
-#: ../../projects-and-settings.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:26
 #, python-brace-format
 msgid ""
 "**File ▸ Open…**: open a `.sp` project (or import a raw data file; see "
 "{doc}`importing-data`)."
 msgstr ""
-"**File ▸ Open…**: відкрити проєкт `.sp` (або імпортувати файл сирих даних; "
-"див. {doc}`importing-data`)."
+"**File ▸ Open…**: відкрити проєкт `.sp` (або імпортувати файл сирих "
+"даних; див. {doc}`importing-data`)."
 
-#: ../../projects-and-settings.md:21
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:30
 msgid ""
 "After you **Open** a `.sp` project, **Save** writes back to that same "
 "file – so once a project is open, *Save* (not *Save As*) is the direct "
 "way to keep it up to date."
 msgstr ""
 "Після того як ви **відкриєте** (**Open**) проєкт `.sp`, **Save** записує "
-"назад у той самий файл – тож коли проєкт відкрито, *Save* (а не *Save As*) є "
-"прямим способом підтримувати його в актуальному стані."
+"назад у той самий файл – тож коли проєкт відкрито, *Save* (а не *Save "
+"As*) є прямим способом підтримувати його в актуальному стані."
 
-#: ../../projects-and-settings.md:25
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:34
+msgid ""
+"StatPrism also keeps an automatic backup of the current session. If the "
+"program did not close properly, the next start offers to restore it, also"
+" when you start StatPrism by opening a project file."
+msgstr ""
+"StatPrism також веде автоматичну резервну копію поточного сеансу. Якщо "
+"програму не було закрито належним чином, під час наступного запуску вона "
+"запропонує відновити сеанс, навіть якщо ви відкрили файл проєкту."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:37
 msgid ""
 "Project files are independent of the application folder, so they are safe"
 " across app updates and straightforward to back up or share."
@@ -89,127 +123,124 @@ msgstr ""
 "Файли проєктів незалежні від папки програми, тож вони в безпеці при "
 "оновленнях програми, і їх легко резервувати чи передавати."
 
-#: ../../projects-and-settings.md:28
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:40
 msgid "All preferences live under the **Settings** menu."
 msgstr "Усі налаштування містяться в меню **Settings**."
 
-#: ../../projects-and-settings.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:42
 msgid "Language"
 msgstr "Мова"
 
-#: ../../projects-and-settings.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:44
 msgid ""
-"**Settings ▸ Language** switches the whole interface and all results "
-"between **English** and **Ukrainian**. Switching re-renders existing "
-"results in the new language, so copy/export *after* choosing the language"
-" you want."
+"**Settings ▸ Language** switches all results (tables, plots and verbal "
+"reports) between **English** and **Ukrainian**; menus and settings stay "
+"in English. Switching re-renders existing results in the new language, so"
+" copy/export *after* choosing the language you want."
 msgstr ""
-"**Settings ▸ Language** перемикає весь інтерфейс та всі результати між "
-"**English** та **Ukrainian**. Перемикання повторно відтворює наявні "
-"результати новою мовою, тож копіюйте/експортуйте *після* того, як виберете "
-"потрібну мову."
+"**Settings ▸ Language** перемикає всі результати (таблиці, графіки та "
+"текстові звіти) між **English** та **Ukrainian**; меню та налаштування "
+"залишаються англійською. Перемикання повторно відтворює наявні результати"
+" новою мовою, тож копіюйте/експортуйте *після* того, як виберете потрібну"
+" мову."
 
-#: ../../projects-and-settings.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:48
 msgid "Plot theme"
 msgstr "Тема графіків"
 
-#: ../../projects-and-settings.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:50
 msgid ""
-"**Settings ▸ Plot theme** offers several looks for figures (for example "
-"*Default*, *Strict*, and *Dark*). Changing it rebuilds plots and results "
-"with the new look. (Changing the theme returns you to the home view, "
-"since results are regenerated.) Your choice is remembered between "
-"sessions."
+"**Settings ▸ Plot theme** offers several looks for figures (*Default*, "
+"*Strict*, *Dark*, and *Grayscale*). To restyle a single figure instead, "
+"use the **Style** section of its settings. Changing the theme redraws all"
+" plots and returns you to the home view. Your choice is remembered "
+"between sessions."
 msgstr ""
 "**Settings ▸ Plot theme** пропонує кілька варіантів вигляду рисунків "
-"(наприклад, *Default*, *Strict* та *Dark*). Зміна теми перебудовує графіки "
-"та результати з новим виглядом. (Зміна теми повертає вас на домашній екран, "
-"оскільки результати генеруються заново.) Ваш вибір запам'ятовується між "
-"сеансами."
+"(*Default*, *Strict*, *Dark* і *Grayscale*). Щоб змінити вигляд лише "
+"одного рисунка, скористайтеся розділом **Style** у його налаштуваннях. "
+"Зміна теми перемальовує всі графіки та повертає вас на домашній екран. "
+"Ваш вибір запам'ятовується між сеансами."
 
-#: ../../projects-and-settings.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:55
 msgid "UI theme"
 msgstr "Тема інтерфейсу"
 
-#: ../../projects-and-settings.md:45
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:57
 msgid ""
 "**Settings ▸ UI theme** switches the application's own appearance between"
-" **Light** and **Dark**. This affects only the window chrome, not your "
-"results; it takes effect the next time you start StatPrism."
+" **Light** and **Dark**, including the result cards on screen. Plots keep"
+" the look of the **Plot theme**. Copied and exported tables and figures "
+"do not depend on the UI theme. The change takes effect the next time you "
+"start StatPrism."
 msgstr ""
-"**Settings ▸ UI theme** перемикає власний вигляд програми між **Light** та "
-"**Dark**. Це впливає лише на оформлення вікна, а не на ваші результати; воно "
-"набуває чинності під час наступного запуску StatPrism."
+"**Settings ▸ UI theme** перемикає власний вигляд програми між **Light** "
+"та **Dark**, разом із картками результатів на екрані. Графіки зберігають "
+"вигляд, заданий у **Plot theme**. Скопійовані та експортовані таблиці й "
+"графіки не залежать від теми інтерфейсу. Зміна набуває чинності під час "
+"наступного запуску StatPrism."
 
-#: ../../projects-and-settings.md:49
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:62
 msgid "Auto-recalculate"
 msgstr "Автоматичне переобчислення"
 
-#: ../../projects-and-settings.md:51
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:64
 msgid ""
-"**Settings ▸ Auto-recalculate**, when enabled, recomputes results "
-"automatically as you change data steps. With it off, changed results are "
-"marked as needing recalculation and you refresh them yourself (or use "
-"**File ▸ Recalculate All**, or press **Ctrl+R**). The setting is "
-"remembered between sessions."
+"**Settings ▸ Auto-recalculate analyses**, when enabled, recomputes "
+"analyses automatically as you change data steps. With it off, affected "
+"analyses are marked as needing recalculation and you refresh them "
+"yourself (or use **File ▸ Recalculate All**, or press **Ctrl+R**). Data "
+"steps always follow the changes. After an undo or redo the analyses show "
+"their earlier results, and only those that no longer fit the data or "
+"settings are marked. The setting is remembered between sessions."
 msgstr ""
-"**Settings ▸ Auto-recalculate**, коли увімкнено, автоматично переобчислює "
-"результати в міру того, як ви змінюєте кроки обробки даних. Коли вимкнено, "
-"змінені результати позначаються як такі, що потребують переобчислення, і ви "
-"оновлюєте їх самостійно (або скористайтеся **File ▸ Recalculate All**, чи "
-"натисніть **Ctrl+R**). Налаштування запам'ятовується між сеансами."
+"**Settings ▸ Auto-recalculate analyses**, коли увімкнено, автоматично "
+"переобчислює аналізи в міру того, як ви змінюєте кроки обробки даних. "
+"Коли вимкнено, відповідні аналізи позначаються як такі, що потребують "
+"переобчислення, і ви оновлюєте їх самостійно (або скористайтеся **File ▸ "
+"Recalculate All**, чи натисніть **Ctrl+R**). Самі кроки обробки даних "
+"завжди враховують зміни. Після скасування або повторення дії аналізи "
+"показують свої попередні результати, і позначаються лише ті, що вже не "
+"відповідають даним чи налаштуванням. Налаштування запам'ятовується між "
+"сеансами."
 
-#: ../../projects-and-settings.md:56
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:70
+msgid "Tables"
+msgstr "Таблиці"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:72
+msgid ""
+"**Settings ▸ Tables** decides what happens to the data tables in the "
+"cards:"
+msgstr ""
+"**Settings ▸ Tables** визначає, що відбувається з таблицями даних на "
+"картках:"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:74
+msgid ""
+"**Auto-open table on create**: for *Raw data and processing steps* "
+"(default), *Raw data only*, or *Never*."
+msgstr ""
+"**Auto-open table on create**: для *Raw data and processing steps* (за "
+"замовчуванням), *Raw data only* або *Never*."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:76
+msgid ""
+"**Auto-collapse other tables**: *When any table opens*, *Only when a "
+"table auto-opens* (default), or *Never*."
+msgstr ""
+"**Auto-collapse other tables**: *When any table opens*, *Only when a "
+"table auto-opens* (за замовчуванням) або *Never*."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:79
 msgid "Help / About"
 msgstr "Help / About"
 
-#: ../../projects-and-settings.md:58
+#: ../../../../../../../../../../pc/stat_prism/docs/projects-and-settings.md:81
 msgid ""
 "The **Help** menu includes the **User Guide** (this documentation) and "
 "**About**, with version and project information."
 msgstr ""
 "Меню **Help** містить **User Guide** (цю документацію) та **About** з "
 "інформацією про версію та проєкт."
-
-#~ msgid ""
-#~ "Projects use a JSON + parquet "
-#~ "format (since version 1.2.8). Projects "
-#~ "saved by versions **before 1.2.8** use"
-#~ " the old format, which this version"
-#~ " no longer opens — open such a"
-#~ " project once in **version 1.2.8** "
-#~ "and **Save** it to convert it, "
-#~ "then it will open here. Opening a"
-#~ " project saved by a *newer* version"
-#~ " than you have installed is also "
-#~ "not supported — update StatPrism first."
-#~ msgstr ""
-
-#~ msgid "**File ▸ Save** — save to the current project file."
-#~ msgstr ""
-
-#~ msgid "**File ▸ Save As…** — save to a new file."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**File ▸ Open…** — open a `.sp`"
-#~ " project (or import a raw data "
-#~ "file; see {doc}`importing-data`)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "After you **Open** a `.sp` project, "
-#~ "**Save** writes back to that same "
-#~ "file — so once a project is "
-#~ "open, *Save* (not *Save As*) is "
-#~ "the quick way to keep it up "
-#~ "to date."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Project files are independent of the "
-#~ "application folder, so they are safe "
-#~ "across app updates and easy to "
-#~ "back up or share."
-#~ msgstr ""
 

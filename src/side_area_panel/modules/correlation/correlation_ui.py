@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -40,12 +40,12 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
                 minimum_columns=2,
             ),
             Field(
-                name="Control for (partial, optional):",
+                name="Control for (optional):",
                 column_type=ColumnType.ORDINAL,
                 reasonable_number_of_columns=2,
             ),
             Field(
-                name="Second variable set (cross, optional):",
+                name="Correlate with (optional):",
                 column_type=ColumnType.ORDINAL,
                 reasonable_number_of_columns=4,
             ),
@@ -60,6 +60,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     interpretation = IISPWACComboBox(label_text=PROSE_LABEL, items=PROSE_LEVELS)
     number_columns = IISPWACCheckBox(label_text="Number columns in tables", default_state=False)
     confidence_intervals = IISPWACCheckBox(label_text="95% confidence intervals", default_state=False)
+    p_adjust = IISPWACComboBox(label_text="p-value correction: ", items=["None", "Holm", "FDR (BH)"])
     generate_heatmap = IISPWACCheckBox(label_text="Heatmap", default_state=False)
     generate_plots = IISPWACCheckBox(label_text="Pairwise plots", default_state=False)
     report_only_significant = IISPWACCheckBox(

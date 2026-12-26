@@ -10,20 +10,21 @@ region, and a "which features do you use? (select all that apply)" checkbox ques
 ## 1. Import the export
 
 1. **File ▸ Open…** and select the Forms `.xlsx`.
-2. Open the **data viewer** to confirm the columns loaded and check their **types** (numbers
-   as Numeric, text as Nominal). Note that the app added an **ID** column at the front.
+2. The table opens on the **Raw Data** card. Confirm that the columns loaded and check their **types**
+   (numbers as Numeric, text as Nominal). Note that the app added an **ID** column at the front.
 
 ```{figure} _static/img/worked-1-import.png
-:alt: The imported survey data in the data viewer
+:alt: The imported survey data on the Raw Data card
 :width: 100%
 
-Step 1 – the imported data in the data viewer, with column types and the added ID column.
+Step 1 – the imported data, with column types and the added ID column.
 ```
 
 ## 2. Clean the data
 
 Add the processing steps you need (each becomes a card in the chain):
 
+- **Preprocess** to shorten long questions into column names and to turn text answers into numbers.
 - **Impute Missing** on income with **Median**, to fill the few skipped answers.
 - **Filter** to drop test rows – for example, keep only rows where age **is not empty**.
 - **Outliers** (IQR) on income, if you want to exclude extreme values. Toggle it off later
@@ -31,9 +32,8 @@ Add the processing steps you need (each becomes a card in the chain):
 - **Response Quality** to drop careless respondents – for example, those who straightlined the
   rating grid or skipped most questions.
 
-Preview any step to see its effect (removed rows show in red). Steps that remove rows (Filter,
-the outlier steps, Response Quality) list the flagged IDs as checkboxes – untick any to keep
-that respondent.
+Preview any step to see its effect (removed rows show in red). **Outliers** and **Response
+Quality** list the flagged IDs with the reason – tick the ones to remove.
 
 ```{figure} _static/img/worked-2-clean.png
 :alt: Data-processing steps stacked as cards in the chain
@@ -44,7 +44,7 @@ Step 2 – cleaning steps stacked as cards in the chain; each feeds the next.
 
 ## 3. Build derived variables
 
-- **One-hot encoding** on *region* → 0/1 indicator columns, so region can enter a
+- **One-Hot Encoding** on *region* → 0/1 indicator columns, so region can enter a
   regression.
 - **Split Multi-Select** on the features question → one 0/1 column per feature.
 - **Calculate Scale** if you have several items that form a scale (Sum or Mean).
@@ -87,4 +87,5 @@ analyses – later.
 ---
 
 This completes the workflow: **import → clean → derive → analyze → export**. Once it is set
-up, re-running with new responses requires only re-importing and recomputing the chain.
+up, re-running with new responses only takes **Replace data** on the Raw Data card: every
+step and analysis is kept and applied to the new file.

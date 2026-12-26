@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -37,9 +37,6 @@ from src.side_area_panel.modules.correlation.correlation_ui import Correlation
 from src.side_area_panel.modules.descriptive.descriptive_main import recalculate_descriptive_study
 from src.side_area_panel.modules.descriptive.descriptive_result import DescriptiveResult, DescriptiveStudyConfig
 from src.side_area_panel.modules.descriptive.descriptive_ui import Descriptive
-from src.side_area_panel.modules.dp_2d_outliers.dp_2d_outliers_main import dp_2d_outliers_main
-from src.side_area_panel.modules.dp_2d_outliers.dp_2d_outliers_result import TwoDOutliersResult, TwoDOutliersStudyConfig
-from src.side_area_panel.modules.dp_2d_outliers.dp_2d_outliers_ui import TwoDOutliers
 from src.side_area_panel.modules.dp_arrange.dp_arrange_main import dp_arrange_main
 from src.side_area_panel.modules.dp_arrange.dp_arrange_result import ArrangeColumnsResult, ArrangeColumnsStudyConfig
 from src.side_area_panel.modules.dp_arrange.dp_arrange_ui import ArrangeColumns
@@ -61,18 +58,18 @@ from src.side_area_panel.modules.dp_formula.dp_formula_ui import Formula
 from src.side_area_panel.modules.dp_group.dp_group_main import dp_group_main
 from src.side_area_panel.modules.dp_group.dp_group_result import GroupValuesResult, GroupValuesStudyConfig
 from src.side_area_panel.modules.dp_group.dp_group_ui import GroupValues
-from src.side_area_panel.modules.dp_grouped_outliers.dp_grouped_outliers_main import dp_grouped_outliers_main
-from src.side_area_panel.modules.dp_grouped_outliers.dp_grouped_outliers_result import (
-    GroupedOutliersResult,
-    GroupedOutliersStudyConfig,
-)
-from src.side_area_panel.modules.dp_grouped_outliers.dp_grouped_outliers_ui import GroupedOutliers
 from src.side_area_panel.modules.dp_impute.dp_impute_main import dp_impute_main
 from src.side_area_panel.modules.dp_impute.dp_impute_result import ImputeResult, ImputeStudyConfig
 from src.side_area_panel.modules.dp_impute.dp_impute_ui import Impute
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_main import dp_invert_scale_main
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_result import InvertScaleResult, InvertScaleStudyConfig
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_ui import InvertScale
+from src.side_area_panel.modules.dp_manual_entry.dp_manual_entry_main import dp_manual_entry_main
+from src.side_area_panel.modules.dp_manual_entry.dp_manual_entry_result import ManualEntryResult, ManualEntryStudyConfig
+from src.side_area_panel.modules.dp_manual_entry.dp_manual_entry_ui import ManualEntry
+from src.side_area_panel.modules.dp_montecarlo.dp_montecarlo_main import dp_montecarlo_main
+from src.side_area_panel.modules.dp_montecarlo.dp_montecarlo_result import MonteCarloResult, MonteCarloStudyConfig
+from src.side_area_panel.modules.dp_montecarlo.dp_montecarlo_ui import MonteCarlo
 from src.side_area_panel.modules.dp_onehot.dp_onehot_main import dp_onehot_main
 from src.side_area_panel.modules.dp_onehot.dp_onehot_result import OneHotResult, OneHotStudyConfig
 from src.side_area_panel.modules.dp_onehot.dp_onehot_ui import OneHot
@@ -260,6 +257,16 @@ def inject_classes_to_module_registry():
     ModuleRegistry.BOOTSTRAP.value.config_class = BootstrapStudyConfig
     ModuleRegistry.BOOTSTRAP.value.main_function = dp_bootstrap_main
 
+    ModuleRegistry.MONTE_CARLO.value.ui_class = MonteCarlo
+    ModuleRegistry.MONTE_CARLO.value.result_class = MonteCarloResult
+    ModuleRegistry.MONTE_CARLO.value.config_class = MonteCarloStudyConfig
+    ModuleRegistry.MONTE_CARLO.value.main_function = dp_montecarlo_main
+
+    ModuleRegistry.MANUAL_ENTRY.value.ui_class = ManualEntry
+    ModuleRegistry.MANUAL_ENTRY.value.result_class = ManualEntryResult
+    ModuleRegistry.MANUAL_ENTRY.value.config_class = ManualEntryStudyConfig
+    ModuleRegistry.MANUAL_ENTRY.value.main_function = dp_manual_entry_main
+
     ModuleRegistry.RANDOM_SUBSAMPLES.value.ui_class = RandomSubsamples
     ModuleRegistry.RANDOM_SUBSAMPLES.value.result_class = RandomSubsamplesResult
     ModuleRegistry.RANDOM_SUBSAMPLES.value.config_class = RandomSubsamplesStudyConfig
@@ -299,16 +306,6 @@ def inject_classes_to_module_registry():
     ModuleRegistry.OUTLIERS.value.result_class = OutliersResult
     ModuleRegistry.OUTLIERS.value.config_class = OutliersStudyConfig
     ModuleRegistry.OUTLIERS.value.main_function = dp_outliers_main
-
-    ModuleRegistry.GROUPED_OUTLIERS.value.ui_class = GroupedOutliers
-    ModuleRegistry.GROUPED_OUTLIERS.value.result_class = GroupedOutliersResult
-    ModuleRegistry.GROUPED_OUTLIERS.value.config_class = GroupedOutliersStudyConfig
-    ModuleRegistry.GROUPED_OUTLIERS.value.main_function = dp_grouped_outliers_main
-
-    ModuleRegistry.TWO_D_OUTLIERS.value.ui_class = TwoDOutliers
-    ModuleRegistry.TWO_D_OUTLIERS.value.result_class = TwoDOutliersResult
-    ModuleRegistry.TWO_D_OUTLIERS.value.config_class = TwoDOutliersStudyConfig
-    ModuleRegistry.TWO_D_OUTLIERS.value.main_function = dp_2d_outliers_main
 
     ModuleRegistry.RESPONSE_QUALITY.value.ui_class = ResponseQuality
     ModuleRegistry.RESPONSE_QUALITY.value.result_class = ResponseQualityResult

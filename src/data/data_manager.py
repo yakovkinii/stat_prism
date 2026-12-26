@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -74,13 +74,11 @@ class DataManager:
         self.data_chain = data.data_chain.copy()
 
     def get_all_available_data_labels(self, result_id):
-        ids = ["Auto"]
-        for rid in self.data_chain:
-            if rid == result_id:
-                continue
-            ids.append(f"Data{rid}")
-
-        return ids
+        """Auto, then every dataset the study can use: for a data-processing step, only those before it."""
+        chain = self.data_chain
+        if result_id in chain:
+            chain = chain[: chain.index(result_id)]
+        return ["Auto", *(f"Data{rid}" for rid in chain)]
 
     def get_data_from_data_label(self, data_label: str, current_result_id: int) -> Data:
         if data_label == "Auto":
@@ -97,6 +95,8 @@ class DataManager:
         if result_id not in self.data_chain:
             # To be caught by main() of data analysis
             raise ValueError(f"Data label {result_id} not found in data chain.")
+        if data_label != "Auto" and data_label not in self.get_all_available_data_labels(current_result_id):
+            raise ValueError(f"{data_label} comes after this step. Choose an earlier data source or Auto.")
 
         base = RESULTS[result_id].data.copy()
         # Apply the requesting study's own inline filters (analyses only). This is the single point

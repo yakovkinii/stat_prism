@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,21 +21,22 @@ from PySide6.QtWidgets import QLabel, QSpinBox
 
 from src.common.decorators import log_method_noarg
 from src.common.ui_constructor import create_simple_tool_button_qta
+from src.pyside_ext.controls import style_field
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import HBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
 class IISPWACSpin(ItemInSidePanelWithAutoConfig):
-    def __init__(self, label_text: str, min_value: int, max_value: int, default_value: int = None):
+    def __init__(self, label_text: str, min_value: int, max_value: int, default_value: int = None, visible_when=None):
         super().__init__()
         self.label_text = label_text
         self.min_value = min_value
         self.max_value = max_value
         self.default_value = default_value if default_value is not None else min_value
+        # Optional predicate(kwargs) -> bool. When supplied, the spin (with its label/buttons) is
+        # shown only while it returns True and hidden otherwise (mirrors IISPWACComboBox).
+        self.visible_when = visible_when
         self.handler_value_changed = None
 
     def post_init(self, name, parent_widget):
@@ -93,13 +94,16 @@ class IISPWACSpin(ItemInSidePanelWithAutoConfig):
             value = self.default_value
         self.spin_box.setValue(value)
 
+        if self.visible_when is not None:
+            self.widget.setVisible(bool(self.visible_when(kwargs)))
+
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.spin_box, css(border="1px solid red"))
+        style_field(self.spin_box, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.spin_box, css(border=Style.General.border_elevated))
+        style_field(self.spin_box)
 
     @log_method_noarg
     def on_value_changed(self):

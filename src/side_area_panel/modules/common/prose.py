@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -54,22 +54,6 @@ def prose_detail_from(value) -> ProseDetail:
 def prose_enabled(detail) -> bool:
     """True when any prose should be written (the module can skip building it otherwise)."""
     return prose_detail_from(detail) != ProseDetail.NONE
-
-
-def prose_includes(detail, significant: bool, notable: bool = False) -> bool:
-    """Whether a single result should be mentioned at the chosen detail level.
-
-    ``notable`` marks the "key finding" subset (e.g. a strong/large effect). Modules with no
-    meaningful notability distinction should pass ``notable=significant`` so that *Key findings*
-    degenerates to *Significant only* for them."""
-    level = prose_detail_from(detail)
-    if level == ProseDetail.FULL:
-        return True
-    if level == ProseDetail.SIGNIFICANT:
-        return significant
-    if level in (ProseDetail.KEY, ProseDetail.HEADLINE):
-        return notable
-    return False
 
 
 # Ordinal position of each level (NONE = 0 ... FULL = 4), used to compare detail depth.

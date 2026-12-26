@@ -73,12 +73,16 @@ linear_influence <- function() {
 # ---- Moderation: y ~ x1 * x2 (StatPrism forms the product column explicitly) ----
 moderation_coef <- function() {
   d <- df
+  # Aiken & West: mean-center the predictors before forming the product (matches StatPrism).
+  d$x1 <- d$x1 - mean(d$x1)
+  d$x2 <- d$x2 - mean(d$x2)
   d$inter <- d$x1 * d$x2
   m <- lm(y ~ x1 + x2 + inter, data = d)
   co <- summary(m)$coefficients
   sd_y <- sd(d$y)
   # StatPrism names: const, x1, x2, "x1 * x2" (with &nbsp;); row order is matched positionally.
-  cols <- list(c("(Intercept)", NA), c("x1", "x1"), c("x2", "x2"), c("inter", "inter"))
+  # The interaction term has no standardized beta (StatPrism shows a dash), so sdcol is NA.
+  cols <- list(c("(Intercept)", NA), c("x1", "x1"), c("x2", "x2"), c("inter", NA))
   rows <- list()
   for (cc in cols) {
     nm <- cc[[1]]
@@ -142,8 +146,12 @@ glm_coef_rows <- function(g) {
 logistic_coef <- function() list(error = "", rows = glm_coef_rows(logit))
 
 logistic_moderation_coef <- function() {
-  # StatPrism adds the moderator and its product with each predictor: bin ~ x1 + x2 + x1:x2.
-  g <- glm(factor(bin) ~ x1 + x2 + x1:x2, family = binomial, data = df)
+  # StatPrism adds the moderator and its product with each predictor: bin ~ x1 + x2 + x1:x2,
+  # with the predictors mean-centered first (Aiken & West).
+  d <- df
+  d$x1 <- d$x1 - mean(d$x1)
+  d$x2 <- d$x2 - mean(d$x2)
+  g <- glm(factor(bin) ~ x1 + x2 + x1:x2, family = binomial, data = d)
   list(error = "", rows = glm_coef_rows(g))
 }
 

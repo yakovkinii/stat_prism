@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -41,54 +41,66 @@ def _univariate_mask(series: pd.Series, method: str, k: float) -> pd.Series:
     return (series < q1 - k * iqr) | (series > q3 + k * iqr)
 
 
-def detect_univariate_outliers(data, columns, method) -> list:
-    """A row is a candidate if it is an outlier (IQR or Z-score) on any selected column."""
+def _limits(series: pd.Series, method: str, k: float):
+    if method == "Z-score":
+        return series.mean() - k * series.std(), series.mean() + k * series.std()
+    q1, q3 = series.quantile(0.25), series.quantile(0.75)
+    return q1 - k * (q3 - q1), q3 + k * (q3 - q1)
+
+
+def _add_reasons(reasons: dict, series: pd.Series, suffix: str, method: str):
+    """Note for every outlier of ``series`` why it is one, under its row label in ``reasons``. The value
+    comes first: the list is narrow, and a long column name would push it out of view."""
+    k = 1.5 if method != "Z-score" else 3.0
+    flagged = series[_univariate_mask(series, method, k).fillna(False)]
+    low, high = _limits(series, method, k)
+    for row, value in flagged.items():
+        limit = f"above {high:.4g}" if value > high else f"below {low:.4g}"
+        reasons.setdefault(row, []).append(f"{value:.4g} ({limit}){suffix}")
+
+
+def _reasons_by_id(data, reasons: dict, index) -> dict:
+    """{ID: reason} in row order."""
+    rows = [row for row in index if row in reasons]
+    return dict(zip(ids_for_mask(data, index.isin(rows)), ("; ".join(reasons[row]) for row in rows)))
+
+
+def detect_univariate_outliers(data, columns, method) -> dict:
+    """{ID: reason} of the rows that are an outlier (IQR or Z-score) on any selected column."""
     columns = [c for c in (columns or []) if c in data.column_names()]
     if not columns:
-        return []
-    k = 1.5 if method != "Z-score" else 3.0
-
-    outlier = None
+        return {}
+    reasons = {}
     for column_name in columns:
-        x = _face_numeric(data, column_name)
-        column_outlier = _univariate_mask(x, method, k).fillna(False)
-        outlier = column_outlier if outlier is None else (outlier | column_outlier)
-    if outlier is None:
-        return []
-    return ids_for_mask(data, outlier)
+        suffix = f": {column_name}" if len(columns) > 1 else ""
+        _add_reasons(reasons, _face_numeric(data, column_name), suffix, method)
+    return _reasons_by_id(data, reasons, data.get_id_series().index)
 
 
-def detect_grouped_outliers(data, columns, grouping_column, method) -> list:
+def detect_grouped_outliers(data, columns, grouping_column, method) -> dict:
     """Like univariate, but each value is judged against its own group's distribution."""
     columns = [c for c in (columns or []) if c in data.column_names()]
     if not columns or not grouping_column or grouping_column not in data.column_names():
-        return []
-    k = 1.5 if method != "Z-score" else 3.0
+        return {}
     group_labels = data[grouping_column].data_series
-
-    def group_mask(series):
-        return _univariate_mask(series, method, k)
-
-    outlier = None
+    reasons = {}
     for column_name in columns:
-        x = _face_numeric(data, column_name)
-        column_outlier = x.groupby(group_labels, group_keys=False).transform(group_mask).fillna(False).astype(bool)
-        outlier = column_outlier if outlier is None else (outlier | column_outlier)
-    if outlier is None:
-        return []
-    return ids_for_mask(data, outlier)
+        suffix = f": {column_name}" if len(columns) > 1 else ""
+        for _, series in _face_numeric(data, column_name).groupby(group_labels):
+            _add_reasons(reasons, series, suffix, method)
+    return _reasons_by_id(data, reasons, data.get_id_series().index)
 
 
-def detect_nd_outliers(data, columns, confidence=0.95) -> list:
+def detect_nd_outliers(data, columns, confidence=0.95) -> dict:
     """Multivariate (N-dimensional) outliers via the Mahalanobis distance of each point
-    from the joint center, with a chi-square cutoff (df = number of columns). Needs at
-    least two columns; returns [] otherwise."""
+    from the joint center, with a chi-square cutoff (df = number of independent columns). Needs at
+    least two columns; returns {} otherwise. The result is {ID: reason}."""
     columns = [c for c in (columns or []) if c in data.column_names()]
     if len(columns) < 2:
-        return []
+        return {}
 
     frame = pd.concat([_face_numeric(data, c) for c in columns], axis=1)
-    outlier = pd.Series(False, index=frame.index)
+    reasons = {}
     valid = ~frame.isna().any(axis=1)
     points = frame[valid].to_numpy()
 
@@ -96,13 +108,14 @@ def detect_nd_outliers(data, columns, confidence=0.95) -> list:
     if points.shape[0] >= len(columns) + 1:
         center = points.mean(axis=0)
         cov = np.cov(points, rowvar=False)
-        try:
-            inv_cov = np.linalg.inv(cov)
-        except np.linalg.LinAlgError:
-            inv_cov = np.linalg.pinv(cov)
+        # A column that follows from the others (a total next to its items) adds no dimension.
+        dimensions = np.linalg.matrix_rank(cov, hermitian=True)
+        inv_cov = np.linalg.pinv(cov, rcond=1e-10, hermitian=True)
         diff = points - center
         d2 = np.einsum("ij,jk,ik->i", diff, inv_cov, diff)
-        threshold = stats.chi2.ppf(confidence, df=len(columns))
-        outlier.loc[frame[valid].index] = d2 > threshold
+        threshold = stats.chi2.ppf(confidence, df=dimensions)
+        for row, distance in zip(frame[valid].index, np.sqrt(d2)):
+            if distance**2 > threshold:
+                reasons[row] = [f"distance {distance:.2f} (above {np.sqrt(threshold):.2f})"]
 
-    return ids_for_mask(data, outlier)
+    return _reasons_by_id(data, reasons, frame.index)

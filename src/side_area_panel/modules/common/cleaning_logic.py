@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,8 +18,10 @@
 
 import math
 
+import numpy as np
 import pandas as pd
 
+from src.data.data import is_empty_value
 from src.side_area_panel.modules.common.removal import ids_for_mask
 
 CHECK_DUPLICATES = "Duplicate entries"
@@ -33,11 +35,28 @@ CHECKS = [CHECK_LONGSTRING, CHECK_DUPLICATES, CHECK_MISSING, CHECK_LOWVAR]
 _SENTINEL = object()
 
 
+def _answer(value):
+    """An answer as it is compared between questions: 3, 3.0 and "3" are the same, a blank is missing. Not the
+    order codes of ordinal columns: those can differ between questions for the same answer."""
+    if is_empty_value(value):
+        return np.nan
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return number if math.isfinite(number) else str(value)
+
+
+def _items_needed(min_pct, n_items):
+    """The smallest number of items that is at least min_pct% of them."""
+    return math.ceil(round(min_pct / 100 * n_items, 9))
+
+
 def _frame(data, columns):
     cols = [c for c in (columns or []) if c in data.column_names()]
     if not cols:
         return None
-    return pd.concat([data.get_series(column=c, map_ordinal=True) for c in cols], axis=1)
+    return pd.concat([data[c].data_series.map(_answer) for c in cols], axis=1)
 
 
 def _longest_run(values) -> int:
@@ -59,31 +78,40 @@ def _longest_run(values) -> int:
     return best
 
 
-def detect_duplicates(data, columns) -> list:
+def _flagged(data, mask, reasons) -> dict:
+    """{respondent ID: why they were flagged} for the rows where ``mask`` is True."""
+    return dict(zip(ids_for_mask(data, mask), reasons[mask]))
+
+
+def detect_duplicates(data, columns) -> dict:
     """Rows that repeat an earlier row across the selected columns (first kept)."""
     frame = _frame(data, columns)
     if frame is None:
-        return []
-    return ids_for_mask(data, frame.duplicated(keep="first"))
+        return {}
+    pattern = frame.groupby(list(frame.columns), dropna=False, sort=False).ngroup()
+    first_ids = data.get_id_series().groupby(pattern).transform("first")
+    return _flagged(data, frame.duplicated(keep="first"), "same answers as " + first_ids.astype(str))
 
 
-def detect_longstring(data, columns, min_pct) -> list:
+def detect_longstring(data, columns, min_pct) -> dict:
     """Respondents whose longest identical consecutive run covers >= min_pct% of items."""
     frame = _frame(data, columns)
     if frame is None or frame.shape[1] < 2:
-        return []
-    need = max(2, math.ceil(min_pct / 100 * frame.shape[1]))
+        return {}
+    n_items = frame.shape[1]
+    need = max(2, _items_needed(min_pct, n_items))
     runs = frame.apply(lambda row: _longest_run(row.tolist()), axis=1)
-    return ids_for_mask(data, runs >= need)
+    return _flagged(data, runs >= need, runs.map(lambda run: f"{run} of {n_items} identical in a row"))
 
 
-def detect_low_variability(data, columns, min_pct) -> list:
+def detect_low_variability(data, columns, min_pct) -> dict:
     """Respondents whose single most-common answer covers >= min_pct% of items (little
     variation across questions), regardless of order."""
     frame = _frame(data, columns)
     if frame is None or frame.shape[1] < 2:
-        return []
-    need = max(2, math.ceil(min_pct / 100 * frame.shape[1]))
+        return {}
+    n_items = frame.shape[1]
+    need = max(2, _items_needed(min_pct, n_items))
 
     def modal_count(row):
         present = row.dropna()
@@ -92,20 +120,22 @@ def detect_low_variability(data, columns, min_pct) -> list:
         return int(present.value_counts().iloc[0])
 
     counts = frame.apply(modal_count, axis=1)
-    return ids_for_mask(data, counts >= need)
+    return _flagged(data, counts >= need, counts.map(lambda count: f"{count} of {n_items} answers the same"))
 
 
-def detect_high_missing(data, columns, min_pct) -> list:
+def detect_high_missing(data, columns, min_pct) -> dict:
     """Respondents who left >= min_pct% of the selected items blank."""
     frame = _frame(data, columns)
     if frame is None:
-        return []
-    need = max(1, math.ceil(min_pct / 100 * frame.shape[1]))
+        return {}
+    n_items = frame.shape[1]
+    need = max(1, _items_needed(min_pct, n_items))
     missing = frame.isna().sum(axis=1)
-    return ids_for_mask(data, missing >= need)
+    return _flagged(data, missing >= need, missing.map(lambda count: f"{count} of {n_items} blank"))
 
 
-def detect_response_quality(data, check, columns, min_pct) -> list:
+def detect_response_quality(data, check, columns, min_pct) -> dict:
+    """{respondent ID: reason} for the respondents the check flags, in data order."""
     if check == CHECK_DUPLICATES:
         return detect_duplicates(data, columns)
     if check == CHECK_LONGSTRING:
@@ -114,4 +144,4 @@ def detect_response_quality(data, check, columns, min_pct) -> list:
         return detect_high_missing(data, columns, min_pct)
     if check == CHECK_LOWVAR:
         return detect_low_variability(data, columns, min_pct)
-    return []
+    return {}

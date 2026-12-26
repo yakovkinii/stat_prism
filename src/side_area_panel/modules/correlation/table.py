@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,16 +16,13 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import pandas as pd
+
 from src.common.constant import MDASH
 from src.common.translations import t
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
-from src.side_area_panel.modules.common.utility import (
-    format_p_apa_exact,
-    format_r_apa,
-    smart_comma_join,
-    value_with_stars,
-)
+from src.side_area_panel.modules.common.utility import format_p_apa, format_r_apa, smart_comma_join, value_with_stars
 from src.side_area_panel.modules.correlation.correlation_result import CorrelationType
 
 _TABLE_NAME_KEY = {
@@ -40,6 +37,10 @@ if hasattr(CorrelationType, "KENDALL_C"):
     _TABLE_NAME_KEY[CorrelationType.KENDALL_C] = "correlation.table.name.kendall_c"
 
 
+def _format_df(value) -> str:
+    return MDASH if pd.isna(value) else str(value)
+
+
 def _numbering(numbering):
     """Use the given numbering, or a disabled pass-through one when None."""
     return numbering if numbering is not None else ColumnNumbering([], False)
@@ -47,14 +48,14 @@ def _numbering(numbering):
 
 def _caption(kind, columns):
     name = t(_TABLE_NAME_KEY[kind])
-    variables = smart_comma_join([f"&laquo;{var}&raquo;" for var in columns])
+    variables = smart_comma_join([t("common.quoted", name=var) for var in columns])
     return t("correlation.table.caption", name=name, vars=variables)
 
 
 def _cross_caption(kind, rows, cols):
     name = t(_TABLE_NAME_KEY[kind])
-    row_vars = smart_comma_join([f"&laquo;{var}&raquo;" for var in rows])
-    col_vars = smart_comma_join([f"&laquo;{var}&raquo;" for var in cols])
+    row_vars = smart_comma_join([t("common.quoted", name=var) for var in rows])
+    col_vars = smart_comma_join([t("common.quoted", name=var) for var in cols])
     return t("correlation.table.cross_caption", name=name, rows=row_vars, cols=col_vars)
 
 
@@ -94,7 +95,7 @@ def get_table_compact(columns, correlation_matrix, p_matrix, kind: CorrelationTy
     table.add_title_row_apa(Row([Cell()] + [Cell(numbering.label(column), center=True) for column in columns]))
 
     for i_row, row in enumerate(columns):
-        table_row = [Cell(numbering.label(row))]
+        table_row = [Cell(numbering.label(row), push_to_left=True)]
         for i_column, column in enumerate(columns):
             if i_column < i_row:
                 table_row.append(_r_cell(correlation_matrix.loc[row, column], p_matrix.loc[row, column]))
@@ -135,7 +136,7 @@ def get_table_cross(
     if compact:
         table.add_title_row_apa(Row([Cell()] + [Cell(numbering.label(col), center=True) for col in cols]))
         for row in rows:
-            table_row = [Cell(numbering.label(row))]
+            table_row = [Cell(numbering.label(row), push_to_left=True)]
             for col in cols:
                 table_row.append(_r_cell(correlation_matrix.loc[row, col], p_matrix.loc[row, col]))
             table.add_single_row_apa(Row(table_row))
@@ -147,7 +148,7 @@ def get_table_cross(
     table.add_title_row_apa(Row([Cell(col_span=2)] + [Cell(numbering.label(col), center=True) for col in cols]))
     for row in rows:
         table_row_1 = [
-            Cell(numbering.label(row), row_span=n_stack),
+            Cell(numbering.label(row), row_span=n_stack, push_to_left=True),
             Cell(get_correlation_short_name(kind), no_wrap=True),
         ]
         for col in cols:
@@ -155,14 +156,14 @@ def get_table_cross(
 
         table_row_2 = [Cell(t("common.p_value"), no_wrap=True)]
         for col in cols:
-            table_row_2.append(_slot_cell(format_p_apa_exact(p_matrix.loc[row, col])))
+            table_row_2.append(_slot_cell(format_p_apa(p_matrix.loc[row, col])))
 
         stacked = [Row(table_row_1), Row(table_row_2)]
 
         if not hide_df_matrix:
             table_row_3 = [Cell("df", no_wrap=True)]
             for col in cols:
-                table_row_3.append(_slot_cell(str(df_matrix.loc[row, col])))
+                table_row_3.append(_slot_cell(_format_df(df_matrix.loc[row, col])))
             stacked.append(Row(table_row_3))
 
         if show_ci:
@@ -193,7 +194,7 @@ def get_table_full(
 
     for i_row, row in enumerate(columns):
         table_row_1 = [
-            Cell(numbering.label(row), row_span=n_stack),
+            Cell(numbering.label(row), row_span=n_stack, push_to_left=True),
             Cell(get_correlation_short_name(kind), no_wrap=True),
         ]
         for i_column, column in enumerate(columns):
@@ -207,7 +208,7 @@ def get_table_full(
         table_row_2 = [Cell(t("common.p_value"), no_wrap=True)]
         for i_column, column in enumerate(columns):
             if i_column < i_row:
-                table_row_2.append(_slot_cell(format_p_apa_exact(p_matrix.loc[row, column])))
+                table_row_2.append(_slot_cell(format_p_apa(p_matrix.loc[row, column])))
             elif i_column == i_row:
                 table_row_2.append(_slot_cell(MDASH))
             else:
@@ -219,7 +220,7 @@ def get_table_full(
             table_row_3 = [Cell("df", no_wrap=True)]
             for i_column, column in enumerate(columns):
                 if i_column < i_row:
-                    table_row_3.append(_slot_cell(str(df_matrix.loc[row, column])))
+                    table_row_3.append(_slot_cell(_format_df(df_matrix.loc[row, column])))
                 elif i_column == i_row:
                     table_row_3.append(_slot_cell(MDASH))
                 else:

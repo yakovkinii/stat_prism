@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,20 +21,9 @@ from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import DataColumn, category_display_series
 from src.data.data_manager import DATA_MANAGER
-from src.side_area_panel.modules.common.utility import unique_name
+from src.side_area_panel.modules.common.utility import unique_name, unique_values
 from src.side_area_panel.modules.dp_onehot.dp_onehot_result import OneHotResult
 from src.side_area_panel.modules.dp_onehot.dp_onehot_ui import Elements
-
-
-def _dedupe(values):
-    out = []
-    seen = set()
-    for value in values:
-        if value in seen:
-            continue
-        seen.add(value)
-        out.append(value)
-    return out
 
 
 @log_function
@@ -52,12 +41,12 @@ def dp_onehot_main(elements: Elements, result: OneHotResult, update):
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select a column to encode."
+        result.set_incomplete("Select a column to encode.")
         return result
     column_name = selected[0]
     if column_name not in new_data.column_names():
         elements.column_selector.set_alert(0)
-        result.error_message = "Select a column to encode."
+        result.set_incomplete("Select a column to encode.")
         return result
 
     source = new_data[column_name]
@@ -66,7 +55,7 @@ def dp_onehot_main(elements: Elements, result: OneHotResult, update):
     # ordering so numeric/custom order keys still match. Missing values are encoded as an mdash
     # category rather than relying on pandas' assorted string forms for NA/NaN.
     present = list(series.unique())
-    categories = _dedupe(new_data.ordered_category_labels(column_name, present))
+    categories = unique_values(new_data.ordered_category_labels(column_name, present))
     if not categories:
         return result  # nothing to encode -> pass-through
 

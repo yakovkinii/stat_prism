@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,9 +18,11 @@
 
 from typing import Union, cast
 
+import qtawesome as qta
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QWidget
 
 from src.pyside_ext.elements.base import BasePanelElement
+from src.pyside_ext.styling import Style
 
 
 class OrderVisualizer(BasePanelElement):
@@ -51,11 +53,16 @@ class CustomListWidgetItem(QWidget):
         super().__init__()
         self.value: Union[int, float, str] = value
         layout = QHBoxLayout(self)
+        layout.setContentsMargins(6, 7, 8, 7)
+        layout.setSpacing(6)
+        grip = QLabel()
+        grip.setPixmap(qta.icon("mdi6.drag-vertical", color=Style.Color.SecondaryText.value).pixmap(16, 16))
+        layout.addWidget(grip)
         self.label = QLabel(text)
         # Tooltip shows the full value so it stays readable when the row is truncated.
         self.label.setToolTip(text)
         self.setToolTip(text)
-        layout.addWidget(self.label)
+        layout.addWidget(self.label, 1)
 
 
 class CustomListWidget(QListWidget):

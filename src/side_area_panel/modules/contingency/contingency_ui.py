@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -65,6 +65,11 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     post_hoc = IISPWACCheckBox(
         label_text="Post-hoc residuals",
         default_state=False,
+    )
+    bonferroni_residuals = IISPWACCheckBox(
+        label_text="Bonferroni-adjust residual flags",
+        default_state=False,
+        visible_when=lambda kwargs: bool(kwargs.get("post_hoc")),
     )
     verbal_indicators = IISPWACCheckBox(
         label_text="Verbal indicators in tables",

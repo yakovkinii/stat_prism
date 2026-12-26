@@ -33,8 +33,8 @@ fit, which paths are significant and the strongest effect.
 
 ## Output
 
-- A **model fit** table (the fit indices semopy reports: χ², degrees of freedom, CFI, TLI,
-  RMSEA, and so on).
+- A **model fit** table: χ², degrees of freedom, *p*, RMSEA, CFI, and TLI first, as in the
+  confirmatory factor analysis, followed by the other indices.
 - A **parameter estimates** table: every directed and covariance path with its estimate, standard
   error, *p*-value and standardized value, labeled with your factor and column names. Directed
   effects are shown with an arrow (`predictor → outcome`) and covariances with a double arrow
@@ -49,15 +49,15 @@ fit, which paths are significant and the strongest effect.
   (`↔`) for a factor covariance and a **single arrow** (`→`) for a directed regression, each
   labeled with its standardized coefficient. It reuses the CFA diagram's plot settings (spacing,
   arrow color/label size, correlation-curve and plot-size sliders). Paths involving observed
-  variables that are not a factor's own indicator are omitted from the picture but still listed in
-  the estimates table.
+  variables that are not a factor's own indicator are omitted from the picture; they are listed in
+  the estimates table, and a note below it names them.
 
 ## Notes
 
 - Only complete numeric rows are used (list-wise deletion); ordinal columns are scored
   numerically.
-- Covariances beyond the automatic residual variances (and any `↔` paths you add) are not
-  specified in this version.
+- Residual variances and the covariances between factors are estimated automatically. Other
+  covariances are estimated only when you add a `↔` path.
 - Two kinds of degenerate path are ignored: a self-loop (**From** and **To** the same node) and a
   `factor → its own indicator` path, which would duplicate a loading already implied by the
   measurement model. All other combinations are allowed, including an observed item predicting a

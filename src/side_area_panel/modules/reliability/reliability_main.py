@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -28,6 +28,7 @@ from src.data.data import OrdinalCastError
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.mathematics.correlation.correlation import calculate_correlations
+from src.side_area_panel.modules.common.mathematics.correlation.matrix_smoothing import smooth_to_positive_definite
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_at_least, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
@@ -53,7 +54,6 @@ _PANDAS_CORR = {
 # Types that need dichotomous items (estimated from 2x2 tables).
 _BINARY_TYPES = (CorrelationType.PHI, CorrelationType.TETRACHORIC)
 _SMOOTH_TYPES = (CorrelationType.TETRACHORIC, CorrelationType.POLYCHORIC)
-_SMOOTH_EIGEN_TOL = 1e-12
 # Classic cut-off below which an item is said to correlate weakly with the rest of the scale.
 _WEAK_ITEM_REST = 0.30
 # Inter-item correlation type -> its spelled-out name key (shared with the correlation module), so
@@ -62,6 +62,7 @@ _CORR_NAME_KEY = {
     CorrelationType.PEARSON: "correlation.name.pearson",
     CorrelationType.SPEARMAN: "correlation.name.spearman",
     CorrelationType.KENDALL: "correlation.name.kendall",
+    CorrelationType.KENDALL_C: "correlation.name.kendall_c",
     CorrelationType.PHI: "correlation.name.phi",
     CorrelationType.TETRACHORIC: "correlation.name.tetrachoric",
     CorrelationType.POLYCHORIC: "correlation.name.polychoric",
@@ -99,41 +100,9 @@ def _full_correlation_matrix(df: pd.DataFrame, kind: CorrelationType) -> pd.Data
 
 
 def _smooth_correlation_matrix(corr_matrix: pd.DataFrame) -> pd.DataFrame:
-    """Return a positive-definite correlation matrix when pairwise ordinal estimators produce a
-    near-singular / non-positive-definite matrix.
-
-    This follows psych::cor.smooth's approach: lift tiny/negative eigenvalues, rescale the
-    adjusted eigenvalues back to the matrix dimension, reconstruct, and renormalize to a
-    correlation matrix with diagonal 1. Already positive-definite matrices are returned unchanged.
-    """
-    values = np.asarray(corr_matrix.values, dtype=float)
-    values = (values + values.T) / 2
-    np.fill_diagonal(values, 1.0)
-
-    try:
-        eigenvalues, eigenvectors = np.linalg.eigh(values)
-    except np.linalg.LinAlgError:
-        logging.warning("Reliability: correlation matrix eigendecomposition failed; leaving it unsmoothed")
-        return corr_matrix
-    if np.all(eigenvalues >= _SMOOTH_EIGEN_TOL):
-        return corr_matrix
-
-    adjusted = np.maximum(eigenvalues, 100 * _SMOOTH_EIGEN_TOL)
-    eigen_sum = float(np.sum(adjusted))
-    if eigen_sum <= 0 or not np.isfinite(eigen_sum):
-        logging.warning("Reliability: correlation matrix smoothing failed; leaving it unsmoothed")
-        return corr_matrix
-    adjusted = adjusted * (values.shape[0] / eigen_sum)
-
-    smoothed = eigenvectors @ np.diag(adjusted) @ eigenvectors.T
-    scale = np.sqrt(np.diag(smoothed))
-    if np.any(scale <= 0) or np.any(~np.isfinite(scale)):
-        logging.warning("Reliability: correlation matrix smoothing failed; leaving it unsmoothed")
-        return corr_matrix
-    smoothed = smoothed / np.outer(scale, scale)
-    smoothed = (smoothed + smoothed.T) / 2
-    np.fill_diagonal(smoothed, 1.0)
-    logging.info("Reliability: smoothed non-positive-definite ordinal correlation matrix")
+    """Positive-definite smoothing of a pairwise ordinal correlation matrix, via the shared helper
+    (so Reliability, EFA and CFA all treat a non-positive-definite matrix the same way)."""
+    smoothed = smooth_to_positive_definite(corr_matrix.values)
     return pd.DataFrame(smoothed, index=corr_matrix.index, columns=corr_matrix.columns)
 
 
@@ -154,12 +123,17 @@ def mcdonald_omega(corr_matrix: np.ndarray) -> float:
         return float("nan")
 
 
+def _is_higher(deleted: float, full: float) -> bool:
+    """Whether the coefficient without the item is higher as reported, with two decimals."""
+    return round(deleted, 2) > round(full, 2)  # never true for NaN
+
+
 def _improves_text(deleted: float, full: float) -> str:
     """Yes/No verdict for whether dropping an item raises a reliability coefficient (— if either
     value is undefined)."""
     if np.isnan(deleted) or np.isnan(full):
         return "—"
-    return t("verbal.yes") if deleted > full else t("verbal.no")
+    return t("verbal.yes") if _is_higher(deleted, full) else t("verbal.no")
 
 
 def _alpha_level_key(alpha: float) -> str:
@@ -186,6 +160,18 @@ def compute_reliability(config: ReliabilityStudyConfig, df) -> ReliabilityNumeri
     the rest-sum), with all item variances = 1. Returns a result whose `error` is set (and whose
     numbers are absent) when the inputs don't support the chosen estimator."""
     correlation_type = CORRELATION_TYPE_MAP[config.correlation_type]
+
+    # Listwise deletion: drop any row with a missing item so every coefficient (alpha, omega,
+    # item-rest, alpha-if-deleted) rests on the same complete-case sample. Pairwise deletion
+    # (pandas .corr default) would let different cells use different respondents and could make the
+    # item correlation matrix non-positive-definite. n_cases is reported so precision is judgeable.
+    df = df.dropna()
+    n_cases = len(df)
+    if n_cases < 3:
+        return ReliabilityNumericResult(error=t("reliability.error.min_cases", n=n_cases))
+    constant = [column for column in df.columns if df[column].nunique() < 2]
+    if constant:
+        return ReliabilityNumericResult(error=t("reliability.error.constant", columns=", ".join(constant)))
 
     if correlation_type in _PANDAS_CORR:
         correlation_matrix = df.corr(method=_PANDAS_CORR[correlation_type])
@@ -229,6 +215,7 @@ def compute_reliability(config: ReliabilityStudyConfig, df) -> ReliabilityNumeri
     return ReliabilityNumericResult(
         scale_name=scale_name,
         n_items=len(df.columns),
+        n_cases=n_cases,
         alpha=float(alpha),
         omega=float(omega),
         items=items,
@@ -248,7 +235,8 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
 
     items = config.column_selector[0] if config.column_selector else None
     if not items or len(items) < 2:
-        return _fail(result, t("reliability.error.min_items"))
+        result.set_placeholder(t("reliability.error.min_items"))
+        return result
 
     data = DATA_MANAGER.get_data_from_data_label(
         data_label=config.data_source,
@@ -294,6 +282,11 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
         header.append(Cell(t("reliability.col.interpretation"), center=True))
     coef_table.add_title_row_apa(Row(header))
 
+    n_row = [Cell(t("reliability.row.n"), push_to_left=True), Cell(str(numeric.n_cases), center=True)]
+    if show_verbal:
+        n_row.append(Cell("", center=True))
+    coef_table.add_single_row_apa(Row(n_row))
+
     alpha_row = [Cell(t("reliability.caption.cronbach"), push_to_left=True), Cell(format_r_apa(alpha), center=True)]
     if show_verbal:
         alpha_row.append(Cell(level_word_nom.capitalize(), center=True))
@@ -333,6 +326,7 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
             "kind": "reliability_scale",
             "scale_name": numeric.scale_name,
             "n_items": numeric.n_items,
+            "n_cases": numeric.n_cases,
             "alpha": numeric.alpha,
             "omega": numeric.omega,
         }
@@ -359,8 +353,7 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
 
     improves = []
     for item in numeric.items:
-        item_improves = (not np.isnan(item.alpha_deleted)) and (not np.isnan(alpha)) and item.alpha_deleted > alpha
-        if item_improves:
+        if _is_higher(item.alpha_deleted, alpha):
             improves.append(item.name)
         row_cells = [
             Cell(numbering.label(item.name), push_to_left=True),
@@ -384,7 +377,7 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
     # with the scale total.
     if prose_at_least(config.interpretation, ProseDetail.KEY):
         if improves:
-            improve_names = smart_comma_join([f"&laquo;{name}&raquo;" for name in improves])
+            improve_names = smart_comma_join([t("common.quoted", name=name) for name in improves])
             item_table.add_text(t("reliability.report.item_improve", items=improve_names))
         elif prose_at_least(config.interpretation, ProseDetail.FULL):
             item_table.add_text(t("reliability.report.item_none"))
@@ -393,8 +386,9 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
                 item.name for item in numeric.items if not np.isnan(item.item_rest) and item.item_rest < _WEAK_ITEM_REST
             ]
             if weak:
-                weak_names = smart_comma_join([f"&laquo;{name}&raquo;" for name in weak])
-                item_table.add_text(t("reliability.report.item_weak", items=weak_names))
+                weak_names = smart_comma_join([t("common.quoted", name=name) for name in weak])
+                key = "reliability.report.item_weak_one" if len(weak) == 1 else "reliability.report.item_weak"
+                item_table.add_text(t(key, items=weak_names))
     item_table.table_note = numbering.append_to_note(item_table.table_note or "")
     item_table.add_numeric_supplement({"kind": "reliability_items", "items": numeric.items})
     # The "if item removed" table is optional (off by default).

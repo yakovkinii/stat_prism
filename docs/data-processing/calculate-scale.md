@@ -10,15 +10,21 @@ Builds a new scale column by aggregating selected numeric or ordinal item column
   using the standard stanine bands (not a linear rescale).
 - The source questions can be kept, deleted, or auto-renamed.
 
+**Several scales in one step**: click **Add another scale**. Each scale in the list has its own
+questions and settings; click one to edit it, or use its trash icon to delete it. All of them are
+calculated from the data that comes into the step. A scale that is not finished yet does not hold up
+the others.
+
 **Color** tags the new scale column and its item columns. Leaving the color unset (**None**)
 means "no change" – the items keep their existing color tags rather than being cleared.
 
-**Reverse-keyed items**: put any reverse-scored questions in the **Reverse-score first**
-field. They are flipped (using the same reference as {doc}`invert-scale` – auto-inferred as
+**Reverse-keyed items**: put any reverse-scored questions in the **Invert first**
+field. They are inverted (new value = reference − value, where the reference is
 *max + min* over their pooled values, or a **Manual** override you can **Preview**) and then
-aggregated together with the normal questions. With **Replace reverse-scored columns with
-flipped** on (default), those source columns are written back flipped and renamed
-`… (flipped)` – unless the questions are **auto-renamed**, in which case they take the
+aggregated together with the normal questions. If a manual reference puts the inverted answers
+outside the range of the answers, the step shows a note. With **Replace these columns with
+inverted** on (default), those source columns are written back inverted and renamed
+`… (inverted)` – unless the questions are **auto-renamed**, in which case they take the
 `<scale> Q1`, `<scale> Q2` … names instead.
 
 **Missing values** controls respondents who skipped some items:

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -40,7 +40,7 @@ class ColumnNumbering:
         """The 'number = name' legend sentence, or '' when disabled/empty."""
         if not self.enabled or not self._map:
             return ""
-        items = "; ".join(f"{num} = &laquo;{name}&raquo;" for name, num in self._map.items())
+        items = "; ".join(f"{num} = {t('common.quoted', name=name)}" for name, num in self._map.items())
         return t("common.column_numbering.legend", items=items)
 
     def append_to_note(self, note: str) -> str:

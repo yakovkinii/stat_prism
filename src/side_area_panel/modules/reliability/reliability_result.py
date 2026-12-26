@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -51,6 +51,7 @@ class ReliabilityItemStat:
 class ReliabilityNumericResult(NumericResult):
     scale_name: str = ""
     n_items: int = 0
+    n_cases: int = 0
     alpha: float = float("nan")
     # nan when omega is off; also the full-scale omega the if-deleted comparisons are made against.
     omega: float = float("nan")

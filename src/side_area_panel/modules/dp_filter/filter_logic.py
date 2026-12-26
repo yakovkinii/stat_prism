@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -26,7 +26,7 @@ import re
 import pandas as pd
 
 from src.data.data import category_display_series
-from src.side_area_panel.modules.dp_filter.filter_values import saved_filter_value_label
+from src.side_area_panel.modules.dp_filter.filter_values import EMPTY_OPERATIONS, saved_filter_value_label
 
 _NUMERIC_OPS = {
     "<": operator.lt,
@@ -74,7 +74,7 @@ def compute_keep_mask(data, config):
 
     if mode == "numeric":
         operation = spec.get("operation")
-        if operation in ("is empty", "is not empty"):
+        if operation in EMPTY_OPERATIONS:
             empties = empty_mask(series)
             mask = empties if operation == "is empty" else ~empties
         else:

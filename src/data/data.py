@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -25,6 +25,8 @@ import pandas as pd
 from src.common.constant import ID_COLUMN_NAME, MDASH, ColumnType
 from src.common.decorators import log_method
 
+INT64_MAX = np.iinfo(np.int64).max
+
 
 def is_empty_value(value) -> bool:
     """Missing/blank value test used for categorical display and comparison."""
@@ -39,6 +41,11 @@ def is_empty_value(value) -> bool:
 def category_display_value(value) -> str:
     """User-facing categorical comparison value: strings only, blanks/NaN as mdash."""
     return MDASH if is_empty_value(value) else str(value)
+
+
+def column_tooltip(column) -> str:
+    """Hover text for a column: its full name, and what the star on its type icon means."""
+    return f"{column.column_name}\nInverted (reverse-scored)" if column.inverted else str(column.column_name)
 
 
 def category_display_series(series: pd.Series) -> pd.Series:
@@ -66,7 +73,7 @@ def infer_ordinal_order(column) -> dict:
     instance and UI editors (which hold column objects, not a Data) can share it."""
     if column.order:
         return column.order
-    values = [v for v in column.data_series.dropna().unique() if not (isinstance(v, str) and v == "")]
+    values = [v for v in column.data_series.unique() if not is_empty_value(v)]
     return {value: index for index, value in enumerate(sorted_numeric_or_alpha(values), start=1)}
 
 
@@ -77,6 +84,26 @@ class OrdinalCastError(Exception):
     def __init__(self, column_name: str):
         self.column_name = column_name
         super().__init__(column_name)
+
+
+ENTRY_MODES = ("int", "float", "free", "hints", "choice")
+
+
+def apply_entry_mode(column, mode, values):
+    """Tag a column with how the Add-Rows step should collect future entries: "int" / "float" (number
+    pad), "choice" (only the allowed values), "hints" (suggest seen values but allow others), "free"
+    (any text), or None (use the column type's default). Metadata only -- the stored values, dtype and
+    order are never changed, so existing rows that do not satisfy the schema are kept."""
+    column.entry_mode = mode if mode in ENTRY_MODES else None
+    if mode == "choice":
+        legal = []
+        for value in values or []:
+            text = str(value).strip()
+            if text != "" and text not in legal:
+                legal.append(text)
+        column.entry_values = legal
+    else:
+        column.entry_values = None
 
 
 class DataColumn:
@@ -91,6 +118,8 @@ class DataColumn:
         inverted: bool,
         color: Optional[str],
         order: Dict[Union[int, float, str], int],
+        entry_mode: Optional[str] = None,
+        entry_values: Optional[list] = None,
     ):
         self.column_name: str = column_name
         self.original_name: str = original_name
@@ -98,10 +127,20 @@ class DataColumn:
         self.column_dtype: str = column_dtype
         self.column_type: ColumnType = column_type
         self.is_numeric: bool = is_numeric
+        # Reverse-scored: the values run opposite to the original question. Shown as a star on the type
+        # icon everywhere, so an inverted item is not confused with its original.
         self.inverted: bool = inverted
         # Hex color code or None for no color.
         self.color: Optional[str] = color
         self.order: Dict[Union[int, float, str], int] = order
+        # How the Add-Rows step should let a value be entered for this column: "int" / "float"
+        # (number pad), "choice" (only the allowed values), "hints" (suggest seen values but allow
+        # others), "free" (any text), or None (use the column type's default). Set from the schema
+        # editor inside the Add-Rows study; never changes the stored values or dtype.
+        self.entry_mode: Optional[str] = entry_mode
+        # The legal responses for a "choice" column (what the Add-Rows step offers). Set from the
+        # schema editor; does not restrict the already-stored values.
+        self.entry_values: Optional[list] = entry_values
 
     @classmethod
     def initialize_from_series(cls, data_series: pd.Series):
@@ -115,7 +154,8 @@ class DataColumn:
 
         if dtype is None:
             logging.warning(f"Unknown type detected for {data_series.name}. Trying to convert to string")
-            data_series = data_series.fillna("").astype(str)
+            # Blanks are found before the conversion: a blank date would become the text "NaT".
+            data_series = data_series.astype(str).where(data_series.notna(), "")
             dtype = "str"
 
         if dtype == "str":
@@ -145,10 +185,8 @@ class DataColumn:
             return self
 
         self.order = {o: i for i, o in enumerate(sorted(self.order, key=self.order.get), start=1)}
-        unique_values = self.data_series.dropna().unique()
+        unique_values = [value for value in self.data_series.unique() if not is_empty_value(value)]
         for value in sorted_numeric_or_alpha(unique_values):
-            if isinstance(value, str) and value == "":
-                continue
             if value not in self.order:
                 order = max(self.order.values()) + 1 if len(self.order) > 0 else 1
                 self.order[value] = order
@@ -190,6 +228,8 @@ class DataColumn:
             self.inverted,
             self.color,
             self.order.copy(),
+            entry_mode=self.entry_mode,
+            entry_values=list(self.entry_values) if self.entry_values is not None else None,
         )
 
     def rename(self, new_name: str):
@@ -210,12 +250,14 @@ class Data:
                 dataframe[column] = dataframe[column].fillna("").astype(str)
             elif pd.api.types.is_float_dtype(dataframe[column]):
                 dataframe[column] = dataframe[column].astype(float)
+            elif pd.api.types.is_integer_dtype(dataframe[column]) and dataframe[column].max() > INT64_MAX:
+                dataframe[column] = dataframe[column].astype(str)  # a long code number, kept digit for digit
             elif pd.api.types.is_integer_dtype(dataframe[column]):
                 dataframe[column] = dataframe[column].astype(int)
             else:
                 logging.warning(f"Unknown type detected for {column}")
                 logging.info("Trying to convert to string")
-                dataframe[column] = dataframe[column].fillna("").astype(str)
+                dataframe[column] = dataframe[column].astype(str).where(dataframe[column].notna(), "")
 
         dataframe.columns = pd.Index([str(column) for column in dataframe.columns])
         if len(set(dataframe.columns)) != len(dataframe.columns):

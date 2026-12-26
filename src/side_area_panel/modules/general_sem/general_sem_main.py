@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,11 +17,14 @@
 
 
 import logging
+import math
 
 import numpy as np
 import semopy
 
+from src.common.constant import MDASH
 from src.common.decorators import log_function
+from src.common.translations import t
 from src.data.data import OrdinalCastError
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.iispwac.iispwac_path_builder import resolve_factor_labels
@@ -34,7 +37,7 @@ from src.side_area_panel.modules.common.result.plot_result import (
     factor_diagram_font_defaults,
 )
 from src.side_area_panel.modules.common.utility import (
-    format_p_apa_exact,
+    format_p_apa,
     format_r_apa,
     format_statistic_apa,
     get_stars,
@@ -81,7 +84,8 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
                 observed_needed.append(node)
 
     if not observed_needed:
-        return _fail(result, "Assign indicators to at least one factor.")
+        result.set_placeholder(t("sem.hint.indicators"))
+        return result
 
     data = DATA_MANAGER.get_data_from_data_label(data_label=cfg.data_source, current_result_id=result.unique_id)
     result.warnings = []
@@ -96,7 +100,7 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         result.set_warning(ordinal_numeric_cast_warning(cast))
     df = df.select_dtypes(include=[np.number]).astype(float).dropna(axis=0)
     if df.shape[0] < 3 or df.shape[1] < 2:
-        return _fail(result, "Not enough complete numeric data to fit the model.")
+        return _fail(result, t("sem.error.insufficient"))
     update(20)
 
     usable = list(df.columns)
@@ -115,7 +119,7 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         if len(cols) >= 2:
             lines.append(f"F{i + 1} =~ " + " + ".join(cols))
     if not lines:
-        return _fail(result, "Define at least one factor with two or more indicators.")
+        return _fail(result, t("sem.error.min_per_factor"))
 
     # ----- Structural paths -----
     # Each row is one from -> to relationship. Regressions to the same outcome are combined into
@@ -149,8 +153,11 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
     try:
         model = semopy.Model(model_desc)
         model.fit(df.rename(columns=alias), obj=objective)
+        model.inspect(std_est=True)  # standard errors need an invertible model, checked before use
+    except np.linalg.LinAlgError:
+        return _fail(result, t("sem.error.singular"))
     except Exception as error:
-        return _fail(result, f"The model could not be fitted: {error}")
+        return _fail(result, t("sem.error.fit_failed", error=error))
     update(70)
 
     # Map internal tokens back to the user's factor / column names for display.
@@ -168,16 +175,23 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         logging.warning("SEM: calc_stats failed (%s)", error)
         stats = None
     if stats is not None and not stats.empty:
-        fit_table = HTMLTableV2(table_caption="Model fit")
-        header = [Cell("Index"), Cell("Value", center=True)]
+        degrees = _num(stats.iloc[0].get("DoF"))
+        if degrees is not None and degrees < 0:
+            return _fail(result, t("cfa.error.not_identified"))
+        if degrees == 0:  # perfect by construction, so there is nothing to judge
+            indices = ["chi2 p-value", "RMSEA", "CFI", "TLI", "NFI", "GFI", "AGFI"]
+            stats = stats.assign(**{name: np.nan for name in indices if name in stats.columns})
+        fit_table = HTMLTableV2(table_caption=t("cfa.caption.fit"))
+        header = [Cell(t("cfa.col.index")), Cell(t("cfa.col.value"), center=True)]
         if verbal:
-            header.append(Cell("Interpretation", center=True))
+            header.append(Cell(t("cfa.col.interpretation"), center=True))
         fit_table.add_title_row_apa(Row(header))
         row0 = stats.iloc[0]
-        for name in stats.columns:
-            cells = [Cell(str(name), push_to_left=True), Cell(_fmt(row0[name]), center=True)]
+        for name in sorted(stats.columns, key=lambda column: _FIT_FIRST.get(column, len(_FIT_FIRST))):
+            cells = [Cell(_fit_label(name), push_to_left=True)]
+            cells.append(Cell(_fmt_fit(name, row0[name]), center=True))
             if verbal:
-                cells.append(Cell(_fit_quality(str(name), row0[name]), center=True))
+                cells.append(Cell(_quality_label(str(name), row0[name]), center=True))
             fit_table.add_single_row_apa(Row(cells))
         if prose:
             fit_table.add_text(_fit_prose(row0, cfg.interpretation))
@@ -210,7 +224,7 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         # With verbal indicators on, append significance stars to the standardized estimate (or the
         # raw estimate when there is no standardized column).
         estimate = _fmt(r.get("Estimate"))
-        std = _fmt(r.get("Est. Std")) if has_std else None
+        std = format_r_apa(_num(r.get("Est. Std"))) if has_std else None
         if verbal:
             stars = get_stars(_num(r.get("p-value")))
             if std is not None:
@@ -228,21 +242,27 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         return Row(cells)
 
     def _header(first: str) -> Row:
-        cols = [Cell(first), Cell("Estimate", center=True), Cell("SE", center=True), Cell("p", center=True)]
+        cols = [Cell(first)]
+        cols += [Cell(name, center=True) for name in (t("sem.col.estimate"), t("sem.col.se"), t("common.p_value"))]
         if has_std:
-            cols.append(Cell("Std.", center=True))
+            cols.append(Cell(t("sem.col.std"), center=True))
         return Row(cols)
 
-    param_table = HTMLTableV2(table_caption="Parameter estimates")
-    param_table.add_title_row_apa(_header("Path"))
+    param_table = HTMLTableV2(table_caption=t("sem.caption.parameters"))
+    param_table.add_title_row_apa(_header(t("sem.col.path")))
     for _, r in insp.iterrows():
         if not _is_variance(r):
             param_table.add_single_row_apa(_row_cells(r))
     if verbal:
-        param_table.add_text("Stars flag significance of each path: *** p&lt;.001, ** p&lt;.01, * p&lt;.05.")
+        param_table.add_text(t("sem.stars_note"))
     if prose:
-        param_text = _param_prose(insp, display, df.shape[0], len(lines), cfg.interpretation)
+        loadings = {(alias[c], f"F{i + 1}") for i, indicators in enumerate(structure) for c in indicators if c in alias}
+        param_text = _param_prose(insp, display, loadings, df.shape[0], cfg.interpretation)
         param_text and param_table.add_text(param_text)
+    if cfg.plots:
+        not_drawn = _paths_not_drawn(insp, display, factor_token, structure)
+        if not_drawn:
+            param_table.table_note = t("sem.note.not_drawn", paths="; ".join(not_drawn))
     # Standardized loadings (=~) and structural regressions (~), keyed by display names so a trusted
     # lavaan fit can be matched path-for-path. Variances/covariances (~~) are omitted.
     std_params = {}
@@ -261,18 +281,12 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
     # ----- Variances (separate, secondary table) -----
     variance_rows = [r for _, r in insp.iterrows() if _is_variance(r)]
     if variance_rows:
-        var_table = HTMLTableV2(table_caption="Variances")
-        var_table.add_title_row_apa(_header("Variance"))
+        var_table = HTMLTableV2(table_caption=t("sem.caption.variances"))
+        var_table.add_title_row_apa(_header(t("sem.col.variance")))
         for r in variance_rows:
             var_table.add_single_row_apa(_row_cells(r, plain_name=True))
         if prose_at_least(cfg.interpretation, ProseDetail.FULL):
-            var_table.add_text(
-                "Each row is an estimated variance. For an observed item it is the residual (error) "
-                "variance left over after its factor is accounted for; its standardized value equals "
-                "the unexplained proportion (1 − R²), so a smaller value means the factor explains "
-                "more of that item. Factor variances are scaling parameters rather than results to "
-                "interpret."
-            )
+            var_table.add_text(t("sem.variances_note"))
         result.update_and_add_element(var_table, "sem variances")
 
     # ----- Path diagram (measurement loadings + structural paths between factors) -----
@@ -280,13 +294,30 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
         diagram = _build_path_diagram(insp, display, factor_token, structure, usable, has_std)
         if diagram is not None:
             result.update_and_add_element(
-                PlotV2(items=[diagram], plot_title="Path diagram", x_axis_title="", y_axis_title=""),
+                PlotV2(items=[diagram], plot_title=t("sem.plot.path_diagram"), x_axis_title="", y_axis_title=""),
                 "sem path diagram",
             )
 
     result.title_context = ", ".join(factor_labels[: min(3, n_factors)])
     update(100)
     return result
+
+
+def _paths_not_drawn(insp, display, factor_token, structure) -> list:
+    """Labels of the estimated paths that the path diagram leaves out: every one with an observed
+    variable, except a factor's loading on its own indicator."""
+    factors = set(factor_token.values())
+    own = {(token, column) for token, columns in zip(factor_token.values(), structure) for column in columns}
+    labels = []
+    for _, r in insp.iterrows():
+        op, lval, rval = r["op"], r["lval"], r["rval"]
+        if op not in ("=~", "~", "~~") or lval == rval or {lval, rval} <= factors:
+            continue
+        ends = {(lval, display.get(rval, rval)), (rval, display.get(lval, lval))}
+        if op != "~~" and ends & own:
+            continue
+        labels.append(_path_label(display.get(lval, lval), op, display.get(rval, rval)))
+    return labels
 
 
 def _build_path_diagram(insp, display, factor_token, structure, usable, has_std):
@@ -348,7 +379,7 @@ def _build_path_diagram(insp, display, factor_token, structure, usable, has_std)
         factors=diagram_factors,
         correlations=correlations,
         regressions=regressions,
-        label="Path diagram",
+        label=t("sem.plot.path_diagram"),
         config=FactorDiagramConfig(node_font_size=node_fs, label_font_size=edge_fs),
     )
 
@@ -368,10 +399,12 @@ def _path_label(lval, op, rval) -> str:
 
 
 def _num(value):
+    """The value as a number; None when it is missing or cannot be calculated."""
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def _fit_quality(name: str, value) -> str:
@@ -401,67 +434,104 @@ def _fit_prose(row, detail) -> str:
         return None
 
     cfi, tli, rmsea = get("CFI"), get("TLI"), get("RMSEA")
-    parts = []
-    if cfi is not None:
-        parts.append(f"CFI = {_fmt(cfi)} ({_fit_quality('CFI', cfi)})")
-    if tli is not None:
-        parts.append(f"TLI = {_fmt(tli)} ({_fit_quality('TLI', tli)})")
-    if rmsea is not None:
-        parts.append(f"RMSEA = {_fmt(rmsea)} ({_fit_quality('RMSEA', rmsea)})")
-    if not parts:
-        return "The model was estimated; see the indices above for its fit to the data."
-    labels = [_fit_quality(n, v) for n, v in (("CFI", cfi), ("TLI", tli), ("RMSEA", rmsea)) if v is not None]
-    good = {"good", "acceptable", "excellent"}
-    verdict = "acceptable" if labels and all(lbl in good for lbl in labels) else "questionable"
-    headline = [f"{name} = {_fmt(v)}" for name, v in (("CFI", cfi), ("RMSEA", rmsea)) if v is not None]
-    text = (
-        "The measurement + structural model reproduces the observed covariances "
-        + ("well" if verdict == "acceptable" else "only partially")
-        + (f" ({', '.join(headline)})" if headline else "")
-        + ". "
-    )
+    values = [(name, v) for name, v in (("CFI", cfi), ("TLI", tli), ("RMSEA", rmsea)) if v is not None]
+    if not values:
+        return t("cfa.report.just_identified") if get("DoF") == 0 else t("sem.report.plain")
+    if (cfi is None or cfi >= 0.95) and (tli is None or tli >= 0.95) and (rmsea is None or rmsea <= 0.06):
+        level = "well"
+    elif all(_fit_quality(name, v) in ("good", "acceptable", "excellent") for name, v in values):
+        level = "acceptable"
+    else:
+        level = "partial"
+    headline = ", ".join(f"{name} = {_fmt_fit(name, v)}" for name, v in values if name != "TLI")
+    text = t(f"sem.report.fit_{level}", indices=headline)
     if prose_at_least(detail, ProseDetail.SIGNIFICANT):
-        text += f"Fit indices: {', '.join(parts)}. " + (
-            "Conventional cut-offs (CFI/TLI ≥ .95, RMSEA ≤ .06) suggest a model worth interpreting."
-            if verdict == "acceptable"
-            else "At least one index falls short of the usual cut-offs, "
-            "so interpret the paths with caution and consider revising the model."
-        )
+        listed = ", ".join(f"{name} = {_fmt_fit(name, v)} ({_quality_label(name, v)})" for name, v in values)
+        text += t("sem.report.indices", indices=listed)
+        text += t(f"sem.report.cutoffs_{level}")
     return text
 
 
-def _param_prose(insp, display, n_cases: int, n_equations: int, detail) -> str:
-    """Structural-path summary, layered by level: how many paths are significant and the strongest
-    one from *Key findings* up, the sample/model context from *Significant only* up, and the
+def _tested_p_values(rows) -> list:
+    """The p-values of the estimated parameters; a parameter fixed for scaling has none."""
+    values = [_num(value) for value in rows["p-value"]] if "p-value" in rows.columns else []
+    return [value for value in values if value is not None and not math.isnan(value)]
+
+
+def _param_prose(insp, display, loadings: set, n_cases: int, detail) -> str:
+    """Structural-path summary, layered by level: how many loadings and paths are significant and the
+    strongest path from *Key findings* up, the sample/model context from *Significant only* up, and the
     standardized-column note at *Full*. Returns "" when nothing is due at the chosen level."""
     reg = insp[insp["op"] == "~"] if "op" in insp.columns else insp.iloc[0:0]
+    # semopy lists a loading as a regression of the item on its factor; ``loadings`` holds those pairs.
+    is_loading = np.array([(r["lval"], r["rval"]) in loadings for _, r in reg.iterrows()], dtype=bool)
+    loading_p = _tested_p_values(reg[is_loading])
+    reg = reg[~is_loading]
     n_paths = len(reg)
     parts = []
     if prose_at_least(detail, ProseDetail.SIGNIFICANT):
-        parts.append(
-            f"Fitted a structural equation model on {n_cases} complete cases "
-            f"({n_equations} model equation(s), {n_paths} directed path(s)). "
-        )
+        parts.append(t("sem.report.sample", n=n_cases, loadings=int(is_loading.sum()), paths=n_paths))
+    if len(loading_p) > 1 and prose_at_least(detail, ProseDetail.KEY):
+        parts.append(t("sem.report.loadings", n=sum(p < 0.05 for p in loading_p), total=len(loading_p)))
     if n_paths and prose_at_least(detail, ProseDetail.KEY):
-        p = reg["p-value"].map(_num) if "p-value" in reg.columns else None
-        n_sig = int(sum(1 for v in (p if p is not None else []) if v is not None and v < 0.05))
-        parts.append(f"{n_sig} of {n_paths} directed path(s) reached significance (p &lt; .05). ")
-        est_col = "Est. Std" if "Est. Std" in reg.columns else "Estimate"
-        strongest, best = None, -1.0
-        for _, r in reg.iterrows():
-            mag = abs(_num(r.get(est_col)) or 0.0)
-            if mag > best:
-                strongest, best = r, mag
-        if strongest is not None:
-            lval = display.get(strongest["lval"], strongest["lval"])
-            rval = display.get(strongest["rval"], strongest["rval"])
-            parts.append(
-                f"The strongest effect is {rval} → {lval} "
-                f"({'standardized ' if est_col == 'Est. Std' else ''}β = {_fmt(strongest.get(est_col))}). "
-            )
+        tested = _tested_p_values(reg)
+        n_sig = sum(1 for value in tested if value < 0.05)
+        is_standardized = "Est. Std" in reg.columns
+        estimates = reg["Est. Std" if is_standardized else "Estimate"].map(_num).astype(float)
+        strongest = reg.loc[estimates.abs().idxmax()]
+        value = estimates[strongest.name]
+        path = _path_label(
+            display.get(strongest["lval"], strongest["lval"]), "~", display.get(strongest["rval"], strongest["rval"])
+        )
+        beta = (
+            t("sem.beta_standardized", value=format_r_apa(value))
+            if is_standardized
+            else t("sem.beta", value=format_statistic_apa(value))
+        )
+        if n_paths == 1 and tested:
+            key = "sem.report.single_significant" if n_sig else "sem.report.single_not_significant"
+            parts.append(t(key, path=path, beta=beta))
+        else:
+            tested and parts.append(t("sem.report.significant", n=n_sig, total=len(tested)))
+            parts.append(t("sem.report.strongest", path=path, beta=beta))
     if prose_at_least(detail, ProseDetail.FULL):
-        parts.append("The Std. column gives the standardized solution.")
+        parts.append(t("sem.report.std_column"))
     return "".join(parts)
+
+
+# The fit statistics in the order, wording and format of the confirmatory factor analysis.
+_FIT_FIRST = {"chi2": 0, "DoF": 1, "chi2 p-value": 2, "RMSEA": 3, "CFI": 4, "TLI": 5, "chi2 Baseline": 6}
+_FIT_LABELS = {
+    "chi2": "&chi;&sup2;",
+    "DoF": "df",
+    "chi2 p-value": "sem.fit.p_value",
+    "chi2 Baseline": "sem.fit.baseline_chi2",
+    "DoF Baseline": "sem.fit.baseline_df",
+    "LogLik": "sem.fit.loglik",
+}
+
+
+def _fit_label(name) -> str:
+    label = _FIT_LABELS.get(name, str(name))
+    return t(label) if label.startswith("sem.") else label
+
+
+def _quality_label(name: str, value) -> str:
+    quality = _fit_quality(name, value)
+    return quality if quality == MDASH else t(f"cfa.fit.{quality}")
+
+
+def _fmt_fit(name, value) -> str:
+    number = _num(value)
+    if number is None:
+        return MDASH
+    if name == "chi2 p-value":
+        return format_p_apa(number)
+    if name in ("DoF", "DoF Baseline"):
+        return f"{number:g}"
+    if name in ("chi2", "chi2 Baseline", "AIC", "BIC", "LogLik"):
+        return format_statistic_apa(number)
+    return format_r_apa(number, 3)
 
 
 def _fmt(value) -> str:
@@ -473,6 +543,6 @@ def _fmt(value) -> str:
 
 def _p(value) -> str:
     try:
-        return format_p_apa_exact(float(value))
+        return format_p_apa(float(value))
     except (TypeError, ValueError):
         return "—"

@@ -71,6 +71,25 @@ jobs:
             /usr/libexec/PlistBuddy -c "Set :$key StatPrism" "$PLIST" 2>/dev/null \
               || /usr/libexec/PlistBuddy -c "Add :$key string StatPrism" "$PLIST"
           done
+          # Register the .sp project file so a Finder double-click opens StatPrism (the app itself
+          # receives the path via a QFileOpenEvent -- see launcher.py). Recreate the array so a rerun
+          # stays idempotent. Qt turns the file-open event on only when a document type is declared.
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Delete :CFBundleDocumentTypes" "$PLIST" 2>/dev/null || true
+          $PB -c "Add :CFBundleDocumentTypes array" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0 dict" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0:CFBundleTypeName string StatPrism Project" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0:CFBundleTypeRole string Editor" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0:LSHandlerRank string Owner" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0:CFBundleTypeExtensions array" "$PLIST"
+          $PB -c "Add :CFBundleDocumentTypes:0:CFBundleTypeExtensions:0 string sp" "$PLIST"
+          # The oldest macOS that Qt 6.7 runs on; older ones then say so instead of failing at the start.
+          $PB -c "Delete :LSMinimumSystemVersion" "$PLIST" 2>/dev/null || true
+          $PB -c "Add :LSMinimumSystemVersion string 11.0" "$PLIST"
+          # Nuitka signed the bundle (ad hoc) before the edits above, which made that signature invalid;
+          # macOS would call the downloaded app "damaged". Sign it again, the same way.
+          codesign --force --deep --preserve-metadata=entitlements --sign - "$APP"
+          codesign --verify --deep --verbose=2 "$APP"
           echo "path=$APP" >> "$GITHUB_OUTPUT"
           echo "Normalised bundle: $APP"
 

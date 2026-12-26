@@ -74,9 +74,17 @@ orthogonal <- loadings_phi(lavaan::cfa(model, data = ml_df, orthogonal = TRUE))
 dwls_df <- read.csv(file.path(data_dir, "cfa_dwls_data.csv"), stringsAsFactors = FALSE)
 dwls <- build_studies(dwls_df, "WLSMV")
 # Polychoric ULS: the ordinal estimator. lavaan estimator="ULS" with `ordered=` uses polychoric
-# correlations + ULS -- the trusted match for StatPrism's new polychoric-ULS (loadings / phi only;
-# fit indices are naive on both sides and not benchmarked).
+# correlations + ULS -- the trusted match for StatPrism's polychoric-ULS loadings / phi.
 uls <- loadings_phi(lavaan::cfa(model, data = dwls_df, ordered = cols, estimator = "ULS"))
+# Robust (ULSMV) fit indices: lavaan estimator="ULSMV" gives the mean-and-variance-adjusted
+# (scaled.shifted) chi-square and the scaled CFI/TLI/RMSEA, the trusted match for StatPrism's
+# categorical-Gamma robust fit statistics on the polychoric-ULS fit.
+uls_fit_obj <- lavaan::cfa(model, data = dwls_df, ordered = cols, estimator = "ULSMV")
+# "srmr" (not "srmr_bentler") is the flavour StatPrism's matrix-based SRMR matches for a correlation
+# structure: it averages the standardized residuals over the full lower triangle including the diagonal.
+uls_fm <- lavaan::fitMeasures(uls_fit_obj, c(
+  "chisq.scaled", "df.scaled", "pvalue.scaled", "rmsea.scaled", "cfi.scaled", "tli.scaled", "srmr"
+))
 
 # Second-order factor: a general factor G over the three first-order factors.
 so_model <- "F1 =~ v1 + v2 + v3
@@ -108,6 +116,11 @@ benchmarks <- list(
     cfa_dwls_phi = dwls$phi,
     cfa_uls_loadings = uls$loadings,
     cfa_uls_phi = uls$phi,
+    cfa_uls_fit = list(
+      error = "", chi2 = num(uls_fm[["chisq.scaled"]]), df = num(uls_fm[["df.scaled"]]),
+      p = num(uls_fm[["pvalue.scaled"]]), rmsea = num(uls_fm[["rmsea.scaled"]]),
+      cfi = num(uls_fm[["cfi.scaled"]]), tli = num(uls_fm[["tli.scaled"]]), srmr = num(uls_fm[["srmr"]])
+    ),
     cfa_orthogonal_loadings = orthogonal$loadings,
     cfa_second_order = list(error = "", loadings = so_loadings),
     cfa_cross_loading_loadings = cross$loadings,

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,13 +22,12 @@ from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import DataColumn
 from src.data.data_manager import DATA_MANAGER
-from src.side_area_panel.modules.common.utility import (
-    apply_normalization,
-    ordinal_numeric_cast_warning,
-    smart_comma_join,
-    unique_name,
+from src.side_area_panel.modules.common.utility import apply_normalization, list_error, smart_comma_join, unique_name
+from src.side_area_panel.modules.dp_calculate_scale.dp_calculate_scale_result import (
+    CalculateScaleResult,
+    scale_configs,
+    scale_label,
 )
-from src.side_area_panel.modules.dp_calculate_scale.dp_calculate_scale_result import CalculateScaleResult
 from src.side_area_panel.modules.dp_calculate_scale.dp_calculate_scale_ui import Elements
 
 _ITEM_TYPES = (ColumnType.NUMERIC, ColumnType.ORDINAL)
@@ -58,6 +57,37 @@ def _restore_flipped_face_dtype(column, flipped):
     return flipped, "float"
 
 
+class _ScaleProblem(Exception):
+    """Why one scale cannot be calculated. `incomplete`: an input is only still missing; `field`: the
+    column field to outline in the panel, or "name"."""
+
+    def __init__(self, message, field, incomplete=False):
+        super().__init__(message)
+        self.message = message
+        self.field = field
+        self.incomplete = incomplete
+
+
+class _Output:
+    """The step's output data, shared by its scales: columns keep being found by the name they came in
+    with, whatever another scale has renamed them to."""
+
+    def __init__(self, data):
+        self.data = data.copy()
+        self.names = {name: name for name in data.column_names()}  # input name -> current name
+        self.inverted = set()  # input names already replaced with their inverted values
+        self.to_delete = []
+
+    def column(self, name):
+        return self.data[self.names[name]]
+
+    def rename(self, name, wanted):
+        current = self.names[name]
+        if wanted != current:
+            self.names[name] = unique_name(wanted, set(self.data.column_names()) - {current})
+            self.data.rename_column(current, self.names[name])
+
+
 @log_function
 def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, update):
     cfg = result.config
@@ -65,28 +95,53 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
         data_label=cfg.data_source,
         current_result_id=result.unique_id,
     )
-    # Default to a pass-through so downstream stays valid while inputs are incomplete.
-    result.data = data.copy()
     result.error_message = ""
     result.warnings = []
+    result.notes = []
 
-    question_columns = cfg.column_selector[0] or []
+    # Every scale is computed from the incoming data, so the scales do not affect each other. One that
+    # cannot be calculated (yet) is left out; the others are still added.
+    output = _Output(data)
+    scales = scale_configs(cfg)
+    active = cfg.scales["active"] if cfg.scales else 0
+    problems = []
+    for index, scale in enumerate(scales):
+        prefix = f"{scale_label(scale, index)}: " if len(scales) > 1 else ""
+        try:
+            _add_scale(result, data, output, scale, prefix)
+        except _ScaleProblem as problem:
+            problems.append((prefix + problem.message, problem.incomplete))
+            if index == active and problem.field == "name":
+                elements.name.set_alert()
+            elif index == active:
+                elements.column_selector.set_alert(problem.field)
+    for name in dict.fromkeys(output.to_delete):
+        output.data.remove_column(output.names[name])
+
+    # What is wrong comes first; only when nothing is, the step just waits for the rest of its inputs.
+    errors = [message for message, incomplete in problems if not incomplete]
+    if errors:
+        result.error_message = "\n\n".join(errors)
+    elif problems:
+        result.set_incomplete("\n\n".join(message for message, _ in problems))
+    result.data = output.data.copy()
+    return result
+
+
+def _add_scale(result, data, output, cfg, prefix):
+    """Calculate one scale from the incoming `data` and write it, with what it does to its items, to
+    `output`. Raises _ScaleProblem before changing anything."""
+    selector = cfg.column_selector or []
+    question_columns = (selector[0] if selector else None) or []
     # Optional reverse-keyed items (second selector field); flipped first, then pooled in.
-    flipped_columns = (cfg.column_selector[1] if len(cfg.column_selector) > 1 else None) or []
+    flipped_columns = (selector[1] if len(selector) > 1 else None) or []
     all_item_columns = list(question_columns) + list(flipped_columns)
     if not all_item_columns:
-        elements.column_selector.set_alert(0)
-        result.error_message = "Select at least one item column."
-        return result
+        raise _ScaleProblem("Select at least one item column.", 0, incomplete=True)
 
     available = set(data.column_names())
-    invalid_type = [
-        column for column in all_item_columns if column not in available or data[column].column_type not in _ITEM_TYPES
-    ]
-    if invalid_type:
-        elements.column_selector.set_alert(0)
-        result.error_message = "Calculate Scale accepts numeric or ordinal item columns only."
-        return result
+    if any(c not in available or data[c].column_type not in _ITEM_TYPES for c in all_item_columns):
+        raise _ScaleProblem("Calculate Scale accepts numeric or ordinal item columns only.", 0)
 
     item_values = {}
     invalid_values = []
@@ -95,39 +150,34 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
         if not valid:
             invalid_values.append(column)
     if invalid_values:
-        elements.column_selector.set_alert(0)
-        result.error_message = "Ordinal item values must be parseable as numbers: " + ", ".join(invalid_values)
-        return result
+        raise _ScaleProblem(list_error("Ordinal item values must be parseable as numbers:", invalid_values), 0)
 
     # Reverse-keying is an inversion done on face values, so it is only well-defined for an ordinal with
     # no prescribed order (its face values are already validated numeric above); refuse a flipped
     # ordinal that carries a custom order.
     bad_flip = [c for c in flipped_columns if data[c].column_type == ColumnType.ORDINAL and data[c].order]
     if bad_flip:
-        elements.column_selector.set_alert(1)
-        result.error_message = (
-            "Cannot reverse-key ordinal column(s) with a prescribed order: "
+        raise _ScaleProblem(
+            "Cannot invert ordinal column(s) with an assigned category order: "
             + smart_comma_join([str(c) for c in bad_flip])
-            + ". Reverse only ordinals with no custom order."
+            + ". Set them to Numeric in Preprocess first.",
+            1,
         )
-        return result
 
     scale_name = (cfg.name or "").strip()
     if scale_name == "":
-        elements.name.set_alert()
-        result.error_message = "Enter a name for the scale."
-        return result
-    if scale_name in data.column_names():
+        raise _ScaleProblem("Enter a name for the scale.", "name", incomplete=True)
+    if scale_name in output.data.column_names():
         # A new column cannot reuse an existing name.
-        elements.name.set_alert()
-        result.error_message = f"A column named '{scale_name}' already exists."
-        return result
+        raise _ScaleProblem(f"A column named '{scale_name}' already exists.", "name")
 
-    # Ordinal items are combined using their numeric face values -> warn (consistent with the other
-    # modules that treat ordinals as numeric).
-    cast_ordinals = [c for c in all_item_columns if data[c].column_type == ColumnType.ORDINAL]
-    if cast_ordinals:
-        result.set_warning(ordinal_numeric_cast_warning(cast_ordinals))
+    # The easy mistake when items were already inverted upstream (e.g. in Preprocess).
+    already_inverted = [c for c in flipped_columns if data[c].inverted]
+    if already_inverted:
+        result.set_warning(
+            prefix
+            + list_error("Already inverted; inverting again restores the original direction of:", already_inverted)
+        )
 
     # Reference for reverse-scoring: manual override, else (max + min) over the pooled values
     # of the reverse-keyed columns (same rule as the Invert Scale module).
@@ -139,6 +189,17 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
 
     def _flip(series):
         return flip_reference - series if flip_reference is not None else series
+
+    # A mistyped manual reference moves the inverted items off the scale of the others.
+    if flipped_columns and cfg.flip_reference is not None:
+        answers = pd.concat([item_values[column] for column in all_item_columns], ignore_index=True)
+        inverted = pd.concat([_flip(item_values[column]) for column in flipped_columns], ignore_index=True)
+        if inverted.min() < answers.min() or inverted.max() > answers.max():
+            result.set_note(
+                f"{prefix}With the reference {flip_reference:g}, the inverted answers run from {inverted.min():g} to "
+                f"{inverted.max():g}, while the answers themselves run from {answers.min():g} to "
+                f"{answers.max():g}. Check the reference: it is usually the lowest plus the highest possible answer."
+            )
 
     # Build an aligned numeric frame of all items (raw questions + reverse-scored columns).
     item_series = [item_values[column] for column in question_columns]
@@ -156,7 +217,7 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
     if missing_mode == "Skip respondent":
         allow = missing_fraction == 0
     else:
-        allow = (missing_fraction * 100) <= threshold
+        allow = (missing_fraction * 100).round(9) <= threshold
 
     method = cfg.method or "Sum"
     if method == "Sum":
@@ -180,49 +241,46 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
     # lands after all of them rather than in the middle when reverse-scored items sit earlier.
     names = data.column_names()
     last_item = max(all_item_columns, key=names.index)
-    data.add_column_after(last_item, new_column)
+    output.data.add_column_after(output.names[last_item], new_column)
 
     # Reverse-scored source columns: when "Replace" is on (default), write the flipped values
     # back into those columns in the output so they match what went into the scale. (Skipped
-    # for Delete, where the columns are removed anyway.)
+    # for Delete, where the columns are removed anyway, and for a column another scale has already
+    # replaced.)
     replace_flipped = cfg.replace_flipped if cfg.replace_flipped is not None else True
     action = cfg.questions_action or "Keep"
-    if flipped_columns and replace_flipped and flip_reference is not None and action != "Delete":
+    replaced = set()
+    if replace_flipped and flip_reference is not None and action != "Delete":
+        replaced = {column for column in flipped_columns if column not in output.inverted}
+        output.inverted |= replaced
         for column in flipped_columns:
-            source = data[column]
+            if column not in replaced:
+                continue
+            source = output.column(column)
             source.data_series, source.column_dtype = _restore_flipped_face_dtype(source, _flip(item_values[column]))
             # Reverse-keying an ordinal changes its displayed face values but does not make the
             # source question numeric. With no prescribed order, downstream ordinal analysis infers
             # the new order from those flipped face values.
             source.order = {}
             source.automatically_update_order()
+            source.inverted = not source.inverted
 
     # Decide what happens to the item columns the scale was built from.
-    if action == "Delete":
+    if cfg.color and action != "Delete":  # a blank (transparent) color leaves the items' tags unchanged
         for column in all_item_columns:
-            data.remove_column(column)
+            output.column(column).color = cfg.color
+    if action == "Delete":
+        output.to_delete += all_item_columns  # once all scales are done: another one may use them too
     elif action == "Auto-rename":
-        # Auto-rename already gives a fresh "<scale> Q{i}" name, so no "(flipped)" suffix.
+        # Auto-rename already gives a fresh "<scale> Q{i}" name, so no "(inverted)" suffix.
         for i, column in enumerate(all_item_columns, start=1):
-            if cfg.color:  # a blank (transparent) color leaves the item's existing tag unchanged
-                data[column].color = cfg.color  # tag before rename (column object persists)
-            target = f"{scale_name} Q{i}"
-            if target != column:
-                target = unique_name(target, set(data.column_names()) - {column})
-                data.rename_column(column, target)
+            output.rename(column, f"{scale_name} Q{i}")
     elif action == "Keep":
-        for column in question_columns:
-            if cfg.color:
-                data[column].color = cfg.color
+        label = cfg.inverted_label or "inverted"
         for column in flipped_columns:
-            if cfg.color:
-                data[column].color = cfg.color
-            # Mark a replaced reverse-scored column as flipped in its name.
-            if replace_flipped and flip_reference is not None:
-                new_name = unique_name(f"{column} (flipped)", set(data.column_names()) - {column})
-                data.rename_column(column, new_name)
+            # Say in the name that a replaced column is inverted -- unless this only turned an already
+            # inverted one back. (Projects older than 1.4.0 keep the names their later steps refer to.)
+            if column in replaced and (output.column(column).inverted or label == "flipped"):
+                output.rename(column, f"{column} ({label})")
     else:
         raise ValueError(f"Unknown questions action: {action}")
-
-    result.data = data.copy()
-    return result

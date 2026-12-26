@@ -1,0 +1,98 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026, StatPrism Team
+# This file is distributed under the same license as the StatPrism package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: StatPrism 1.4\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: uk\n"
+"Language-Team: uk <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md:1
+msgid "Steps of older versions"
+msgstr "Кроки попередніх версій"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md:3
+msgid ""
+"Version 1.4.0 replaced several steps. Projects that contain them still "
+"open and work as before, but the steps can no longer be added."
+msgstr ""
+"Версія 1.4.0 замінила кілька кроків. Проєкти, що їх містять, "
+"відкриваються й працюють як раніше, але додати ці кроки вже не можна."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Older step"
+msgstr "Старий крок"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Use instead"
+msgstr "Що використовувати натомість"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Transform Column(s)"
+msgstr "Transform Column(s)"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+#, python-brace-format
+msgid "{doc}`preprocess`: type, recode, order, normalize"
+msgstr "{doc}`preprocess`: тип, перекодування, порядок, нормалізація"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Rename Column(s)"
+msgstr "Rename Column(s)"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+#, python-brace-format
+msgid "{doc}`preprocess`: **Rename...**"
+msgstr "{doc}`preprocess`: **Rename...**"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Invert Scale"
+msgstr "Invert Scale"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+#, python-brace-format
+msgid ""
+"{doc}`preprocess`: **Invert (reverse-score)**, or **Invert first** in "
+"{doc}`calculate-scale`"
+msgstr ""
+"{doc}`preprocess`: **Invert (reverse-score)** або **Invert first** у {doc"
+"}`calculate-scale`"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Outliers within groups, ND outliers"
+msgstr "Outliers within groups, ND outliers"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+#, python-brace-format
+msgid "{doc}`outliers`: the **Scope** setting"
+msgstr "{doc}`outliers`: налаштування **Scope**"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+msgid "Bootstrap Sensitivity"
+msgstr "Bootstrap Sensitivity"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md
+#, python-brace-format
+msgid "{doc}`monte-carlo`"
+msgstr "{doc}`monte-carlo`"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/retired-steps.md:14
+msgid ""
+"Grouped and ND outlier steps become *Outliers* steps when the project is "
+"opened."
+msgstr ""
+"Кроки викидів у межах груп і ND outliers стають кроками *Outliers* під "
+"час відкриття проєкту."
+

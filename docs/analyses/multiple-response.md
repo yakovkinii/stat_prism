@@ -29,8 +29,8 @@ A table with, per option:
 
 - **Selected**: how many respondents chose it.
 - **% of responses**: its share of all selections (these sum to 100%).
-- **% of cases**: its share of respondents who chose at least one option (these sum to more
-  than 100%, since a respondent can pick several).
+- **% of cases**: its share of respondents who chose at least one option (these add up to
+  more than 100% when respondents pick several).
 
 Plus a total row, an optional explanatory note (via the **Verbal report** dropdown), and the
 optional bar chart.

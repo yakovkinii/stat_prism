@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -35,7 +35,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         fields=[
             Field(
                 name="Dependent Variable:",
-                column_type=ColumnType.ORDINAL,
+                column_type=ColumnType.NOMINAL,  # the logistic models predict categories
                 reasonable_number_of_columns=1,
                 allow_only_single_column=True,
             ),

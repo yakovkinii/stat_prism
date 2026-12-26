@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,7 +21,7 @@ from src.side_area_panel.iispwac.iispwac_combobox import IISPWACComboBox
 from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
 from src.side_area_panel.iispwac.iispwac_text_edit import IISPWACLongTextEdit
 from src.side_area_panel.modules.base.base import BaseModulePanel
-from src.side_area_panel.modules.power_analysis.power_analysis_result import SOLVE_FOR, TAILS, TEST_TYPES
+from src.side_area_panel.modules.power_analysis.power_analysis_result import EFFECT_SYMBOL, SOLVE_FOR, TAILS, TEST_TYPES
 
 
 class Elements(ItemInSidePanelWithAutoConfigHolder):
@@ -38,20 +38,28 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         visible_when=lambda kwargs: kwargs.get("solve_for") != "Power",
     )
     effect_size = IISPWACLongTextEdit(
-        label_text="Effect size (d / f / r):",
+        label_text="Effect size:",
+        label_for=lambda kwargs: f"Effect size ({EFFECT_SYMBOL[kwargs.get('test_type') or TEST_TYPES[0]]}):",
         visible_when=lambda kwargs: kwargs.get("solve_for") != "Effect size",
     )
     sample_size = IISPWACLongTextEdit(
-        label_text="Sample size (n per group):",
-        visible_when=lambda kwargs: kwargs.get("solve_for") != "Sample size",
+        label_text="Sample size:",
+        label_for=lambda kwargs: (
+            "Sample size (n per group):"
+            if kwargs.get("test_type") in (None, "Two-sample t-test", "One-way ANOVA")
+            else "Sample size (n):"
+        ),
+        visible_when=lambda kwargs: (kwargs.get("solve_for") or SOLVE_FOR[0]) != "Sample size",
     )
     n_groups = IISPWACLongTextEdit(
-        label_text="Number of groups (ANOVA):",
+        label_text="Number of groups:",
         visible_when=lambda kwargs: kwargs.get("test_type") == "One-way ANOVA",
     )
 
 
 class PowerAnalysis(BaseModulePanel):
+    recalculate_on_create = True  # needs no data, and every input has a default
+
     def setup_ui(self):
         self.init_elements(Elements)
         self.set_label("Power Analysis")

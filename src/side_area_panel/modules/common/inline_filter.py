@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -28,7 +28,7 @@ from src.side_area_panel.modules.dp_filter.filter_logic import (
     filter_target_column,
     removed_positions,
 )
-from src.side_area_panel.modules.dp_filter.filter_values import saved_filter_value_label
+from src.side_area_panel.modules.dp_filter.filter_values import EMPTY_OPERATIONS, saved_filter_value_label
 
 
 def get_inline_filters(result):
@@ -99,7 +99,7 @@ def describe_filter(config) -> str:
         return column
     if spec.get("mode") == "numeric":
         operation = spec.get("operation")
-        if operation in ("is empty", "is not empty"):
+        if operation in EMPTY_OPERATIONS:
             return f"{column} {operation}"
         value = spec.get("value")
         if value not in (None, ""):

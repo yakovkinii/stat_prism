@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 13:20+0100\n"
+"POT-Creation-Date: 2026-12-25 21:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,15 +19,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/rose-plot.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:1
 msgid "Rose Plot"
 msgstr "Rose-плот"
 
-#: ../../analyses/rose-plot.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:3
 msgid "Rose plot example"
 msgstr "Приклад rose-плоту"
 
-#: ../../analyses/rose-plot.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:9
 msgid ""
 "Draws a **rose plot** (a circular bar chart): one bar — a *ray* — per "
 "selected column, its length set by the chosen aggregate of that column. "
@@ -39,11 +38,11 @@ msgstr ""
 "колонки. Це компактний спосіб порівняти багато змінних на одній "
 "радіальній шкалі."
 
-#: ../../analyses/rose-plot.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:13
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../analyses/rose-plot.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:15
 msgid ""
 "To compare the typical level of several items at a glance — for example "
 "the mean of each item in a profile, or the total of each category — on "
@@ -53,29 +52,29 @@ msgstr ""
 "наприклад, середнє кожного пункту в профілі або суму кожної категорії — "
 "на одному круговому графіку замість низки окремих bar-діаграм."
 
-#: ../../analyses/rose-plot.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:19
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/rose-plot.md:21
-msgid "**Columns (numeric / ordinal)**: one to twelve columns, one ray each."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:21
+msgid "**Columns (numeric / ordinal)**: one or more columns, one ray each."
 msgstr ""
-"**Columns (numeric / ordinal)**: від однієї до дванадцяти колонок, по "
-"одному променю на кожну."
+"**Columns (numeric / ordinal)**: одна або кілька колонок, по одному "
+"променю на кожну."
 
-#: ../../analyses/rose-plot.md:22
-msgid "No grouping: the plot summarises each column across all respondents."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:22
+msgid "No grouping: the plot summarizes each column across all respondents."
 msgstr "Без групування: графік підсумовує кожну колонку за всіма респондентами."
 
-#: ../../analyses/rose-plot.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:24
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/rose-plot.md:26
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:26
 msgid "Aggregate"
 msgstr "Агрегування"
 
-#: ../../analyses/rose-plot.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:27
 msgid ""
 "**Mean**, **Sum**, or **Median** — the statistic that sets each ray's "
 "length. Each column is aggregated over all respondents; ordinal columns "
@@ -86,11 +85,11 @@ msgstr ""
 "колонки читаються як їхні числові значення, а нечислові клітинки "
 "ігноруються."
 
-#: ../../analyses/rose-plot.md:31
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:31
 msgid "Scale"
 msgstr "Шкала"
 
-#: ../../analyses/rose-plot.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:32
 msgid ""
 "**Scale min** and **Scale max** set the radial axis limits. Left blank, "
 "they are chosen automatically from the data (the minimum is clamped to 0 "
@@ -100,61 +99,61 @@ msgstr ""
 "порожніми, вони обираються автоматично за даними (мінімум встановлюється "
 "на 0, коли всі значення невід'ємні)."
 
-#: ../../analyses/rose-plot.md:35
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:35
 msgid "Plot settings"
 msgstr "Параметри графіка"
 
-#: ../../analyses/rose-plot.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:36
 msgid ""
-"**Colors** — the colour map for the rays (`hsv`, `twilight`, `rainbow`, "
-"`turbo`, or **Auto** for the StatPrism palette). **Ray values** prints "
+"**Colors** — the color map for the rays (`hsv`, `twilight`, `rainbow`, "
+"`turbo`, or **Auto** for the StatPrism palette). **Show values** prints "
 "each ray's aggregate just outside the rim; **Decimal places** rounds "
 "those printed values to a fixed number of places — by default one more "
 "than the data's own precision (so an aggregate such as the mean keeps a "
-"useful digit), or **Off** for the full value — and **Value label "
-"distance** moves them further out from the rim. **Angular gap** adds "
-"space between the rays. **Trim long labels** shortens long column names "
-"in the legend. **Group shading** shades alternating blocks of *N* rays — "
-"and the matching legend rows — so groups are easy to count when there are"
-" many columns (off by default; **Shade color** and **Shade alpha** tune "
-"the band when it is on). The shared figure controls (size, fonts, "
-"colours) also apply."
+"useful digit), or **Off** for the full value — and **Value distance** "
+"moves them further out from the rim. **Ray gap** adds space between the "
+"rays. **Trim long labels** shortens long column names in the legend. "
+"**Group shading** shades alternating blocks of *N* rays — and the "
+"matching legend rows — so groups are easy to count when there are many "
+"columns (off by default; **Shade color** and **Shade opacity** tune the "
+"band when it is on). The shared figure controls (size, fonts, colors) "
+"also apply."
 msgstr ""
 "**Colors** — мапа кольорів для променів (`hsv`, `twilight`, `rainbow`, "
-"`turbo` або **Auto** для палітри StatPrism). **Ray values** друкує "
+"`turbo` або **Auto** для палітри StatPrism). **Show values** друкує "
 "агрегат кожного променя одразу за обідком; **Decimal places** округлює ці"
 " надруковані значення до фіксованої кількості знаків — за замовчуванням "
 "на один більше за точність самих даних (щоб агрегат, як-от середнє, "
-"зберіг корисну цифру), або **Off** для повного значення — а **Value label"
-" distance** відсуває їх далі від обідка. **Angular gap** додає проміжок "
-"між променями. **Trim long labels** скорочує довгі назви колонок у "
-"легенді. **Group shading** затінює почергові блоки з *N* променів — і "
-"відповідні рядки легенди — щоб групи було легко рахувати, коли колонок "
-"багато (за замовчуванням вимкнено; **Shade color** і **Shade alpha** "
-"налаштовують смугу, коли її ввімкнено). Також застосовуються спільні "
-"елементи керування графіком (розмір, шрифти, кольори)."
+"зберіг корисну цифру), або **Off** для повного значення — а **Value "
+"distance** відсуває їх далі від обідка. **Ray gap** додає проміжок між "
+"променями. **Trim long labels** скорочує довгі назви колонок у легенді. "
+"**Group shading** затінює почергові блоки з *N* променів — і відповідні "
+"рядки легенди — щоб групи було легко рахувати, коли колонок багато (за "
+"замовчуванням вимкнено; **Shade color** і **Shade opacity** налаштовують "
+"смугу, коли її ввімкнено). Також застосовуються спільні елементи "
+"керування графіком (розмір, шрифти, кольори)."
 
-#: ../../analyses/rose-plot.md:47
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:47
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/rose-plot.md:49
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:49
 msgid ""
-"A **rose plot** figure: one colour-coded ray per column, each ray "
-"identified by colour in the legend, with its aggregate value printed at "
-"the rim (when **Ray values** is on)."
+"A **rose plot** figure: one color-coded ray per column, each ray "
+"identified by color in the legend, with its aggregate value printed at "
+"the rim (when **Show values** is on)."
 msgstr ""
 "Графік **rose-плот**: по одному кольоровому променю на колонку; кожен "
 "промінь позначено кольором у легенді, а його агрегат надруковано біля "
-"обідка (коли ввімкнено **Ray values**)."
+"обідка (коли ввімкнено **Show values**)."
 
-#: ../../analyses/rose-plot.md:52
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:52
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/rose-plot.md:54
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:54
 msgid ""
-"Each ray is identified by its **colour** (see the legend), not by a "
+"Each ray is identified by its **color** (see the legend), not by a "
 "number, so column names that already contain numbers do not clash with "
 "ray labels."
 msgstr ""
@@ -162,11 +161,11 @@ msgstr ""
 " назви колонок, що вже містять числа, не конфліктують із підписами "
 "променів."
 
-#: ../../analyses/rose-plot.md:56
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:56
 msgid "Columns with no numeric values to aggregate are dropped from the plot."
 msgstr "Колонки без числових значень для агрегування вилучаються з графіка."
 
-#: ../../analyses/rose-plot.md:57
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/rose-plot.md:57
 msgid ""
 "The plot embeds directly in copied and exported output, like every other "
 "StatPrism figure."

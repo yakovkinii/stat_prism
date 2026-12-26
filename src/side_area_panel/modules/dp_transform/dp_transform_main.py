@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,9 +20,9 @@ import pandas as pd
 
 from src.common.constant import ColumnType
 from src.common.decorators import log_function
-from src.data.data import category_display_value
+from src.data.data import category_display_value, is_empty_value
 from src.data.data_manager import DATA_MANAGER
-from src.side_area_panel.modules.common.utility import apply_normalization, ordinal_numeric_cast_warning, unique_name
+from src.side_area_panel.modules.common.utility import apply_normalization, unique_name
 from src.side_area_panel.modules.dp_transform.dp_transform_result import TransformResult
 from src.side_area_panel.modules.dp_transform.dp_transform_ui import Elements
 
@@ -68,7 +68,9 @@ def _remap_prescribed_order(order, mapping):
     remapped = {}
     for raw, _rank in sorted(order.items(), key=lambda item: item[1]):
         value = _mapped_value(raw, mapping)
-        value = value if pd.isna(value) else str(value)
+        if is_empty_value(value):
+            continue  # recoded to missing: no longer a category
+        value = str(value)
         if value not in remapped:
             remapped[value] = len(remapped) + 1
     return remapped
@@ -95,13 +97,13 @@ def _ordinal_flip_error(column, spec):
     if _flip_target_type(column, spec) != ColumnType.ORDINAL or not spec.get("flip"):
         return None
     if spec.get("order"):
-        return f"Cannot flip '{column.column_name}' after assigning an explicit ordinal order."
+        return f"Cannot invert '{column.column_name}' after assigning a category order."
     if column.column_type == ColumnType.ORDINAL and column.order:
-        return f"Cannot flip ordinal column '{column.column_name}' because it has a prescribed order."
+        return f"Cannot invert ordinal column '{column.column_name}' because it has an assigned category order."
     series = _mapped_series(column, spec)
     numeric = pd.to_numeric(series, errors="coerce")
     if bool((numeric.isna() & _non_empty(series)).any()):
-        return f"Cannot flip '{column.column_name}' because its ordinal face values are not numeric."
+        return f"Cannot invert '{column.column_name}' because its labels are not numbers."
     return None
 
 
@@ -117,11 +119,12 @@ def dp_transform_main(elements: Elements, result: TransformResult, update):
     result.data = new_data
     result.error_message = ""
     result.warnings = []
+    result.notes = []
 
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select at least one column."
+        result.set_incomplete("Select at least one column.")
         return result
 
     valid = [c for c in selected if c in new_data.column_names()]
@@ -137,12 +140,6 @@ def dp_transform_main(elements: Elements, result: TransformResult, update):
             elements.column_selector.set_alert(0)
             result.error_message = error
             return result
-
-    # Flipping an ordinal uses its numeric face values -> warn (consistent with Invert / Calculate
-    # Scale, the other modules that treat ordinals as numeric).
-    cast_ordinals = [c for c in valid if _flip_casts_ordinal(data[c], spec)]
-    if cast_ordinals:
-        result.set_warning(ordinal_numeric_cast_warning(cast_ordinals))
 
     # The same spec is applied to every selected column; renaming only makes sense for one.
     single = len(valid) == 1
@@ -181,6 +178,7 @@ def _transform_column(new_data, column_name, spec, rename):
             col.data_series, col.column_dtype = _restore_flipped_face_dtype(col, reference - numeric)
             col.order = {}
             flipped_ordinal = True
+            col.inverted = not col.inverted
 
     if ctype == ColumnType.NUMERIC:
         coerced = pd.to_numeric(col.data_series, errors="coerce")
@@ -206,9 +204,8 @@ def _transform_column(new_data, column_name, spec, rename):
         if spec.get("order"):
             col.order = {}
             for raw in spec["order"]:
-                value = _mapped_value(raw, mapping)
-                value = value if pd.isna(value) else str(value)
-                if value not in col.order:
+                value = str(raw)  # the order lists the values as they are after the recoding
+                if value not in col.order and not is_empty_value(raw):
                     col.order[value] = len(col.order) + 1
         elif not flipped_ordinal and (mapping or col.order):
             col.order = _remap_prescribed_order(col.order, mapping)
