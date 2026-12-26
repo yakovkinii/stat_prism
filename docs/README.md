@@ -1,17 +1,13 @@
----
-orphan: true
----
-
 # Building the docs
 
 The StatPrism user guide is built with **Sphinx** + **MyST** (Markdown). It is hosted on
-**Read the Docs**, which rebuilds automatically on every push and produces the web, **PDF**,
-and ePub versions (see `.readthedocs.yaml` at the repo root).
+**Read the Docs**, which rebuilds automatically on every push (web only; see
+`.readthedocs.yaml` at the repo root).
 
 ## Edit
 
-Content lives in `docs/*.md` and `docs/analyses/*.md`. This is a **text-only** guide (no
-screenshots). Add new pages to the relevant `toctree` in `index.md` (or `analyses/index.md`).
+Content lives in `docs/*.md`, `docs/data-processing/`, `docs/analyses/` and `docs/guides/`; the few
+screenshots are in `docs/_static/img/`. Add new pages to the `toctree` of the relevant `index.md`.
 
 ## Build locally (optional)
 
@@ -20,11 +16,12 @@ pip install -r docs/requirements.txt
 sphinx-build -b html docs docs/_build/html
 ```
 
-Open `docs/_build/html/index.html`. To preview the PDF build you also need a LaTeX
-toolchain; on Read the Docs this is handled for you.
+Open `docs/_build/html/index.html`.
 
 ## Versions & languages
 
 - Read the Docs maps git branches/tags to documentation versions.
-- The guide is English first; a Ukrainian translation can be added later via Sphinx's
-  gettext workflow as a separate RTD language.
+- The guide is English first. The Ukrainian translation is in `docs/locales/uk` (gettext, one `.po` file
+  per page) and is a separate RTD language. After editing a page, update it with
+  `sphinx-build -b gettext docs docs/_build/gettext` and
+  `sphinx-intl update -p docs/_build/gettext -l uk -d docs/locales --no-obsolete`.

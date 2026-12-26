@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -40,6 +40,7 @@ class CFAStudyConfig:
     interpretation = attrs.field(default=None)
     number_columns = attrs.field(default=None)
     plots = attrs.field(default=None)
+    factor_names = attrs.field(default=None)
 
     def __getstate__(self):
         return {field.name: getattr(self, field.name) for field in attrs.fields(type(self))}
@@ -71,6 +72,9 @@ class CFAResult(BaseResult):
         # Residual-based correlated-residual suggestions from the last fit: [(item_a, item_b, score)].
         # The "Apply correlated residuals" element reads this to offer them for application.
         self.suggested_residual_correlations = []
+        # Items of each factor that load on it negatively in the last fit; "Create a scale from each
+        # factor" inverts them.
+        self.reversed_items = []
         self.update_description()
         self.set_placeholder()
 

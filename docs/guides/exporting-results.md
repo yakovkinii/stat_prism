@@ -37,7 +37,12 @@ copying – results are rendered in whatever language and theme are active.
 **File ▸ Export Report (HTML)…** writes a single `.html` file with every table and figure built in.
 It needs no other files, so you can open it in any web browser, email it, or print it to PDF.
 
+## Saving a figure as an image
+
+Click the **download button** on a figure and choose **PNG, 300 dpi** or **600 dpi** (the resolutions
+journals usually ask for) or **SVG**, a vector format that stays sharp at any size.
+
 ## Exporting the data
 
-**File ▸ Export data to Excel** saves the current (cleaned) table to `.xlsx`, with each column
+**Export to Excel** on the card of a data step saves its (cleaned) table to `.xlsx`, with each column
 header painted in its color tag, which helps when sharing or double-checking in another program.

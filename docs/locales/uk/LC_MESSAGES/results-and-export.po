@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,37 +19,34 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../results-and-export.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:1
 msgid "Results & export"
 msgstr "Результати та експорт"
 
-#: ../../results-and-export.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:3
 msgid ""
 "Everything you compute appears as a **result card** in the large area on "
 "the left. This page covers reading, customizing, and getting those "
 "results out, especially into Word for a report or article."
 msgstr ""
 "Усе, що ви обчислюєте, з'являється як **картка результату** у великій "
-"області ліворуч. Ця сторінка охоплює читання, налаштування та виведення цих "
-"результатів, особливо у Word для звіту чи статті."
+"області ліворуч. Ця сторінка охоплює читання, налаштування та виведення "
+"цих результатів, особливо у Word для звіту чи статті."
 
-#: ../../results-and-export.md:6
-msgid "Result cards and tabs"
-msgstr "Картки результатів і вкладки"
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:6
+msgid "Result cards"
+msgstr "Картки результатів"
 
-#: ../../results-and-export.md:8
-msgid "Each analysis produces one **result card**."
-msgstr "Кожен аналіз створює одну **картку результату**."
-
-#: ../../results-and-export.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:8
 msgid ""
-"A card can hold several **elements** – tables and plots – shown as tabs "
-"you can switch between."
+"Each analysis produces one **result card** with its tables and plots. "
+"Double-click the card, or use its arrow, to fold it."
 msgstr ""
-"Картка може містити кілька **елементів** – таблиць і графіків – показаних як "
-"вкладки, між якими можна перемикатися."
+"Кожен аналіз створює одну **картку результату** зі своїми таблицями та "
+"графіками. Двічі клацніть картку або натисніть її стрілку, щоб згорнути "
+"її."
 
-#: ../../results-and-export.md:11
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:10
 msgid ""
 "**Rename a study** by clicking its title and typing a new name (press "
 "Enter or click away to finish). The name is used on the card and in the "
@@ -62,93 +58,109 @@ msgstr ""
 "використовується на картці та у скопійованому/експортованому звіті. Для "
 "кроків обробки даних мітка `[Data N]` зберігається автоматично."
 
-#: ../../results-and-export.md:14
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:13
+#, python-brace-format
 msgid ""
-"Results update automatically when you change a setting or an upstream "
-"data step."
+"Results update when you change a setting. After a change in an earlier "
+"data step they update automatically or are marked as needing "
+"recalculation (see {doc}`projects-and-settings`)."
 msgstr ""
-"Результати оновлюються автоматично, коли ви змінюєте налаштування чи "
-"попередній крок обробки даних."
+"Результати оновлюються, коли ви змінюєте налаштування. Після зміни на "
+"попередньому кроці обробки даних вони оновлюються автоматично або "
+"позначаються як такі, що потребують переобчислення (див. {doc}`projects-"
+"and-settings`)."
 
-#: ../../results-and-export.md:16
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:15
+msgid ""
+"A long calculation shows a window with a **Cancel** button; the previous "
+"result stays."
+msgstr ""
+"Під час тривалого обчислення з'являється вікно з кнопкою **Cancel**; "
+"попередній результат залишається."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:17
 msgid "Customizing plots"
 msgstr "Налаштування графіків"
 
-#: ../../results-and-export.md:18
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:19
+#, python-brace-format
 msgid ""
-"Plots have their own controls: typically colors, axis titles, gridlines, "
-"the title/axis layout, and the figure size. Adjust these before exporting"
-" so the figure looks right in your document."
+"Click a plot to open its settings: ready-made styles, colors and lines, "
+"texts, axes, and size. The look of one plot can be applied to all the "
+"others. See {doc}`guides/configuring-figures`."
 msgstr ""
-"Графіки мають власні елементи керування: зазвичай кольори, назви осей, лінії "
-"сітки, компонування заголовка/осей та розмір рисунка. Налаштуйте їх перед "
-"експортом, щоб рисунок добре виглядав у вашому документі."
+"Натисніть на графік, щоб відкрити його налаштування: готові стилі, "
+"кольори та лінії, тексти, осі й розмір. Вигляд одного графіка можна "
+"застосувати до всіх інших. Див. {doc}`guides/configuring-figures`."
 
-#: ../../results-and-export.md:22
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:22
 msgid "APA-style tables"
 msgstr "Таблиці у стилі APA"
 
-#: ../../results-and-export.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:24
 msgid ""
 "Tables are formatted in **APA** style (clean rules, italicized statistics"
 " where appropriate), so they require minimal reformatting in a "
-"manuscript."
+"manuscript. Significant *p*-values are shown as < .05, < .01, or < .001 "
+"and the others exactly. Values that cannot be larger than 1, such as *p*,"
+" *r*, or Cramér's *V*, have no zero before the decimal point."
 msgstr ""
-"Таблиці оформлено у стилі **APA** (акуратні лінії, курсив для статистик там, "
-"де це доречно), тож у рукописі вони потребують мінімального переформатування."
+"Таблиці оформлено у стилі **APA** (акуратні лінії, курсив для статистик "
+"там, де це доречно), тож у рукописі вони потребують мінімального "
+"переформатування. Значущі *p*-значення показано як < .05, < .01 або < "
+".001, а решту – точно. Значення, що не можуть перевищувати 1, як-от *p*, "
+"*r* або *V* Крамера, не мають нуля перед десятковою крапкою."
 
-#: ../../results-and-export.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:29
 msgid "Copy everything into Word"
 msgstr "Скопіюйте все у Word"
 
-#: ../../results-and-export.md:29
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:31
 msgid "To copy all results into a report:"
 msgstr "Щоб скопіювати всі результати у звіт:"
 
-#: ../../results-and-export.md:31
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:33
 msgid "**File ▸ Copy All Results.**"
 msgstr "**File ▸ Copy All Results.**"
 
-#: ../../results-and-export.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:34
 msgid "Switch to Word (or another rich-text editor) and **paste**."
-msgstr ""
-"Перейдіть у Word (чи інший редактор форматованого тексту) і **вставте**."
+msgstr "Перейдіть у Word (чи інший редактор форматованого тексту) і **вставте**."
 
-#: ../../results-and-export.md:34
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:36
 msgid ""
 "Tables paste as real, editable tables; plots paste as embedded images. "
 "This copies *all* result cards at once in the order they appear."
 msgstr ""
-"Таблиці вставляються як справжні редаговані таблиці; графіки вставляються як "
-"вбудовані зображення. Так копіюються *всі* картки результатів одразу в "
-"порядку їх появи."
+"Таблиці вставляються як справжні редаговані таблиці; графіки вставляються"
+" як вбудовані зображення. Так копіюються *всі* картки результатів одразу "
+"в порядку їх появи."
 
-#: ../../results-and-export.md:37
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:39
 msgid "A StatPrism result and the same result pasted into Word, side by side"
 msgstr "Результат StatPrism і той самий результат, вставлений у Word, поруч"
 
-#: ../../results-and-export.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:43
 msgid ""
 "A StatPrism result (left) and the same tables and figure pasted into Word"
 " (right)."
 msgstr ""
-"Результат StatPrism (ліворуч) і ті самі таблиці та рисунок, вставлені у Word "
-"(праворуч)."
+"Результат StatPrism (ліворуч) і ті самі таблиці та рисунок, вставлені у "
+"Word (праворуч)."
 
-#: ../../results-and-export.md:44
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:46
 msgid "Regular paste vs. Paste Special"
 msgstr "Звичайне вставлення проти Paste Special"
 
-#: ../../results-and-export.md:46
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:48
 msgid "**Regular paste** (Ctrl+V) works well for most reports."
 msgstr "**Звичайне вставлення** (Ctrl+V) добре працює для більшості звітів."
 
-#: ../../results-and-export.md:47
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:49
 msgid "For more precise formatting, use **Paste Special ▸ HTML Format**."
-msgstr ""
-"Для точнішого форматування використовуйте **Paste Special ▸ HTML Format**."
+msgstr "Для точнішого форматування використовуйте **Paste Special ▸ HTML Format**."
 
-#: ../../results-and-export.md:50
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:52
 msgid ""
 "**Remove the paragraph indent before pasting tables.** Word applies a "
 "default first-line/left indent to body text, which distorts pasted tables"
@@ -156,14 +168,14 @@ msgid ""
 "Paragraph) for the area you paste into – or select the pasted tables and "
 "clear their indent – and they will line up correctly."
 msgstr ""
-"**Видаліть абзацний відступ перед вставленням таблиць.** Word застосовує до "
-"основного тексту типовий відступ першого рядка/лівого краю, що спотворює "
-"вставлені таблиці (колонки зсуваються або виходять за межі сторінки). "
-"Встановіть відступ на **0** (Home ▸ Paragraph) для області, у яку ви "
-"вставляєте, – або виділіть вставлені таблиці та очистьте їхній відступ – і "
-"вони вирівняються правильно."
+"**Видаліть абзацний відступ перед вставленням таблиць.** Word застосовує "
+"до основного тексту типовий відступ першого рядка/лівого краю, що "
+"спотворює вставлені таблиці (колонки зсуваються або виходять за межі "
+"сторінки). Встановіть відступ на **0** (Home ▸ Paragraph) для області, у "
+"яку ви вставляєте, – або виділіть вставлені таблиці та очистьте їхній "
+"відступ – і вони вирівняються правильно."
 
-#: ../../results-and-export.md:57
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:59
 msgid ""
 "Set the language (**Settings ▸ Language**) and plot theme (**Settings ▸ "
 "Plot theme**) **before** copying – results are rendered in the current "
@@ -173,130 +185,52 @@ msgstr ""
 "Plot theme**) **перед** копіюванням – результати відтворюються поточною "
 "мовою та з поточною темою."
 
-#: ../../results-and-export.md:61
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:63
 msgid "Export a self-contained report"
 msgstr "Експортуйте самодостатній звіт"
 
-#: ../../results-and-export.md:63
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:65
 msgid ""
 "**File ▸ Export Report (HTML)…** writes a single `.html` file containing "
 "every result –  tables and figures (images embedded inline). It needs no "
 "other files, so you can archive it, email it, or open it in a browser and"
 " print to PDF. It is also suitable as a supplement to a manuscript."
 msgstr ""
-"**File ▸ Export Report (HTML)…** записує один файл `.html`, що містить усі "
-"результати – таблиці та рисунки (зображення вбудовано безпосередньо). Йому "
-"не потрібні інші файли, тож ви можете заархівувати його, надіслати поштою "
-"або відкрити у браузері та роздрукувати у PDF. Він також підходить як "
-"додаток до рукопису."
+"**File ▸ Export Report (HTML)…** записує один файл `.html`, що містить "
+"усі результати – таблиці та рисунки (зображення вбудовано безпосередньо)."
+" Йому не потрібні інші файли, тож ви можете заархівувати його, надіслати "
+"поштою або відкрити у браузері та роздрукувати у PDF. Він також підходить"
+" як додаток до рукопису."
 
-#: ../../results-and-export.md:68
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:70
 msgid "Export data to Excel"
 msgstr "Експортуйте дані в Excel"
 
-#: ../../results-and-export.md:70
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:72
 msgid ""
-"You can export the current data table to `.xlsx`, with each column header"
-" painted in its color tag, which helps when sharing a cleaned dataset or "
-"checking it independently in another tool."
+"Click **Export to Excel** on the **Raw Data** card or on the card of any "
+"data step to save its table to `.xlsx`, with each column header painted "
+"in its color tag, which helps when sharing a cleaned dataset or checking "
+"it independently in another tool."
 msgstr ""
-"Ви можете експортувати поточну таблицю даних у `.xlsx`, де заголовок кожної "
-"колонки пофарбовано в її кольорову мітку, що допомагає ділитися очищеним "
-"набором даних або незалежно перевіряти його в іншому інструменті."
+"Натисніть **Export to Excel** на картці **Raw Data** або на картці "
+"будь-якого кроку обробки даних, щоб зберегти його таблицю у `.xlsx`, де "
+"заголовок кожної колонки пофарбовано в її кольорову мітку, що допомагає "
+"ділитися очищеним набором даних або незалежно перевіряти його в іншому "
+"інструменті."
 
-#: ../../results-and-export.md:73
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:75
 msgid "Resolution note"
 msgstr "Зауваження щодо роздільної здатності"
 
-#: ../../results-and-export.md:75
+#: ../../../../../../../../../../pc/stat_prism/docs/results-and-export.md:77
 msgid ""
 "Exported plots are rendered at higher resolution than they appear on "
-"screen, so pasted and exported figures remain sharp in print."
+"screen, so pasted and exported figures remain sharp in print. To save one"
+" figure as a PNG or SVG file, use the download button next to it."
 msgstr ""
-"Експортовані графіки відтворюються з вищою роздільною здатністю, ніж вони "
-"виглядають на екрані, тож вставлені та експортовані рисунки лишаються "
-"чіткими в друці."
-
-#~ msgid ""
-#~ "Everything you compute appears as a "
-#~ "**result card** in the large area "
-#~ "on the left. This page covers "
-#~ "reading, customizing, and getting those "
-#~ "results out — especially into Word "
-#~ "for a report or article."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "A card can hold several **elements** "
-#~ "— tables and plots — shown as "
-#~ "tabs you can switch between."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Plots have their own controls — "
-#~ "typically colors, axis titles, gridlines, "
-#~ "the title/axis layout, and the figure"
-#~ " size. Adjust these before exporting "
-#~ "so the figure looks right in your"
-#~ " document."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Tables are formatted in **APA** style"
-#~ " (clean rules, italicized statistics where"
-#~ " appropriate), so they drop into a"
-#~ " manuscript with minimal reformatting."
-#~ msgstr ""
-
-#~ msgid "The fastest path to a report:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Remove the paragraph indent before "
-#~ "pasting tables.** Word applies a default"
-#~ " first-line/left indent to body text,"
-#~ " which distorts pasted tables (columns "
-#~ "drift or overflow the page). Set "
-#~ "the indent to **0** (Home ▸ "
-#~ "Paragraph) for the area you paste "
-#~ "into — or select the pasted tables"
-#~ " and clear their indent — and "
-#~ "they will line up correctly."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Set the language (**Settings ▸ "
-#~ "Language**) and plot theme (**Settings ▸"
-#~ " Plot theme**) **before** copying — "
-#~ "results are rendered in the current "
-#~ "language and theme."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**File ▸ Export Report (HTML)…** writes"
-#~ " a single `.html` file containing "
-#~ "every result — tables and figures "
-#~ "(images embedded inline). It needs no"
-#~ " other files, so you can archive "
-#~ "it, email it, or open it in "
-#~ "a browser and print to PDF. It's"
-#~ " also a convenient supplement to a"
-#~ " manuscript."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "You can export the current data "
-#~ "table to `.xlsx`, with each column "
-#~ "header painted in its color tag —"
-#~ " handy for sharing a cleaned dataset"
-#~ " or for independent checking in "
-#~ "another tool."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Exported plots are rendered at higher"
-#~ " resolution than they appear on "
-#~ "screen, so pasted and exported figures"
-#~ " stay crisp in print."
-#~ msgstr ""
+"Експортовані графіки відтворюються з вищою роздільною здатністю, ніж на "
+"екрані, тож вставлені та експортовані рисунки лишаються чіткими в друці. "
+"Щоб зберегти окремий рисунок як файл PNG або SVG, скористайтеся кнопкою "
+"завантаження поруч із ним."
 

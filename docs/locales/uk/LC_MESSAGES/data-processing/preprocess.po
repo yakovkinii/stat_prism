@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,79 +19,199 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../data-processing/preprocess.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:1
 msgid "Preprocess"
 msgstr "Попередня обробка"
 
-#: ../../data-processing/preprocess.md:3
-#, python-brace-format
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:3
 msgid ""
-"A **batch** column set-up step: configure several columns at once – for "
-"each, recode values, set its **type** (Nominal / Ordinal / Numeric) with "
-"an ordinal **order**, **rename** it, give it a **color tag**, or mark it "
-"for **removal**. It performs many {doc}`transform` edits in one place, "
-"which is useful immediately after import for tidying a whole dataset. (It"
-" will not remove every column; at least one is always kept.)"
+"Set up columns in one place, right after import: recode answers, set "
+"types, rename, invert, color and delete."
 msgstr ""
-"Крок **пакетного** налаштування колонок: налаштуйте кілька колонок одразу – "
-"для кожної перекодуйте значення, задайте її **тип** (Номінальний / "
-"Порядковий / Числовий) з порядковим **порядком**, **перейменуйте** її, "
-"надайте їй **кольорову позначку** або позначте для **видалення**. Він "
-"виконує багато правок {doc}`transform` в одному місці, що зручно одразу "
-"після імпорту для впорядкування всього набору даних. (Він не видалить кожну "
-"колонку; принаймні одна завжди зберігається.)"
+"Налаштуйте колонки в одному місці одразу після імпорту: перекодуйте "
+"відповіді, задайте типи, перейменуйте, інвертуйте, позначте кольором і "
+"видаліть зайве."
 
-#: ../../data-processing/preprocess.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:6
+msgid "Select columns"
+msgstr "Вибір колонок"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:8
 msgid ""
-"Each column card has a **keep** checkbox (first), then the column "
-"**name** – click it to rename in place (press **Tab** in the empty field "
-"to fill in the original name), a **color** swatch, a copy-from-above "
-"button and a reset button. Below sit **Map values...** and the **type** "
-"dropdown side by side, with an **Order...** button (ordinal columns "
-"only). The Map values and Order buttons are highlighted when a mapping or"
-" a custom order is in effect; each of their pop-ups has a **Reset** "
-"button to clear it."
+"The list shows every column. Click one to select it, **Ctrl-click** to "
+"add another, **Shift-click** for a range. Selected rows carry a tick, and"
+" the table scrolls to the column you picked. Whatever you change below "
+"the list applies to the **whole selection**, so a block of questions with"
+" the same answers needs setting up only once."
 msgstr ""
-"Кожна картка колонки має checkbox **keep** (перший), потім **назву** колонки "
-"– натисніть на неї, щоб перейменувати на місці (натисніть **Tab** у "
-"порожньому полі, щоб підставити оригінальну назву), зразок **кольору**, "
-"кнопку копіювання зверху та кнопку скидання. Нижче розміщені **Map "
-"values...** і dropdown **типу** поруч, із кнопкою **Order...** (лише для "
-"порядкових колонок). Кнопки Map values та Order підсвічуються, коли діє "
-"відображення значень або власний порядок; кожне їхнє спливне вікно має "
-"кнопку **Reset**, щоб його очистити."
+"Список показує всі колонки. Натисніть на колонку, щоб вибрати її, **Ctrl-"
+"click** – щоб додати ще одну, **Shift-click** – щоб вибрати діапазон. "
+"Вибрані рядки мають позначку, а таблиця прокручується до вибраної "
+"колонки. Усе, що ви змінюєте під списком, застосовується до **всього "
+"вибору**, тож блок запитань з однаковими відповідями достатньо "
+"налаштувати один раз."
 
-#~ msgid ""
-#~ "A **batch** column set-up step: "
-#~ "configure several columns at once — "
-#~ "for each, recode values, set its "
-#~ "**type** (Nominal / Ordinal / Numeric)"
-#~ " with an ordinal **order**, **rename** "
-#~ "it, give it a **color tag**, or"
-#~ " mark it for **removal**. Think of"
-#~ " it as doing many {doc}`transform` "
-#~ "edits in one place; handy right "
-#~ "after import to tidy a whole "
-#~ "dataset. (It won't remove every column"
-#~ " — at least one is always "
-#~ "kept.)"
-#~ msgstr ""
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:13
+msgid "Only the settings that make sense for the selection are shown:"
+msgstr "Показано лише ті налаштування, що мають сенс для вибраних колонок:"
 
-#~ msgid ""
-#~ "Each column card has a **keep** "
-#~ "checkbox (first), then the column "
-#~ "**name** — click it to rename in"
-#~ " place (press **Tab** in the empty"
-#~ " field to fill in the original "
-#~ "name), a **color** swatch, a copy-"
-#~ "from-above button and a reset button."
-#~ " Below sit **Map values...** and the"
-#~ " **type** dropdown side by side, with"
-#~ " an **Order...** button (ordinal columns"
-#~ " only). The Map values and Order "
-#~ "buttons are highlighted when a mapping"
-#~ " or a custom order is in "
-#~ "effect; each of their pop-ups has"
-#~ " a **Reset** button to clear it."
-#~ msgstr ""
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:15
+msgid "**Type**: Nominal, Ordinal or Numeric, and next to it the **color** tag."
+msgstr "**Type**: Nominal, Ordinal або Numeric, а поруч – **кольорова** мітка."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:16
+msgid "**Recode...**: replace values with new ones (see below)."
+msgstr "**Recode...**: заміна значень на нові (див. нижче)."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:17
+msgid "**Order...**: the order of the categories."
+msgstr "**Order...**: порядок категорій."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:18
+msgid ""
+"**Rename**: click the name of a single column to edit it; with several "
+"selected, **Rename...** changes all of them with one rule (see below)."
+msgstr ""
+"**Rename**: натисніть на назву однієї колонки, щоб змінити її; якщо "
+"вибрано кілька, **Rename...** змінює їх усі за одним правилом (див. "
+"нижче)."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:20
+msgid ""
+"**Normalize**: numeric columns. Z-score, Stanine (1–9), Center, Min-max, "
+"Log, or Rank."
+msgstr ""
+"**Normalize**: числові колонки. Z-score, Stanine (1–9), Center, Min-max, "
+"Log або Rank."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:21
+msgid ""
+"**Invert (reverse-score)**: numeric columns. New value = reference − "
+"value. The result replaces the column or is added next to it with a "
+"prefix or suffix. The **reference** is the lowest plus the highest answer"
+" of the columns inverted together; type it if an extreme answer never "
+"occurs (6 for a 1–5 scale)."
+msgstr ""
+"**Invert (reverse-score)**: числові колонки. Нове значення = опорне "
+"значення − значення. Результат замінює колонку або додається поруч із нею"
+" з префіксом чи суфіксом. **Опорне значення** (Reference) – це сума "
+"найменшої та найбільшої відповіді в колонках, що інвертуються разом; "
+"введіть його вручну, якщо крайня відповідь жодного разу не трапляється (6"
+" для шкали 1–5)."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:25
+msgid ""
+"**Mark as inverted**: for a column that was already inverted before the "
+"import."
+msgstr "**Mark as inverted**: для колонки, яку інвертували ще до імпорту."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:26
+msgid ""
+"The buttons at the top right copy the settings of the column above, reset"
+" the selection to its original state, or delete it. A deleted column "
+"stays in the list, so you can restore it."
+msgstr ""
+"Кнопки вгорі праворуч копіюють налаштування колонки вище, повертають "
+"вибране до початкового стану або видаляють його. Видалена колонка "
+"залишається у списку, тож її можна відновити."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:29
+msgid "Tags next to a name show what was changed."
+msgstr "Мітки поруч із назвою показують, що змінено."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:31
+msgid ""
+"Inverted columns carry a **star** on their type icon everywhere in the "
+"application, which makes them hard to confuse with the originals."
+msgstr ""
+"Інвертовані колонки всюди у програмі мають **зірочку** на значку типу, "
+"тож їх важко сплутати з початковими."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:34
+msgid "Recode text answers into numbers"
+msgstr "Перекодування текстових відповідей у числа"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:36
+msgid "Select all questions that share the same answers."
+msgstr "Виберіть усі запитання з однаковими варіантами відповідей."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:37
+msgid ""
+"Click **Recode...** and drag the answers into order, from lowest to "
+"highest."
+msgstr ""
+"Натисніть **Recode...** і перетягніть відповіді в потрібному порядку, від"
+" найнижчої до найвищої."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:38
+msgid ""
+"Click **Number in this order**. The numbers start from 0 unless you "
+"change **starting from**."
+msgstr ""
+"Натисніть **Number in this order**. Нумерація починається з 0, якщо не "
+"змінити **starting from**."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:39
+msgid "Click **OK** and set the **Type**."
+msgstr "Натисніть **OK** і задайте **Type**."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:41
+msgid ""
+"You can also type a new value next to each answer; an empty field makes "
+"the value missing. When a column is mostly numbers, the few values that "
+"are *not* numbers (\"22 years\", \"forty\") are listed first, because "
+"those are the ones to fix."
+msgstr ""
+"Можна також ввести нове значення поруч із кожною відповіддю; порожнє поле"
+" робить значення пропущеним. Коли колонка містить переважно числа, ті "
+"кілька значень, що *не* є числами (\"22 years\", \"forty\"), перелічено "
+"першими, бо саме їх потрібно виправити."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:45
+msgid "Clicking outside a pop-up cancels it."
+msgstr "Клацання поза вікном скасовує зміни в ньому."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:47
+msgid "Rename many columns"
+msgstr "Перейменування багатьох колонок"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:49
+msgid "Select the columns and click **Rename...**:"
+msgstr "Виберіть колонки й натисніть **Rename...**:"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:51
+msgid ""
+"**Remove from start** / **Remove from end** strip a text that the names "
+"share."
+msgstr ""
+"**Remove from start** / **Remove from end** прибирають текст, спільний "
+"для назв."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:52
+msgid ""
+"**Add to start** / **Add to end** add a text. `#` is the column's number:"
+" `Q#` gives *Q1, Q2*, and `Q##` gives *Q01, Q02*."
+msgstr ""
+"**Add to start** / **Add to end** додають текст. `#` – це номер колонки: "
+"`Q#` дає *Q1, Q2*, а `Q##` дає *Q01, Q02*."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:54
+msgid ""
+"**Replace the whole name** drops the old names, for example to turn long "
+"questions into *Q1, Q2, …*."
+msgstr ""
+"**Replace the whole name** відкидає старі назви, наприклад щоб "
+"перетворити довгі запитання на *Q1, Q2, …*."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:55
+msgid "**Use patterns** treats the text to remove as a regular expression."
+msgstr "**Use patterns** трактує текст, який треба прибрати, як регулярний вираз."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:57
+msgid ""
+"The new names are previewed. Names that are empty, repeated, or already "
+"in use are red and cannot be applied."
+msgstr ""
+"Нові назви показано в попередньому перегляді. Порожні, повторювані або "
+"вже зайняті назви виділено червоним, і застосувати їх не можна."
 

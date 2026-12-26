@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -61,6 +61,13 @@ TRANSLATIONS = {
         "en": "Columns: {items}.",
         "ua": "Стовпці: {items}.",
     },
+    "common.missing": {"en": "Missing", "ua": "Пропущено"},
+    "common.min": {"en": "Min", "ua": "Мін."},
+    "common.max": {"en": "Max", "ua": "Макс."},
+    "common.skew": {"en": "Skew", "ua": "Асиметрія"},
+    "common.kurtosis": {"en": "Kurt", "ua": "Ексцес"},
+    "common.quoted": {"en": "&ldquo;{name}&rdquo;", "ua": "&laquo;{name}&raquo;"},
+    "common.column_note": {"en": "Column: {name}.", "ua": "Стовпець: {name}."},
     "common.mean": {
         "en": "Mean",
         "ua": "Середнє",
@@ -73,9 +80,23 @@ TRANSLATIONS = {
         "en": "An error occurred during calculation: {error}",
         "ua": "Під час обчислення сталася помилка: {error}",
     },
+    "common.too_many_bars": {
+        "en": "The bin width is too small for {column}: the histogram would need {bars} bars. "
+        "Its distribution plot is not drawn.",
+        "ua": "Ширина інтервалу замала для {column}: гістограма потребувала б {bars} стовпчиків. "
+        "Графік розподілу не побудовано.",
+    },
     "common.configure_hint": {
         "en": "Please configure the analysis using the panel on the right.",
         "ua": "Будь ласка, налаштуйте аналіз на панелі праворуч.",
+    },
+    "common.computing": {
+        "en": "Computing...",
+        "ua": "Обчислення...",
+    },
+    "common.cancel": {
+        "en": "Cancel",
+        "ua": "Скасувати",
     },
     "common.configure_hint_refresh": {
         "en": "Please refresh this result or change any setting on a panel on the right.",
@@ -124,6 +145,14 @@ TRANSLATIONS = {
         "en": "Bowker test of symmetry",
         "ua": "тест симетрії Боукера",
     },
+    "contingency.mcnemar.exact": {
+        "en": "exact test, {p}",
+        "ua": "точний критерій, {p}",
+    },
+    "contingency.mcnemar.exact_note": {
+        "en": "With fewer than 25 changed answers, p is exact (binomial), without a &chi;&sup2; statistic.",
+        "ua": "Якщо змінених відповідей менше 25, p обчислено точно (біноміально), без статистики &chi;&sup2;.",
+    },
     "contingency.mcnemar.not_square": {
         "en": (
             "The symmetry test needs a square table with matching categories on both axes "
@@ -159,16 +188,16 @@ TRANSLATIONS = {
         "ua": "сильний зв'язок",
     },
     "contingency.significant": {
-        "en": "A significant relationship was found between {col1} and {col2}: {stats}.",
-        "ua": "Знайдено статистично значущий зв'язок між {col1} та {col2}: {stats}.",
+        "en": "A significant relationship was found between “{col1}” and “{col2}”: {stats}.",
+        "ua": "Знайдено статистично значущий зв'язок між «{col1}» та «{col2}»: {stats}.",
     },
     "contingency.not_significant": {
-        "en": "No significant relationship was found between {col1} and {col2}: {stats}.",
-        "ua": "Не знайдено статистично значущого зв'язку між {col1} та {col2}: {stats}.",
+        "en": "No significant relationship was found between “{col1}” and “{col2}”: {stats}.",
+        "ua": "Не знайдено статистично значущого зв'язку між «{col1}» та «{col2}»: {stats}.",
     },
     "contingency.cramer_text": {
-        "en": "The {name} = {v}, indicating a {interpretation} between {col1} and {col2}.",
-        "ua": "{name} = {v}, що свідчить про {interpretation} між {col1} та {col2}.",
+        "en": "{name} = {v}, indicating a {interpretation} between “{col1}” and “{col2}”.",
+        "ua": "{name} = {v}, що свідчить про {interpretation} між «{col1}» та «{col2}».",
     },
     "contingency.plot_title": {
         "en": "Distribution",
@@ -331,7 +360,7 @@ TRANSLATIONS = {
     },
     # Test names (used in verbal report and post-hoc sentences)
     "ttest.test.shapiro": {
-        "en": "Shapiro-Wilk test",
+        "en": "The Shapiro-Wilk test",
         "ua": "критерій Шапіро–Уілка",
     },
     "ttest.test.levene": {
@@ -356,6 +385,22 @@ TRANSLATIONS = {
         "en": "are not normally distributed (p &lt; .05)",
         "ua": "розподілені ненормально (p &lt; .05)",
     },
+    "ttest.prop.normal_one": {
+        "en": "is normally distributed (p &gt; .05)",
+        "ua": "має нормальний розподіл (p &gt; .05)",
+    },
+    "ttest.prop.not_normal_one": {
+        "en": "is not normally distributed (p &lt; .05)",
+        "ua": "не має нормального розподілу (p &lt; .05)",
+    },
+    "ttest.prop.homogeneous_one": {
+        "en": "has homogeneity of variance",
+        "ua": "має однорідні дисперсії",
+    },
+    "ttest.prop.inhomogeneous_one": {
+        "en": "has inhomogeneous variance",
+        "ua": "має неоднорідні дисперсії",
+    },
     "ttest.prop.homogeneous": {
         "en": "have homogeneity of variance",
         "ua": "мають однорідні дисперсії",
@@ -366,7 +411,7 @@ TRANSLATIONS = {
     },
     # Verbal report connectives
     "ttest.verbal.used_to_check": {
-        "en": "The {test_name} was used to check the {test_check} and has shown that ",
+        "en": "{test_name} was used to check the {test_check} and has shown that ",
         "ua": "Застосовано {test_name} для перевірки ({test_check}). Показано, що ",
     },
     "ttest.verbal.on_other_hand": {
@@ -377,6 +422,10 @@ TRANSLATIONS = {
     "ttest.posthoc.dunn": {
         "en": "Dunn's",
         "ua": "Данна",
+    },
+    "ttest.posthoc.holm_note": {
+        "en": " p-values are Holm-adjusted.",
+        "ua": " p-значення скориговано за методом Холма.",
     },
     "ttest.posthoc.tamhane": {
         "en": "Tamhane's T2",
@@ -392,12 +441,20 @@ TRANSLATIONS = {
     },
     "ttest.posthoc_sentence": {
         "en": (
-            "The {name} post-hoc test for {col} has revealed a significant "
+            "{name} post-hoc test for “{col}” revealed a significant "
             "difference between the following groups: {groups}."
         ),
         "ua": (
-            "Апостеріорний тест {name} для «{col}» виявив статистично значущу " "різницю між такими групами: {groups}."
+            "Апостеріорний тест {name} для «{col}» виявив статистично значущу різницю між такими групами: {groups}."
         ),
+    },
+    "ttest.posthoc_none": {
+        "en": "{name} post-hoc test for “{col}” found no significant difference between any two groups.",
+        "ua": "Апостеріорний тест {name} для «{col}» не виявив статистично значущої різниці між жодними двома групами.",
+    },
+    "ttest.welch.undefined": {
+        "en": "Welch's F cannot be calculated for {columns}: in at least one group all answers are the same.",
+        "ua": "F Велча неможливо обчислити для {columns}: щонайменше в одній групі всі відповіді однакові.",
     },
     "ttest.group_pair": {
         "en": "{a} and {b} ({p})",
@@ -417,7 +474,7 @@ TRANSLATIONS = {
         "ua": "Густина розподілу",
     },
     "ttest.warning.kde_failed": {
-        "en": "The density (KDE) curve could not be drawn for one or more groups of {col} (no variation).",
+        "en": "The density (KDE) curve could not be drawn for one or more groups of “{col}” (no variation).",
         "ua": "Криву густини розподілу (KDE) не вдалося побудувати для однієї "
         "чи кількох груп «{col}» (немає варіації).",
     },
@@ -436,13 +493,25 @@ TRANSLATIONS = {
             "cannot be determined. Choose a method or enable assumption checks."
         ),
         "ua": (
-            "Перевірку припущень вимкнено, а метод — «Визначити автоматично», тому неможливо "
+            "Перевірку припущень вимкнено, а метод — «Detect automatically», тому неможливо "
             "обрати відповідний тест. Оберіть метод або увімкніть перевірку припущень."
         ),
     },
     "ttest.error.insufficient_population": {
         "en": "Some groups have too few observations (at least 3 required): {groups}.",
         "ua": "Деякі групи містять замало спостережень (потрібно щонайменше 3): {groups}.",
+    },
+    "ttest.plot.box_tab": {"en": "Box plot: {col}", "ua": "Діаграма розмаху: {col}"},
+    "ttest.plot.box": {"en": "{col} by {group}", "ua": "{col} за {group}"},
+    "ttest.warning.constant": {
+        "en": "Everyone gave the same answer, so there is nothing to compare: {columns}.",
+        "ua": "Усі відповіли однаково, тому порівнювати нічого: {columns}.",
+    },
+    "ttest.error.sparse_columns": {
+        "en": "Too few answers in some groups (at least {n} per group needed): {columns}. "
+        "Remove these columns or combine the groups.",
+        "ua": "Замало відповідей у деяких групах (потрібно щонайменше {n} на групу): {columns}. "
+        "Приберіть ці стовпці або об’єднайте групи.",
     },
     # Module help (shown as the placeholder before the analysis is configured)
     "ttest.description": {
@@ -494,8 +563,8 @@ TRANSLATIONS = {
             "<li>Інакше використовується однофакторний дисперсійний аналіз (ANOVA).</li>"
             "</ul></div>"
             "<h3>Вхідні дані</h3>"
-            "<div><b>Змінна(і):</b><br>Змінні для порівняння.</div>"
-            "<div><b>Стовпець групування:</b><br>Стовпець, що визначає групи для порівняння "
+            "<div><b>Variable(s):</b><br>Змінні для порівняння.</div>"
+            "<div><b>Grouping Column:</b><br>Стовпець, що визначає групи для порівняння "
             "(наприклад, стать або вікова група респондента).</div>"
         ),
     },
@@ -503,6 +572,24 @@ TRANSLATIONS = {
     "paired.error.min_conditions": {
         "en": "Select at least two conditions (repeated measurements) to compare.",
         "ua": "Виберіть щонайменше дві умови (повторні вимірювання) для порівняння.",
+    },
+    "paired.error.identical": {
+        "en": "The conditions are identical in every row, so there is nothing to compare.",
+        "ua": "Умови однакові в кожному рядку, тому порівнювати нічого.",
+    },
+    "paired.error.same_change": {
+        "en": "The difference between the conditions is the same in every row, so the test cannot be calculated.",
+        "ua": "Різниця між умовами однакова в кожному рядку, тому критерій обчислити неможливо.",
+    },
+    "paired.error.order_conflict": {
+        "en": (
+            "The answers of these columns have different or unclear orders, so they cannot be compared. Set the "
+            "same order for all of them in Preprocess."
+        ),
+        "ua": (
+            "Відповіді в цих колонках мають різний або нез'ясований порядок, тому порівняти їх неможливо. "
+            "Задайте для всіх однаковий порядок у Preprocess."
+        ),
     },
     "paired.error.insufficient": {
         "en": "Too few complete cases after dropping rows with missing values (found {n}, at least 3 required).",
@@ -514,7 +601,7 @@ TRANSLATIONS = {
             "cannot be determined. Choose a method or enable assumption checks."
         ),
         "ua": (
-            "Перевірку припущень вимкнено, а метод — «Визначити автоматично», тому неможливо "
+            "Перевірку припущень вимкнено, а метод — «Detect automatically», тому неможливо "
             "обрати відповідний тест. Оберіть метод або увімкніть перевірку припущень."
         ),
     },
@@ -531,8 +618,8 @@ TRANSLATIONS = {
         "ua": "N",
     },
     "paired.col.normal": {
-        "en": "Normal?",
-        "ua": "Нормальний?",
+        "en": "Assumption met?",
+        "ua": "Припущення виконано?",
     },
     "paired.caption.normality": {
         "en": "Assumption checks",
@@ -563,24 +650,34 @@ TRANSLATIONS = {
         "ua": "Критерій Фрідмана",
     },
     "paired.test.paired_t": {
-        "en": "paired-samples t-test",
+        "en": "Paired-samples t-test",
         "ua": "t-критерій для залежних вибірок",
     },
     "paired.test.wilcoxon": {
         "en": "Wilcoxon signed-rank test",
-        "ua": "критерій знакових рангів Вілкоксона",
+        "ua": "Критерій знакових рангів Вілкоксона",
     },
     "paired.test.rm_anova": {
-        "en": "repeated-measures ANOVA",
-        "ua": "дисперсійний аналіз з повторними вимірюваннями",
+        "en": "Repeated-measures ANOVA",
+        "ua": "Дисперсійний аналіз з повторними вимірюваннями",
     },
     "paired.test.friedman": {
         "en": "Friedman test",
-        "ua": "критерій Фрідмана",
+        "ua": "Критерій Фрідмана",
     },
     "paired.note.gg": {
-        "en": "Greenhouse–Geisser corrected p {p}, ε = {eps}.",
-        "ua": "Поправка Грінхауса–Гайссера: p {p}, ε = {eps}.",
+        "en": "Greenhouse–Geisser corrected {p}, ε = {eps}.",
+        "ua": "Поправка Грінхауса–Гайссера: {p}, ε = {eps}.",
+    },
+    "paired.note.gg_applied": {
+        "en": (
+            "Sphericity is violated (Mauchly's test: {p}), so the df and p are Greenhouse–Geisser corrected, ε = "
+            "{eps}."
+        ),
+        "ua": (
+            "Сферичність порушено (критерій Маучлі: {p}), тому df і p наведено з поправкою Грінхауса–Гайссера, ε "
+            "= {eps}."
+        ),
     },
     "paired.caption.posthoc_param": {
         "en": "Pairwise comparisons (paired t, Holm-adjusted)",
@@ -600,7 +697,7 @@ TRANSLATIONS = {
     },
     "paired.verbal.result": {
         "en": "{test} — the difference between conditions is {conclusion} ({stats}).",
-        "ua": "{test} — різниця між умовами {conclusion} ({stats}).",
+        "ua": "{test} — результат порівняння умов {conclusion} ({stats}).",
     },
     "paired.plot.value_axis": {
         "en": "Value",
@@ -626,7 +723,7 @@ TRANSLATIONS = {
             "<div>With three or more conditions the repeated-measures family is used:"
             "<ul>"
             "<li>If every condition is normally distributed (Shapiro-Wilk), repeated-measures "
-            "ANOVA is used (with the Greenhouse-Geisser correction reported).</li>"
+            "ANOVA is used (Greenhouse-Geisser corrected when sphericity is violated).</li>"
             "<li>Otherwise, the Friedman test is used.</li>"
             "</ul></div>"
             "<h3>Inputs</h3>"
@@ -653,14 +750,14 @@ TRANSLATIONS = {
             "<li>Інакше використовується критерій Фрідмана.</li>"
             "</ul></div>"
             "<h3>Вхідні дані</h3>"
-            "<div><b>Умови:</b><br>Два або більше стовпців із повторними вимірюваннями тих "
+            "<div><b>Conditions:</b><br>Два або більше стовпців із повторними вимірюваннями тих "
             "самих респондентів. Респонденти, у яких пропущена будь-яка умова, вилучаються.</div>"
         ),
     },
     # ----- Reliability -----
     "reliability.caption.cronbach": {
-        "en": "Cronbach's &alpha;",
-        "ua": "α Кронбаха",
+        "en": "Standardized Cronbach's &alpha;",
+        "ua": "Стандартизована α Кронбаха",
     },
     "reliability.caption.coefficients": {"en": "Reliability", "ua": "Надійність"},
     "reliability.col.coefficient": {"en": "Coefficient", "ua": "Коефіцієнт"},
@@ -677,21 +774,32 @@ TRANSLATIONS = {
     "reliability.description": {
         "en": (
             "Reliability analysis estimates the internal consistency of a scale &mdash; how "
-            "closely its items measure the same underlying construct &mdash; with Cronbach's "
-            "&alpha;. Values closer to 1 indicate more consistent items. Select the items that "
-            "make up the scale; the optional Scale name only labels the scale in the output."
+            "closely its items measure the same underlying construct &mdash; with standardized "
+            "Cronbach's &alpha; (computed from the item correlation matrix). Values closer to 1 "
+            "indicate more consistent items. Select the items that make up the scale; the optional "
+            "Scale name only labels the scale in the output."
         ),
         "ua": (
             "Аналіз надійності оцінює внутрішню узгодженість шкали &mdash; наскільки її пункти "
-            "вимірюють той самий латентний конструкт &mdash; за допомогою альфи Кронбаха. "
-            "Значення, ближчі до 1, свідчать про більшу узгодженість пунктів. Виберіть пункти, "
-            "що утворюють шкалу; необов'язкова «Назва шкали» лише підписує шкалу у звіті."
+            "вимірюють той самий латентний конструкт &mdash; за допомогою стандартизованої альфи "
+            "Кронбаха (обчисленої з матриці кореляцій пунктів). Значення, ближчі до 1, свідчать "
+            "про більшу узгодженість пунктів. Виберіть пункти, що утворюють шкалу; необов'язкова "
+            "«Scale name» лише підписує шкалу у звіті."
         ),
     },
     "reliability.error.min_items": {
         "en": "Select at least two items for the scale.",
         "ua": "Виберіть щонайменше два пункти для шкали.",
     },
+    "reliability.error.constant": {
+        "en": "Everyone gave the same answer to these items, so they cannot be part of the scale: {columns}.",
+        "ua": "На ці пункти всі відповіли однаково, тому вони не можуть бути частиною шкали: {columns}.",
+    },
+    "reliability.error.min_cases": {
+        "en": "Too few complete cases after dropping rows with missing values (found {n}, at least 3 required).",
+        "ua": "Замало повних спостережень після вилучення рядків із пропусками (знайдено {n}, потрібно щонайменше 3).",
+    },
+    "reliability.row.n": {"en": "N", "ua": "N"},
     "reliability.caption.item_deleted": {
         "en": "Reliability if item removed",
         "ua": "Надійність за вилучення пункту",
@@ -722,7 +830,7 @@ TRANSLATIONS = {
     "reliability.interpret_nom.unacceptable": {"en": "unacceptable", "ua": "неприйнятна"},
     "reliability.report.main": {
         "en": "{scale} ({n} items) shows {level} internal consistency, Cronbach's &alpha; = {alpha}. ",
-        "ua": "{scale} ({n} пунктів) має {level} внутрішню узгодженість, альфа Кронбаха = {alpha}. ",
+        "ua": "{scale} (кількість пунктів: {n}) має {level} внутрішню узгодженість, альфа Кронбаха = {alpha}. ",
     },
     "reliability.report.item_improve": {
         "en": "Removing {items} would increase &alpha;. ",
@@ -735,6 +843,10 @@ TRANSLATIONS = {
     "reliability.report.item_weak": {
         "en": "{items} correlate weakly with the rest of the scale (item&ndash;total r &lt; .30). ",
         "ua": "{items} слабко корелюють із рештою шкали (кореляція пункт&ndash;сума r &lt; .30). ",
+    },
+    "reliability.report.item_weak_one": {
+        "en": "{items} correlates weakly with the rest of the scale (item&ndash;total r &lt; .30). ",
+        "ua": "{items} слабко корелює з рештою шкали (кореляція пункт&ndash;сума r &lt; .30). ",
     },
     "reliability.report.method": {
         "en": "The estimate is based on the {corr}. ",
@@ -771,6 +883,10 @@ TRANSLATIONS = {
         "en": "The column name 'const' is reserved. Please rename the column.",
         "ua": "Назва стовпця «const» зарезервована. Будь ласка, перейменуйте стовпець.",
     },
+    "regression.error.constant": {
+        "en": "These columns have the same value in every complete row, so they cannot be used: {columns}.",
+        "ua": "У цих стовпцях однакове значення в усіх повних рядках, тому їх не можна використати: {columns}.",
+    },
     "regression.error.insufficient_data": {
         "en": "Not enough complete rows for the number of predictors.",
         "ua": "Недостатньо повних рядків для такої кількості предикторів.",
@@ -790,7 +906,7 @@ TRANSLATIONS = {
     "regression.col.t": {"en": "t", "ua": "t"},
     "regression.report.fit": {
         "en": (
-            "The model explains {pct}% of the variance in {dv} "
+            "The model explains {pct}% of the variance in “{dv}” "
             "(R&sup2; = {r2}, adjusted R&sup2; = {adj}); F({df1}, {df2}) = {f}, {p}. "
         ),
         "ua": (
@@ -818,7 +934,7 @@ TRANSLATIONS = {
     "regression.dir.negative": {"en": "negative", "ua": "негативний"},
     "regression.report.coef_intro": {
         "en": (
-            "Each B is the expected change in {dv} per one-unit increase in that predictor, "
+            "Each B is the expected change in “{dv}” per one-unit increase in that predictor, "
             "with the other predictors held constant; it is significant when p &lt; .05. "
         ),
         "ua": (
@@ -827,13 +943,13 @@ TRANSLATIONS = {
         ),
     },
     "regression.report.coef_none": {
-        "en": "No predictor significantly predicts {dv} once the others are held constant. ",
+        "en": "No predictor significantly predicts “{dv}” once the others are held constant. ",
         "ua": "Жоден предиктор не передбачає «{dv}» значущо за інших незмінних. ",
     },
     "regression.report.med_intro": {
         "en": (
-            "Mediation splits each predictor's effect on {dv} into a direct path and an "
-            "indirect path through {mediator}. "
+            "Mediation splits each predictor's effect on “{dv}” into a direct path and an "
+            "indirect path through “{mediator}”. "
         ),
         "ua": (
             "Медіація розкладає вплив кожного предиктора на «{dv}» на прямий шлях і непрямий "
@@ -841,12 +957,16 @@ TRANSLATIONS = {
         ),
     },
     "regression.report.med_b": {
-        "en": "{mediator} predicts {dv} with b = {b} ({p}). ",
+        "en": "“{mediator}” predicts “{dv}” with b = {b} ({p}). ",
         "ua": "«{mediator}» передбачає «{dv}» з b = {b} ({p}). ",
     },
     "regression.report.med_indirect": {
-        "en": "Estimated indirect effects (a&times;b): {items}. ",
-        "ua": "Оцінені непрямі ефекти (a&times;b): {items}. ",
+        "en": "Estimated indirect effects (a&times;b), with bootstrap 95% CIs: {items}. ",
+        "ua": "Оцінені непрямі ефекти (a&times;b) з бутстреп 95% ДІ: {items}. ",
+    },
+    "regression.report.indirect_ci": {
+        "en": "95% CI [{lo}, {hi}]",
+        "ua": "95% ДІ [{lo}, {hi}]",
     },
     "regression.plot.title": {
         "en": "Regression",
@@ -880,15 +1000,19 @@ TRANSLATIONS = {
     "regression.diag.std_resid": {"en": "Std. residual", "ua": "Станд. залишок"},
     "regression.report.influence_some": {
         "en": (
-            "{n} observation(s) are flagged as potentially influential "
-            "(Cook's D > {cooks}, leverage > {leverage}, or |std. residual| > 3). "
+            "Potentially influential observations: {n} of {total} (Cook's D &gt; {cooks}, leverage &gt; {leverage}, "
+            "|std. residual| &gt; 3, or Mahalanobis D &gt; {mahalanobis}). "
             "Inspect them before trusting the fit. "
         ),
         "ua": (
-            "Позначено {n} потенційно впливових спостережень "
-            "(D Кука > {cooks}, leverage > {leverage} або |станд. залишок| > 3). "
+            "Потенційно впливових спостережень: {n} із {total} (D Кука &gt; {cooks}, leverage &gt; {leverage}, "
+            "|станд. залишок| &gt; 3 або D Махаланобіса &gt; {mahalanobis}). "
             "Перевірте їх, перш ніж довіряти моделі. "
         ),
+    },
+    "regression.report.influence_capped": {
+        "en": "The table lists the {n} with the largest Cook's D. ",
+        "ua": "У таблиці наведено {n} із найбільшим D Кука. ",
     },
     "regression.report.influence_none": {
         "en": "No observations exceed the usual influence thresholds. ",
@@ -906,12 +1030,28 @@ TRANSLATIONS = {
     },
     "regression.col.vif": {"en": "VIF", "ua": "VIF"},
     "regression.diag.concern": {"en": "Concern", "ua": "Ризик"},
+    "regression.error.separation": {
+        "en": (
+            "The coefficients cannot be estimated: a predictor, or several together, tells the outcome groups "
+            "apart perfectly or almost perfectly, or some predictors duplicate each other. Remove or combine "
+            "such predictors."
+        ),
+        "ua": (
+            "Коефіцієнти неможливо оцінити: один предиктор або кілька разом повністю чи майже повністю "
+            "розділяють групи залежної змінної, або деякі предиктори дублюють одне одного. Приберіть або "
+            "об'єднайте такі предиктори."
+        ),
+    },
     "regression.vif.low": {"en": "low", "ua": "низький"},
     "regression.vif.moderate": {"en": "moderate", "ua": "помірний"},
     "regression.vif.high": {"en": "high", "ua": "високий"},
     "regression.report.vif_ok": {
         "en": "All VIFs are below 5, indicating low multicollinearity. ",
         "ua": "Усі VIF нижче 5, що вказує на низьку мультиколінеарність. ",
+    },
+    "regression.report.vif_moderate": {
+        "en": "Moderate multicollinearity (VIF from 5 to 10): {items}. ",
+        "ua": "Помірна мультиколінеарність (VIF від 5 до 10): {items}. ",
     },
     "regression.report.vif_high": {
         "en": "High multicollinearity (VIF &ge; 10): {items}. ",
@@ -927,6 +1067,16 @@ TRANSLATIONS = {
     "regression.diag.sample": {"en": "Sample quantiles", "ua": "Вибіркові квантилі"},
     "regression.diag.ref": {"en": "Reference", "ua": "Опорна лінія"},
     # ----- Regression: logistic (binary outcome) -----
+    "regression.error.text_outcome": {
+        "en": (
+            "Linear regression predicts numbers, but “{column}” is text. Choose a logistic model, or recode the "
+            "column to numbers in Preprocess."
+        ),
+        "ua": (
+            "Лінійна регресія прогнозує числа, а «{column}» — текст. Виберіть логістичну модель або перекодуйте "
+            "стовпець у числа в Preprocess."
+        ),
+    },
     "regression.error.not_binary": {
         "en": "Logistic regression needs a binary dependent variable (exactly two distinct values; found {values}).",
         "ua": "Логістична регресія потребує бінарної залежної змінної (рівно два різні значення; знайдено {values}).",
@@ -945,23 +1095,23 @@ TRANSLATIONS = {
     },
     "regression.report.multinom_fit": {
         "en": (
-            "A multinomial logistic regression modeled {dv} (reference category: {base}). The "
+            "A multinomial logistic regression modeled “{dv}” (reference category: “{base}”). The "
             "model is a {pseudo} (McFadden pseudo R&sup2;) improvement over the null, &chi;&sup2;({df}) = "
-            "{chi2}, p {p}, and is "
+            "{chi2}, {p}. "
         ),
         "ua": (
-            "Мультиноміальна логістична регресія моделювала {dv} (еталонна категорія: {base}). "
+            "Мультиноміальна логістична регресія моделювала «{dv}» (еталонна категорія: «{base}»). "
             "Модель покращує нульову на {pseudo} (псевдо R² Макфаддена), χ²({df}) = {chi2}, "
-            "p {p}, і є "
+            "{p}. "
         ),
     },
     "regression.report.multinom_intro": {
-        "en": "Coefficients compare each category of {dv} against the reference «{base}» on the log-odds scale. ",
-        "ua": "Коефіцієнти порівнюють кожну категорію {dv} з еталоном «{base}» у шкалі лог-шансів. ",
+        "en": "Coefficients compare each category of “{dv}” against the reference “{base}” on the log-odds scale. ",
+        "ua": "Коефіцієнти порівнюють кожну категорію «{dv}» з еталоном «{base}» у шкалі лог-шансів. ",
     },
     "regression.report.multinom_cat": {
-        "en": "For {cat} vs {base}: {items}.",
-        "ua": "Для {cat} проти {base}: {items}.",
+        "en": "For “{cat}” vs “{base}”: {items}.",
+        "ua": "Для «{cat}» проти «{base}»: {items}.",
     },
     "regression.error.moderator_and_mediator": {
         "en": (
@@ -980,24 +1130,24 @@ TRANSLATIONS = {
     "regression.dir.decrease": {"en": "decreases the odds", "ua": "знижує шанси"},
     "regression.report.logit_fit": {
         "en": (
-            "A logistic regression modeled the odds of {dv} = {positive}. The model is a "
+            "A logistic regression modeled the odds of “{dv}” = “{positive}”. The model is a "
             "{pseudo} (McFadden pseudo R&sup2;) improvement over the null, &chi;&sup2;({df}) = {chi2}, "
-            "p {p}, and is "
+            "{p}. "
         ),
         "ua": (
-            "Логістична регресія моделювала шанси {dv} = {positive}. Модель покращує нульову "
-            "на {pseudo} (псевдо R² Макфаддена), χ²({df}) = {chi2}, p {p}, і є "
+            "Логістична регресія моделювала шанси «{dv}» = «{positive}». Модель покращує нульову "
+            "на {pseudo} (псевдо R² Макфаддена), χ²({df}) = {chi2}, {p}. "
         ),
     },
     "regression.report.logit_coef_intro": {
         "en": (
             "The coefficients are on the log-odds scale; the odds ratio (OR) is exp(B) &mdash; "
-            "the multiplicative change in the odds of {dv} = {positive} per one-unit increase in "
+            "the multiplicative change in the odds of “{dv}” = “{positive}” per one-unit increase in "
             "the predictor (OR &gt; 1 raises the odds, &lt; 1 lowers them). "
         ),
         "ua": (
             "Коефіцієнти подано в шкалі логарифма шансів; відношення шансів (ВШ) — це exp(B), "
-            "мультиплікативна зміна шансів {dv} = {positive} на одиницю зростання предиктора "
+            "мультиплікативна зміна шансів «{dv}» = «{positive}» на одиницю зростання предиктора "
             "(ВШ &gt; 1 підвищує шанси, &lt; 1 знижує). "
         ),
     },
@@ -1037,6 +1187,16 @@ TRANSLATIONS = {
         "en": "Not enough complete data for factor analysis.",
         "ua": "Недостатньо повних даних для факторного аналізу.",
     },
+    "efa.error.constant": {
+        "en": "These columns have the same answer in every row, so they cannot be analyzed: {columns}.",
+        "ua": "У цих стовпцях однакова відповідь у всіх рядках, тому їх не можна проаналізувати: {columns}.",
+    },
+    "efa.error.singular": {
+        "en": "The factors could not be extracted: some variables duplicate each other or combine into "
+        "another one. Remove the redundant variables or extract fewer factors.",
+        "ua": "Не вдалося виділити фактори: деякі змінні дублюють одна одну або разом утворюють іншу. "
+        "Приберіть зайві змінні або виділіть менше факторів.",
+    },
     "efa.error.too_many_factors": {
         "en": "Number of factors ({m}) cannot exceed the number of variables ({n}).",
         "ua": "Кількість факторів ({m}) не може перевищувати кількість змінних ({n}).",
@@ -1044,6 +1204,23 @@ TRANSLATIONS = {
     "efa.error.polychoric_failed": {
         "en": "The polychoric correlation matrix could not be estimated for these items. Try Pearson.",
         "ua": "Не вдалося оцінити поліхоричну кореляційну матрицю для цих пунктів. Спробуйте Пірсона.",
+    },
+    "efa.caption.suggested": {"en": "Suggested number of factors", "ua": "Рекомендована кількість факторів"},
+    "efa.col.criterion": {"en": "Criterion", "ua": "Критерій"},
+    "efa.col.suggested": {"en": "Suggested factors", "ua": "Рекомендовано факторів"},
+    "efa.row.kaiser": {"en": "Kaiser (eigenvalue &gt; 1)", "ua": "Кайзер (власне значення &gt; 1)"},
+    "efa.row.parallel": {"en": "Parallel analysis (95th pct)", "ua": "Паралельний аналіз (95-й перцентиль)"},
+    "efa.report.suggested": {
+        "en": (
+            "Suggested number of factors: {kaiser} by Kaiser's rule, {parallel} by parallel analysis. "
+            "Kaiser tends to over-extract, so parallel analysis (and the scree "
+            "plot below) is usually the better guide."
+        ),
+        "ua": (
+            "Орієнтир щодо кількості факторів: правило Кайзера рекомендує {kaiser}, а паралельний "
+            "аналіз — {parallel}. Кайзер зазвичай завищує кількість, тож паралельний аналіз (і графік "
+            "кам’янистого осипу нижче) зазвичай надійніший."
+        ),
     },
     "efa.caption.kmo": {"en": "KMO and Bartlett's test", "ua": "Тест KMO і Бартлетта"},
     "efa.caption.eigen": {"en": "Eigenvalues", "ua": "Власні значення"},
@@ -1070,6 +1247,16 @@ TRANSLATIONS = {
     "efa.kmo.mediocre": {"en": "below average", "ua": "нижче середнього"},
     "efa.kmo.miserable": {"en": "bad", "ua": "погана"},
     "efa.kmo.unacceptable": {"en": "unacceptable", "ua": "неприйнятна"},
+    "efa.report.kmo_none": {
+        "en": (
+            "Sampling adequacy cannot be assessed: some variables duplicate each other or combine into another "
+            "one, or there are too few respondents. "
+        ),
+        "ua": (
+            "Адекватність вибірки неможливо оцінити: деякі змінні дублюють одна одну чи разом утворюють іншу, "
+            "або замало респондентів. "
+        ),
+    },
     "efa.report.kmo": {
         "en": "Sampling adequacy is {label} (KMO = {kmo}). ",
         "ua": "Адекватність вибірки {label} (KMO = {kmo}). ",
@@ -1087,8 +1274,8 @@ TRANSLATIONS = {
         "змінні можуть бути надто слабко корельовані для факторизації. ",
     },
     "efa.report.kaiser": {
-        "en": "The Kaiser criterion (eigenvalue > 1) suggests {n} factor(s). ",
-        "ua": "Критерій Кайзера (власне значення > 1) пропонує {n} фактор(ів). ",
+        "en": "Number of factors suggested by the Kaiser criterion (eigenvalue > 1): {n}. ",
+        "ua": "Кількість факторів за критерієм Кайзера (власне значення > 1): {n}. ",
     },
     "efa.report.kaiser_none": {
         "en": "No eigenvalue exceeds 1; consider a scree plot or parallel analysis to choose "
@@ -1098,11 +1285,11 @@ TRANSLATIONS = {
     },
     "efa.report.rotation": {
         "en": "A {m}-factor solution was extracted with {rotation} rotation. ",
-        "ua": "Виокремлено рішення з {m} фактор(ів) з обертанням {rotation}. ",
+        "ua": "Виокремлено рішення з обертанням {rotation}; факторів: {m}. ",
     },
     "efa.report.rotation_none": {
         "en": "A {m}-factor solution was extracted without rotation. ",
-        "ua": "Виокремлено рішення з {m} фактор(ів) без обертання. ",
+        "ua": "Виокремлено рішення без обертання; факторів: {m}. ",
     },
     "efa.report.phi": {
         "en": "The oblique rotation lets the factors correlate; the strongest inter-factor " "correlation is {r}. ",
@@ -1166,6 +1353,16 @@ TRANSLATIONS = {
     "cfa.error.fit_failed": {
         "en": "The CFA model could not be fit: {error}",
         "ua": "Не вдалося оцінити модель CFA: {error}",
+    },
+    "cfa.error.not_identified": {
+        "en": (
+            "The model has more parameters than the data can determine, so it cannot be estimated. A single "
+            "factor needs at least three variables."
+        ),
+        "ua": (
+            "Модель має більше параметрів, ніж можна визначити за даними, тому її неможливо оцінити. Єдиний "
+            "фактор потребує щонайменше трьох змінних."
+        ),
     },
     "cfa.caption.fit": {"en": "Model fit indices", "ua": "Індекси відповідності моделі"},
     "cfa.caption.loadings": {"en": "Factor loadings (standardized)", "ua": "Факторні навантаження (стандартизовані)"},
@@ -1261,6 +1458,16 @@ TRANSLATIONS = {
         "en": "The model shows {verdict} fit to the data (CFI = {cfi}, RMSEA = {rmsea}). ",
         "ua": "Модель демонструє {verdict} відповідність даним (CFI = {cfi}, RMSEA = {rmsea}). ",
     },
+    "cfa.report.just_identified": {
+        "en": (
+            "The model has no degrees of freedom: it reproduces the data exactly by construction, so its fit "
+            "cannot be tested. "
+        ),
+        "ua": (
+            "Модель не має ступенів свободи: вона відтворює дані точно за побудовою, тому її відповідність "
+            "неможливо перевірити. "
+        ),
+    },
     "cfa.report.headline_plain": {
         "en": "The model was estimated; see the indices above for its fit to the data. ",
         "ua": "Модель оцінено; див. показники вище щодо її відповідності даним. ",
@@ -1286,8 +1493,12 @@ TRANSLATIONS = {
         "ua": "Факторам дозволено корелювати; найсильніша міжфакторна кореляція &mdash; {r}. ",
     },
     "cfa.report.residuals_applied": {
-        "en": "Correlated residuals were freed for {n} item pair(s). ",
-        "ua": "Кореляції залишків звільнено для {n} пар(и) пунктів. ",
+        "en": "Item pairs with freed correlated residuals: {n}. ",
+        "ua": "Пар пунктів зі звільненими кореляціями залишків: {n}. ",
+    },
+    "cfa.report.second_order_needs": {
+        "en": "A second-order factor needs at least three factors, so it was not added. ",
+        "ua": "Фактор другого порядку потребує щонайменше трьох факторів, тому його не додано. ",
     },
     "cfa.report.second_order": {
         "en": "A second-order factor accounts for the correlations among the first-order factors. ",
@@ -1361,6 +1572,16 @@ TRANSLATIONS = {
     "cluster.report.headline_plain": {
         "en": "A {k}-cluster solution was obtained. ",
         "ua": "Отримано рішення з {k} кластерів. ",
+    },
+    "cluster.note.fewer": {
+        "en": (
+            "Only {found} of the {wanted} requested clusters could be formed, because many respondents have the "
+            "same answers or the same distances."
+        ),
+        "ua": (
+            "Вдалося утворити лише {found} із {wanted} заданих кластерів, оскільки багато респондентів мають "
+            "однакові відповіді або однакові відстані."
+        ),
     },
     "cluster.report.balanced": {
         "en": "The clusters are comparable in size. ",
@@ -1449,8 +1670,8 @@ TRANSLATIONS = {
     "effect.col.magnitude": {"en": "Magnitude", "ua": "Величина"},
     "verbal.significant": {"en": "significant", "ua": "значущий"},
     "verbal.not_significant": {"en": "not significant", "ua": "незначущий"},
-    "verbal.yes": {"en": "yes", "ua": "так"},
-    "verbal.no": {"en": "no", "ua": "ні"},
+    "verbal.yes": {"en": "Yes", "ua": "Так"},
+    "verbal.no": {"en": "No", "ua": "Ні"},
     "verbal.col_significant": {"en": "Significant?", "ua": "Значущість?"},
     "verbal.col_equal_var": {"en": "Equal var.?", "ua": "Рівні дисп.?"},
     # ----- Shared verbal-report compacter (src/.../common/verbal/compact.py) -----
@@ -1498,14 +1719,10 @@ TRANSLATIONS = {
         "en": "The remaining {noun} were not statistically significant: {items}. ",
         "ua": "Решта {noun} не досягли статистичної значущості: {items}. ",
     },
-    "verbal.compact.key_none_notable": {
-        "en": "No {noun} reached a notable effect size. ",
-        "ua": "Жоден із {noun} не досяг помітного розміру ефекту. ",
-    },
     # Shared factor-structure phrasing, used by both the EFA and CFA verbal reports.
     "verbal.structure.spec": {
-        "en": "The model comprises {k} factor(s) over {n} item(s). ",
-        "ua": "Модель охоплює {k} фактор(ів) на {n} пункт(ах). ",
+        "en": "Factors in the model: {k}; items: {n}. ",
+        "ua": "Факторів у моделі: {k}; пунктів: {n}. ",
     },
     "verbal.structure.simple": {
         "en": "Each item loads chiefly on a single factor (clean simple structure). ",
@@ -1528,6 +1745,39 @@ TRANSLATIONS = {
     "verbal.structure.uneven": {
         "en": "The factors are unevenly filled (item counts: {counts}). ",
         "ua": "Наповнення факторів нерівномірне (кількість пунктів: {counts}). ",
+    },
+    # A single result: a plain sentence, without "all" / "none".
+    "verbal.single.correlations.significant": {
+        "en": "The correlation was statistically significant: {item}. ",
+        "ua": "Кореляція статистично значуща: {item}. ",
+    },
+    "verbal.single.correlations.not_significant": {
+        "en": "The correlation was not statistically significant: {item}. ",
+        "ua": "Кореляція статистично незначуща: {item}. ",
+    },
+    "verbal.single.comparisons.significant": {
+        "en": "The difference between the groups was statistically significant for {item}. ",
+        "ua": "Різниця між групами статистично значуща для {item}. ",
+    },
+    "verbal.single.comparisons.not_significant": {
+        "en": "The difference between the groups was not statistically significant for {item}. ",
+        "ua": "Різниця між групами статистично незначуща для {item}. ",
+    },
+    "verbal.single.pairs.significant": {
+        "en": "The difference was statistically significant for {item}. ",
+        "ua": "Різниця статистично значуща для {item}. ",
+    },
+    "verbal.single.pairs.not_significant": {
+        "en": "The difference was not statistically significant for {item}. ",
+        "ua": "Різниця статистично незначуща для {item}. ",
+    },
+    "verbal.single.predictors.significant": {
+        "en": "{item} was a statistically significant predictor. ",
+        "ua": "{item} є статистично значущим предиктором. ",
+    },
+    "verbal.single.predictors.not_significant": {
+        "en": "{item} was not a statistically significant predictor. ",
+        "ua": "{item} не є статистично значущим предиктором. ",
     },
     "verbal.noun.correlations.nom": {"en": "correlations", "ua": "коефіцієнти кореляції"},
     "verbal.noun.correlations.gen": {"en": "correlations", "ua": "коефіцієнтів кореляції"},
@@ -1593,13 +1843,13 @@ TRANSLATIONS = {
         "en": "The relationship between the two variables was not significant, {stats}. ",
         "ua": "Зв'язок між двома змінними статистично незначущий, {stats}. ",
     },
+    "correlation.report.two_undefined": {
+        "en": "The correlation between the two variables could not be calculated. ",
+        "ua": "Кореляцію між двома змінними обчислити не вдалося. ",
+    },
     "correlation.report.negligible": {
         "en": "Although statistically significant, the relationship is negligible. ",
         "ua": "Попри статистичну значущість, зв'язок є незначним за величиною. ",
-    },
-    "correlation.report.none_significant": {
-        "en": "No significant correlations were found between the selected variables.",
-        "ua": "Статистично значущих кореляцій між обраними змінними не виявлено.",
     },
     "correlation.partial.note": {
         "en": "<b>Partial correlations</b>, controlling for {controls}. ",
@@ -1610,9 +1860,10 @@ TRANSLATIONS = {
         "ua": "Часткова кореляція підтримує лише Пірсона або Спірмена; оберіть один із цих типів кореляції.",
     },
     "correlation.warning.constant_column": {
-        "en": "Note: {columns} has no variance (a single value), " "so its correlations are undefined and left blank.",
-        "ua": "Нотатка: {columns} не має варіації (одне значення), "
-        "тому його кореляції невизначені й залишені порожніми.",
+        "en": "Note: no variance (a single value) in {columns}, "
+        "so the correlations there are undefined (shown as a dash).",
+        "ua": "Нотатка: немає варіації (одне значення) у {columns}, "
+        "тому відповідні кореляції невизначені (показані як тире).",
     },
     "correlation.plot.matrix_title": {
         "en": "Correlation Matrix",
@@ -1640,6 +1891,10 @@ TRANSLATIONS = {
     "correlation.table.significance_note": {
         "en": "* p &lt; .05; ** p &lt; .01; *** p &lt; .001",
         "ua": "* p &lt; .05; ** p &lt; .01; *** p &lt; .001",
+    },
+    "correlation.note.p_adjust": {
+        "en": "p-values corrected for multiple comparisons ({method}).",
+        "ua": "p-значення скориговано на множинні порівняння ({method}).",
     },
     "correlation.table.name.pearson": {"en": "Pearson's r", "ua": "r Пірсона"},
     "correlation.table.name.spearman": {"en": "Spearman's r", "ua": "r Спірмена"},
@@ -1684,9 +1939,9 @@ TRANSLATIONS = {
             "<h3>Inputs</h3>"
             "<div><b>Variables:</b> the variable set to correlate (a square matrix of every "
             "pair).</div>"
-            "<div><b>Control for (partial, optional):</b> covariates to partial out (Pearson or "
+            "<div><b>Control for (optional):</b> covariates to partial out (Pearson or "
             "Spearman only).</div>"
-            "<div><b>Second variable set (cross, optional):</b> when given, a rectangular "
+            "<div><b>Correlate with (optional):</b> when given, a rectangular "
             "two-set matrix is produced instead &mdash; every variable in the first set against "
             "every variable in the second set (rows &times; columns), rather than a square matrix.</div>"
         ),
@@ -1706,10 +1961,10 @@ TRANSLATIONS = {
             "змінними, що відображають приховані неперервні змінні.</li>"
             "</ul></div>"
             "<h3>Вхідні дані</h3>"
-            "<div><b>Змінні:</b> набір змінних для кореляції (квадратна матриця всіх пар).</div>"
-            "<div><b>Контроль (часткова, необов'язково):</b> коваріати для виключення впливу "
+            "<div><b>Variables:</b> набір змінних для кореляції (квадратна матриця всіх пар).</div>"
+            "<div><b>Control for (optional):</b> коваріати для виключення впливу "
             "(лише Пірсон або Спірмен).</div>"
-            "<div><b>Другий набір змінних (крос, необов'язково):</b> якщо задано, будується "
+            "<div><b>Correlate with (optional):</b> якщо задано, будується "
             "прямокутна матриця двох наборів &mdash; кожна змінна першого набору проти кожної "
             "змінної другого (рядки × стовпці) замість квадратної матриці.</div>"
         ),
@@ -1736,8 +1991,8 @@ TRANSLATIONS = {
     "descriptive.freq.percent": {"en": "%", "ua": "%"},
     "descriptive.freq.total": {"en": "Total", "ua": "Загалом"},
     "descriptive.freq.group_line": {
-        "en": "In {group} (n = {n}), the most common {col} was “{category}” ({pct}%). ",
-        "ua": "У групі {group} (n = {n}) найпоширеніше значення «{col}» — «{category}» ({pct}%). ",
+        "en": "In “{group}” (n = {n}), the most common “{col}” was “{category}” ({pct}%). ",
+        "ua": "У групі «{group}» (n = {n}) найпоширеніше значення «{col}» — «{category}» ({pct}%). ",
     },
     "descriptive.normality.caption": {
         "en": "Normality test ({test})",
@@ -1756,16 +2011,16 @@ TRANSLATIONS = {
         "ua": "Проведено перевірку нормальності за критерієм {test}. ",
     },
     "descriptive.normality.normal": {
-        "en": "{var} was normally distributed ({stats}). ",
-        "ua": "{var} має нормальний розподіл ({stats}). ",
+        "en": "“{var}” was normally distributed ({stats}). ",
+        "ua": "«{var}» має нормальний розподіл ({stats}). ",
     },
     "descriptive.normality.not_normal": {
-        "en": "{var} was not normally distributed ({stats}). ",
-        "ua": "{var} не має нормального розподілу ({stats}). ",
+        "en": "“{var}” was not normally distributed ({stats}). ",
+        "ua": "«{var}» не має нормального розподілу ({stats}). ",
     },
     "descriptive.outliers.line": {
-        "en": "Analysis of {target} identified {n} outlier(s): {items}. ",
-        "ua": "Аналіз «{target}» виявив {n} викид(ів): {items}. ",
+        "en": "Outliers in “{target}”: {n} ({items}). ",
+        "ua": "Викиди в «{target}»: {n} ({items}). ",
     },
     "descriptive.outliers.id_list": {
         "en": "All outlier IDs: ({ids}). ",
@@ -1847,20 +2102,24 @@ TRANSLATIONS = {
             "the chi-square test.</li>"
             "<li>Tetrachoric &mdash; maximum-likelihood estimate for a 2&times;2 table; likelihood-ratio "
             "p-value (the G<sup>2</sup> test of independence, df = 1), which stays valid at the boundary "
-            "(e.g. a zero cell / near-perfect association). Returned blank when the pair is not 2&times;2.</li>"
+            "(e.g. a zero cell / near-perfect association). Shown as a dash when the pair is not 2&times;2.</li>"
             "<li>Polychoric &mdash; maximum-likelihood estimate; likelihood-ratio p-value (df = 1).</li>"
             "</ul></li>"
             "<li><b>Confidence intervals.</b> When enabled, a 95% CI is shown via the Fisher "
             "<i>z</i> transform (SE = 1/&radic;(n &minus; 3)) for Pearson&rsquo;s r, and for "
-            "Spearman&rsquo;s &rho; with a small variance inflation (SE &times; 1.03). A CI is "
+            "Spearman&rsquo;s &rho; with the Bonett&ndash;Wright correction "
+            "(SE &times; &radic;(1 + &rho;&sup2;/2)). A CI is "
             "<i>not</i> defensible for Kendall&rsquo;s &tau;, phi, tetrachoric or polychoric, so "
             "those cells show &lsquo;&mdash;&rsquo;.</li>"
+            "<li><b>p-value correction.</b> Optional: Holm or FDR (Benjamini&ndash;Hochberg), over all "
+            "pairs of the table as one family. The table note names the correction; the verbal summary "
+            "and the plots use the corrected p-values.</li>"
             "<li><b>Partial correlation.</b> If any &lsquo;Control for&rsquo; variables are given, the "
             "table shows <i>partial</i> correlations among the selected variables with the linear "
             "effect of the controls removed from both sides of each pair (Pearson or Spearman only; "
             "df = n &minus; 2 &minus; number of controls). Pairwise scatter plots are omitted in this "
             "mode, since the raw scatter would not reflect the partialled relationship.</li>"
-            "<li><b>Two-set (cross) correlation.</b> If a &lsquo;Second variable set&rsquo; is given, "
+            "<li><b>Two-set (cross) correlation.</b> If &lsquo;Correlate with&rsquo; variables are given, "
             "a rectangular matrix is produced instead of the square one: every variable in the first "
             "set (rows) against every variable in the second set (columns), with all cells filled. It "
             "honours the same coefficient choice, the partial-correlation controls, the heatmap and "
@@ -1893,36 +2152,41 @@ TRANSLATIONS = {
             "<li>Тетрахорична &mdash; оцінка максимальної правдоподібності для таблиці 2&times;2; "
             "p-значення відношення правдоподібностей (тест незалежності G<sup>2</sup>, df = 1), яке "
             "лишається коректним на межі (напр., нульова комірка / майже ідеальний зв&rsquo;язок). "
-            "Порожнє, якщо пара не 2&times;2.</li>"
+            "Показується як тире, якщо пара не 2&times;2.</li>"
             "<li>Поліхорична &mdash; оцінка максимальної правдоподібності; p-значення відношення "
             "правдоподібностей (df = 1).</li>"
             "</ul></li>"
             "<li><b>Довірчі інтервали.</b> Якщо увімкнено, 95% ДІ обчислюється через z-перетворення "
-            "Фішера (SE = 1/&radic;(n &minus; 3)) для r Пірсона та для &rho; Спірмена з невеликим "
-            "збільшенням дисперсії (SE &times; 1.03). ДІ <i>не</i> є обґрунтованим для &tau; Кендалла, "
-            "фі, тетрахоричної чи поліхоричної кореляції, тож ці комірки показують "
+            "Фішера (SE = 1/&radic;(n &minus; 3)) для r Пірсона та для &rho; Спірмена з поправкою "
+            "Бонетта&ndash;Райта (SE &times; &radic;(1 + &rho;&sup2;/2)). ДІ <i>не</i> є обґрунтованим "
+            "для &tau; Кендалла, фі, тетрахоричної чи поліхоричної кореляції, тож ці комірки показують "
             "&lsquo;&mdash;&rsquo;.</li>"
-            "<li><b>Часткова кореляція.</b> Якщо задано змінні в полі &lsquo;Контролювати&rsquo;, "
+            "<li><b>Поправка p-значень.</b> Необов&rsquo;язкова: Холма або FDR "
+            "(Бенджаміні&ndash;Хохберга), для всіх пар таблиці як однієї родини. Поправку названо у "
+            "примітці до таблиці; словесний підсумок і графіки використовують скориговані p-значення.</li>"
+            "<li><b>Часткова кореляція.</b> Якщо задано змінні в полі &lsquo;Control for&rsquo;, "
             "таблиця показує <i>часткові</i> кореляції між обраними змінними з усуненням лінійного "
             "впливу контрольних змінних з обох боків кожної пари (лише Пірсон або Спірмен; "
             "df = n &minus; 2 &minus; кількість контрольних). У цьому режимі попарні діаграми "
             "розсіювання не будуються, оскільки сире розсіювання не відображало б часткового "
             "зв&rsquo;язку.</li>"
-            "<li><b>Двонаборова (перехресна) кореляція.</b> Якщо задано &lsquo;Другий набір "
-            "змінних&rsquo;, замість квадратної матриці будується прямокутна: кожна змінна першого "
+            "<li><b>Двонаборова (перехресна) кореляція.</b> Якщо задано &lsquo;Correlate "
+            "with&rsquo;, замість квадратної матриці будується прямокутна: кожна змінна першого "
             "набору (рядки) проти кожної змінної другого набору (стовпці), з усіма заповненими "
             "комірками. Враховуються той самий вибір коефіцієнта, контрольні змінні часткової "
             "кореляції, теплова карта та попарні діаграми; пару змінної самої з собою (якщо вона є "
             "в обох наборах) у словесному підсумку пропущено.</li>"
             "<li><b>Пропущені дані.</b> Попарне вилучення &mdash; кожна пара використовує лише "
             "рядки, де присутні обидві змінні.</li>"
+            "<li><b>Вигляд таблиці.</b> За замовчуванням показано повну матрицю; &lsquo;Compact table&rsquo; "
+            "робить широку таблицю вужчою.</li>"
             "<li><b>Порядкові змінні.</b> Обрані порядкові змінні відображаються на числові коди. "
             "Застосування r Пірсона до порядкових даних спричиняє попередження (він припускає "
             "інтервальні дані).</li>"
             "<li><b>Звітування.</b> Зірочки значущості: * p &lt; .05, ** p &lt; .01, *** p &lt; .001; "
             "словесний підсумок використовує &alpha; = .05. Сила |r|: &gt; .5 сильна, &gt; .3 помірна, "
             "&gt; .1 слабка, інакше дуже слабка. Усі тести двосторонні.</li>"
-            "<li><b>Нумерація стовпців.</b> &lsquo;Нумерувати стовпці в таблицях&rsquo; замінює назви "
+            "<li><b>Нумерація стовпців.</b> &lsquo;Number columns in tables&rsquo; замінює назви "
             "змінних у таблицях номерами (1, 2, 3&hellip;) і додає нумеровану легенду до примітки "
             "кожної таблиці; словесний підсумок зберігає справжні назви.</li>"
             "</ul>"
@@ -1938,8 +2202,8 @@ TRANSLATIONS = {
             "non-parametric tests.</li>"
             "<li><b>Normality.</b> Shapiro&ndash;Wilk, computed per group. A variable is treated as "
             "normal only when every group passes (p &gt; .05).</li>"
-            "<li><b>Homogeneity of variance.</b> Levene&rsquo;s test centered on the <i>mean</i> "
-            "(not the median / Brown&ndash;Forsythe variant). Equal variances are assumed when "
+            "<li><b>Homogeneity of variance.</b> Levene&rsquo;s test centered on the <i>median</i> "
+            "(the Brown&ndash;Forsythe variant). Equal variances are assumed when "
             "p &gt; .05.</li>"
             "<li><b>Parametric, 2 groups.</b> Equal variances &rarr; Student&rsquo;s independent "
             "t-test (pooled SD); unequal variances &rarr; Welch&rsquo;s t-test with "
@@ -1955,13 +2219,14 @@ TRANSLATIONS = {
             "variances, &radic;((s<sub>1</sub><sup>2</sup>+s<sub>2</sub><sup>2</sup>)/2), rather "
             "than the pooled SD.</li>"
             "<li>Mann&ndash;Whitney: rank-biserial correlation "
-            "r = 1 &minus; 2&middot;U<sub>1</sub>/(n<sub>1</sub>&middot;n<sub>2</sub>), reported "
-            "<i>with its sign</i> so the direction of the effect is preserved; the U printed in the "
+            "r = 2&middot;U<sub>1</sub>/(n<sub>1</sub>&middot;n<sub>2</sub>) &minus; 1, reported "
+            "<i>with its sign</i>: positive when the first group tends to have the higher values; the U printed in the "
             "table is the smaller of U<sub>1</sub>/U<sub>2</sub>.</li>"
             "<li>ANOVA family: one-way ANOVA reports &eta;&sup2; = (df<sub>b</sub>&middot;F) / "
-            "(df<sub>b</sub>&middot;F + df<sub>w</sub>); Welch&rsquo;s ANOVA reports partial "
+            "(df<sub>b</sub>&middot;F + df<sub>w</sub>) and &omega;&sup2;, which is less biased upwards; "
+            "Welch&rsquo;s ANOVA reports partial "
             "&eta;&sup2;<sub>p</sub> (from pingouin). Magnitude bands: .01 small, .06 medium, "
-            ".14 large (Cohen). The &ldquo;Effect size / Post-hoc&rdquo; switch controls both this "
+            ".14 large (Cohen). The &ldquo;Effect size/Post-hoc&rdquo; switch controls both this "
             "column and the post-hoc tests.</li>"
             "</ul></li>"
             "<li><b>Confidence intervals.</b> When enabled, a 95% CI for Cohen&rsquo;s d is shown "
@@ -1977,7 +2242,7 @@ TRANSLATIONS = {
             "correlation bands (|r| .1 / .3 / .5). Post-hoc p-value matrices are left unannotated.</li>"
             "<li><b>Post-hoc</b> (only when enabled and the omnibus test is significant): one-way "
             "ANOVA &rarr; Tukey HSD; Welch&rsquo;s ANOVA &rarr; Tamhane&rsquo;s T2; "
-            "Kruskal&ndash;Wallis &rarr; Dunn&rsquo;s test.</li>"
+            "Kruskal&ndash;Wallis &rarr; Dunn&rsquo;s test with Holm correction.</li>"
             "<li><b>Plots.</b> When plots are enabled, &lsquo;Plot significant only&rsquo; is on by "
             "default and limits distribution/box plots to variables whose selected test is significant.</li>"
             "<li><b>Threshold.</b> All tests are two-sided and use &alpha; = .05.</li>"
@@ -1997,8 +2262,8 @@ TRANSLATIONS = {
             "перевірку на нормальність, використовують непараметричні тести.</li>"
             "<li><b>Нормальність.</b> Шапіро&ndash;Уілк, обчислюється для кожної групи. Змінна "
             "вважається нормальною лише тоді, коли кожна група проходить перевірку (p &gt; .05).</li>"
-            "<li><b>Однорідність дисперсій.</b> Тест Левена, центрований за <i>середнім</i> "
-            "(не за медіаною / варіант Брауна&ndash;Форсайта). Рівність дисперсій припускається, "
+            "<li><b>Однорідність дисперсій.</b> Тест Левена, центрований за <i>медіаною</i> "
+            "(варіант Брауна&ndash;Форсайта). Рівність дисперсій припускається, "
             "коли p &gt; .05.</li>"
             "<li><b>Параметричний, 2 групи.</b> Рівні дисперсії &rarr; незалежний t-тест "
             "Стьюдента (об&rsquo;єднане SD); нерівні дисперсії &rarr; t-тест Велча зі ступенями "
@@ -2014,13 +2279,14 @@ TRANSLATIONS = {
             "дисперсій, &radic;((s<sub>1</sub><sup>2</sup>+s<sub>2</sub><sup>2</sup>)/2), а не за "
             "об&rsquo;єднаним SD.</li>"
             "<li>Манн&ndash;Уітні: рангово-бісеріальна кореляція "
-            "r = 1 &minus; 2&middot;U<sub>1</sub>/(n<sub>1</sub>&middot;n<sub>2</sub>), наводиться "
-            "<i>зі своїм знаком</i>, щоб зберегти напрям ефекту; U у таблиці &mdash; це менше з "
-            "U<sub>1</sub>/U<sub>2</sub>.</li>"
+            "r = 2&middot;U<sub>1</sub>/(n<sub>1</sub>&middot;n<sub>2</sub>) &minus; 1, наводиться "
+            "<i>зі своїм знаком</i>: додатний, коли перша група має загалом вищі значення; U у таблиці "
+            "&mdash; це менше з U<sub>1</sub>/U<sub>2</sub>.</li>"
             "<li>Родина ANOVA: однофакторний ANOVA наводить &eta;&sup2; = (df<sub>b</sub>&middot;F) / "
-            "(df<sub>b</sub>&middot;F + df<sub>w</sub>); ANOVA Велча наводить часткове "
+            "(df<sub>b</sub>&middot;F + df<sub>w</sub>) та &omega;&sup2;, що менше завищує ефект; "
+            "ANOVA Велча наводить часткове "
             "&eta;&sup2;<sub>p</sub> (з pingouin). Смуги величини: .01 малий, .06 середній, "
-            ".14 великий (Коен). Перемикач &ldquo;Розмір ефекту / Апостеріорні&rdquo; керує і цим "
+            ".14 великий (Коен). Перемикач &ldquo;Effect size/Post-hoc&rdquo; керує і цим "
             "стовпцем, і апостеріорними тестами.</li>"
             "</ul></li>"
             "<li><b>Довірчі інтервали.</b> Якщо увімкнено, 95% ДІ для d Коена обчислюється з його "
@@ -2028,7 +2294,7 @@ TRANSLATIONS = {
             "SE = &radic;((n<sub>1</sub>+n<sub>2</sub>)/(n<sub>1</sub>n<sub>2</sub>) + "
             "d<sup>2</sup>/(2(n<sub>1</sub>+n<sub>2</sub>))). Це стосується лише параметричного "
             "(t-тест) розміру ефекту; рангово-бісеріальний r Манна&ndash;Уітні наводиться без ДІ.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "стовпці звичайною мовою поруч із кожним p-значенням: висновок Значущо? у таблицях "
             "результатів і висновок Нормально? / Рівні дисп.? у таблицях перевірки припущень "
             "(усі при &alpha; = .05). Де показано розмір ефекту, додається стовпець Величина: "
@@ -2037,12 +2303,14 @@ TRANSLATIONS = {
             "апостеріорних тестів залишаються без анотацій.</li>"
             "<li><b>Апостеріорні</b> (лише коли увімкнено та омнібусний тест значущий): "
             "однофакторний ANOVA &rarr; HSD Тьюкі; ANOVA Велча &rarr; T2 Тамхейна; "
-            "Краскел&ndash;Уолліс &rarr; тест Данна.</li>"
+            "Краскел&ndash;Уолліс &rarr; тест Данна з поправкою Холма.</li>"
+            "<li><b>Графіки.</b> Якщо графіки увімкнено, &lsquo;Plot significant only&rsquo; (увімкнено за "
+            "замовчуванням) залишає графіки лише для змінних, для яких обраний тест значущий.</li>"
             "<li><b>Поріг.</b> Усі тести двосторонні та використовують &alpha; = .05.</li>"
             "<li><b>Пропущені дані.</b> Пропущені значення вилучаються для кожної змінної перед "
             "кожним тестом; пропущені мітки груп підпорядковуються налаштуванню "
-            "&ldquo;Пропущені у групуванні&rdquo;.</li>"
-            "<li><b>Нумерація змінних.</b> &lsquo;Нумерувати змінні в таблицях&rsquo; замінює назви "
+            "&ldquo;Missing in grouping&rdquo;.</li>"
+            "<li><b>Нумерація змінних.</b> &lsquo;Number variables in tables&rsquo; замінює назви "
             "змінних у таблицях результатів номерами (1, 2, 3&hellip;) і додає нумеровану легенду до "
             "примітки кожної таблиці; словесний підсумок зберігає справжні назви.</li>"
             "</ul>"
@@ -2087,7 +2355,7 @@ TRANSLATIONS = {
             "roughly tau-equivalent (equal true-score contributions); when that does not hold it can "
             "under- or over-state reliability, and McDonald&rsquo;s &omega; may be preferable. &alpha; "
             "also tends to rise simply with more items.</li>"
-            "<li><b>Missing data.</b> Correlations are computed pairwise on the available values.</li>"
+            "<li><b>Missing data.</b> Rows with a missing value in any item are dropped (listwise).</li>"
             "<li><b>Numbered items.</b> &lsquo;Number items in tables&rsquo; replaces the item names in "
             "the item table with numbers (1, 2, 3&hellip;) and adds a numbered legend to the "
             "table&rsquo;s note.</li>"
@@ -2109,7 +2377,9 @@ TRANSLATIONS = {
             "Поліхорична припускає прихований неперервний показник за кожним порядковим пунктом. "
             "Фі та Тетрахорична потребують бінарних пунктів (&le; 2 унікальних значень) і спершу "
             "масштабуються до 0&ndash;1; Тетрахорична припускає прихований неперервний показник. "
-            "(Для порядкових пунктів типу Лайкерта Поліхорична зазвичай переважає над Пірсоном.)</li>"
+            "(Для порядкових пунктів типу Лайкерта Поліхорична зазвичай переважає над Пірсоном.) "
+            "Для Тетрахоричної та Поліхоричної матриця кореляцій пунктів, яка не є додатно визначеною, "
+            "згладжується перед обчисленням &alpha;, &omega; та кореляцій пункт&ndash;решта.</li>"
             "<li><b>Якщо пункт вилучено.</b> &lsquo;&alpha; за вилучення&rsquo; кожного пункту &mdash; "
             "це &alpha;, переобчислена на решті пунктів. Виправлена кореляція пункт&ndash;сума "
             "(пункт&ndash;решта) обчислюється з тієї самої кореляційної матриці пунктів, що й &alpha; "
@@ -2123,7 +2393,7 @@ TRANSLATIONS = {
             "&gt; .6 сумнівно, &gt; .5 погано, інакше неприйнятно. &alpha; відображає лише "
             "кореляцію між пунктами, а не те, чи належать вони разом за змістом &mdash; це "
             "лишається судженням дослідника.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "стовпці звичайною мовою: смугу інтерпретації поруч із &alpha; та &lsquo;Покращує "
             "&alpha;?&rsquo; так/ні в таблиці пунктів (так = вилучення цього пункту підвищило б "
             "&alpha;).</li>"
@@ -2131,8 +2401,8 @@ TRANSLATIONS = {
             "приблизно тау-еквівалентні (рівний внесок істинного балу); коли це не виконується, "
             "вона може недо- чи переоцінювати надійність, і &omega; Макдональда може бути "
             "кращою. &alpha; також зазвичай зростає просто зі збільшенням кількості пунктів.</li>"
-            "<li><b>Пропущені дані.</b> Кореляції обчислюються попарно на наявних значеннях.</li>"
-            "<li><b>Нумерація пунктів.</b> &lsquo;Нумерувати пункти в таблицях&rsquo; замінює назви "
+            "<li><b>Пропущені дані.</b> Рядки з пропуском хоча б в одному пункті вилучаються (listwise).</li>"
+            "<li><b>Нумерація пунктів.</b> &lsquo;Number items in tables&rsquo; замінює назви "
             "пунктів у таблиці пунктів номерами (1, 2, 3&hellip;) і додає нумеровану легенду до "
             "примітки таблиці.</li>"
             "</ul>"
@@ -2151,6 +2421,9 @@ TRANSLATIONS = {
             "and the likelihood-ratio &chi;&sup2; test; coefficients are log-odds B with the odds "
             "ratio OR = exp(B) and a z statistic. Moderation is supported; mediation, the "
             "standardized &beta; and the residual / Q-Q diagnostics are not (only VIF is shown).</li>"
+            "<li><b>Multinomial model.</b> For an outcome with three or more unordered categories "
+            "(statsmodels MNLogit). The first category is the reference; every other category gets its own "
+            "block of log-odds B and odds ratios against it. Moderation is supported; mediation is not.</li>"
             "<li><b>Model fit.</b> R&sup2; and adjusted R&sup2;, plus the overall F-test "
             "(F, its two degrees of freedom and p) and the sample size N.</li>"
             "<li><b>Coefficients.</b> Unstandardized B with its standard error (SE), the standardized "
@@ -2169,10 +2442,13 @@ TRANSLATIONS = {
             "zero in the population, given the other predictors. It speaks to reliability of the sign, "
             "not to the size or practical importance of the effect.</li>"
             "<li><b>Moderation.</b> Adds the moderator and its product with each predictor "
-            "(predictor &times; moderator); a significant interaction indicates moderation. The plot "
-            "shows simple slopes at &minus;1 SD, mean and +1 SD of the moderator.</li>"
+            "(predictor &times; moderator); a significant interaction indicates moderation. Predictors and "
+            "moderator are mean-centered first, so each lower-order B is the effect at the mean of the "
+            "other variable. The plot shows simple slopes at &minus;1 SD, mean and +1 SD of the "
+            "moderator, on the predictor&rsquo;s original scale.</li>"
             "<li><b>Mediation.</b> Estimates the predictor&rarr;mediator path and the "
-            "predictor/mediator&rarr;outcome paths (a separate Path-estimates table); the plot "
+            "predictor/mediator&rarr;outcome paths (a separate Path-estimates table); the "
+            "indirect effect a&middot;b gets a 95% percentile bootstrap CI (5000 resamples, fixed seed). The plot "
             "contrasts the direct and total effects. Mediation is available for the linear model "
             "only.</li>"
             "<li><b>Supported moderator / mediator combinations.</b> A moderator and a mediator are "
@@ -2180,7 +2456,7 @@ TRANSLATIONS = {
             "model, so selecting both is rejected with an error. The combinations that run are:"
             "<ul>"
             "<li><b>Linear (OLS):</b> plain regression; with a moderator; or with a mediator.</li>"
-            "<li><b>Logistic:</b> plain regression; or with a moderator. A mediator is not supported "
+            "<li><b>Logistic, multinomial:</b> plain regression; or with a moderator. A mediator is not supported "
             "and is rejected with an error.</li>"
             "</ul>"
             "In every case the moderator/mediator fields are optional; leaving them empty fits the "
@@ -2188,13 +2464,14 @@ TRANSLATIONS = {
             "<li><b>Verbal indicators.</b> &lsquo;Verbal indicators in tables&rsquo; adds a "
             "Significant? column next to each p-value (&alpha; = .05).</li>"
             "<li><b>Diagnostics.</b> Optional. <b>VIF</b> (variance inflation factor) flags "
-            "multicollinearity among predictors: &gt; 5 moderate, &gt; 10 high (interaction terms in a "
-            "moderation model inflate VIF by construction &mdash; centring the predictors reduces it). "
+            "multicollinearity among predictors: &gt; 5 moderate, &gt; 10 high (in a moderation "
+            "model it is computed on the centered predictors). "
             "<b>Residuals vs fitted</b> should show a flat, structureless band &mdash; a funnel suggests "
             "heteroscedasticity, a curve suggests non-linearity. The <b>normal Q-Q</b> of residuals "
             "should track the reference line; systematic departures indicate non-normal residuals. "
             "<b>Influential observations</b> are flagged by Cook&rsquo;s D (&gt; 4/n), leverage "
-            "(&gt; 2(k+1)/n) or |studentised residual| &gt; 3 (the list is capped at 20 rows). "
+            "(&gt; 2(k+1)/n), |studentized residual| &gt; 3 or Mahalanobis D&sup2; (above the .999 quantile of "
+            "&chi;&sup2;; the list is capped at 20 rows). "
             "<b>Durbin&ndash;Watson</b> screens residual autocorrelation: &asymp; 2 suggests "
             "independent residuals, &lt; 1 or &gt; 3 is a concern. Influence and Durbin&ndash;Watson "
             "are reported for the linear model only.</li>"
@@ -2211,7 +2488,7 @@ TRANSLATIONS = {
             "<li><b>Оцінювач.</b> Звичайний метод найменших квадратів (statsmodels OLS) з вільним "
             "членом. Рядки з будь-яким пропущеним значенням у використаних стовпцях вилучаються "
             "(списково).</li>"
-            "<li><b>Логістична модель.</b> Коли для <b>Моделі</b> обрано Логістичну, натомість "
+            "<li><b>Логістична модель.</b> Коли для <b>Model</b> обрано Logistic (binary), натомість "
             "підганяється бінарна логістична регресія (statsmodels Logit): залежна змінна повинна "
             "мати рівно два різні значення (відображаються на 0/1, де більше значення &mdash; це "
             "модельований &lsquo;позитивний&rsquo; результат). Таблиця підгонки наводить псевдо-R&sup2; "
@@ -2219,6 +2496,10 @@ TRANSLATIONS = {
             "логарифми шансів B з відношенням шансів OR = exp(B) та статистикою z. Модерація "
             "підтримується; медіація, стандартизована &beta; та діагностика залишків / Q-Q &mdash; "
             "ні (показано лише VIF).</li>"
+            "<li><b>Мультиноміальна модель.</b> Для результату з трьома чи більше невпорядкованими "
+            "категоріями (statsmodels MNLogit). Перша категорія є еталонною; для кожної іншої наводиться "
+            "окремий блок логарифмів шансів B та відношень шансів відносно неї. Модерація підтримується; "
+            "медіація &mdash; ні.</li>"
             "<li><b>Якість моделі.</b> R&sup2; та скоригований R&sup2;, а також загальний F-тест "
             "(F, його два ступені свободи та p) і розмір вибірки N.</li>"
             "<li><b>Коефіцієнти.</b> Нестандартизований B з його стандартною похибкою (SE), "
@@ -2237,32 +2518,37 @@ TRANSLATIONS = {
             "дорівнює нулю в популяції з огляду на інші предиктори. Це говорить про надійність "
             "знаку, а не про розмір чи практичну важливість ефекту.</li>"
             "<li><b>Модерація.</b> Додає модератор та його добуток із кожним предиктором "
-            "(предиктор &times; модератор); значуща взаємодія вказує на модерацію. Графік показує "
-            "прості нахили при &minus;1 SD, середньому та +1 SD модератора.</li>"
+            "(предиктор &times; модератор); значуща взаємодія вказує на модерацію. Предиктори та "
+            "модератор спершу центруються за середнім, тож кожен B нижчого порядку &mdash; це ефект за "
+            "середнього значення іншої змінної. Графік показує прості нахили при &minus;1 SD, середньому "
+            "та +1 SD модератора, у вихідній шкалі предиктора.</li>"
             "<li><b>Медіація.</b> Оцінює шлях предиктор&rarr;медіатор та шляхи "
-            "предиктор/медіатор&rarr;результат (окрема таблиця оцінок шляхів); графік протиставляє "
-            "прямий і загальний ефекти. Медіація доступна лише для лінійної моделі.</li>"
+            "предиктор/медіатор&rarr;результат (окрема таблиця оцінок шляхів); для "
+            "непрямого ефекту a&middot;b наводиться 95% перцентильний бутстреп-ДІ (5000 повторних вибірок, "
+            "фіксований seed). Графік протиставляє прямий і загальний ефекти. Медіація "
+            "доступна лише для лінійної моделі.</li>"
             "<li><b>Підтримувані комбінації модератора / медіатора.</b> Модератор і медіатор є "
             "<b>взаємовиключними</b> &mdash; цей модуль не оцінює модель модерованої медіації, тож "
             "вибір обох відхиляється з помилкою. Комбінації, що виконуються:"
             "<ul>"
             "<li><b>Лінійна (OLS):</b> звичайна регресія; з модератором; або з медіатором.</li>"
-            "<li><b>Логістична:</b> звичайна регресія; або з модератором. Медіатор не "
+            "<li><b>Логістична, мультиноміальна:</b> звичайна регресія; або з модератором. Медіатор не "
             "підтримується і відхиляється з помилкою.</li>"
             "</ul>"
-            "У будь-якому разі поля модератора/медіатора необов&rsquo;язкові; залишивши їх "
-            "порожніми, підганяється звичайна модель.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "У будь-якому разі поля модератора/медіатора необов&rsquo;язкові: якщо залишити їх "
+            "порожніми, оцінюється звичайна модель.</li>"
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "стовпець Значущо? поруч із кожним p-значенням (&alpha; = .05).</li>"
             "<li><b>Діагностика.</b> Необов&rsquo;язкова. <b>VIF</b> (фактор інфляції дисперсії) "
-            "позначає мультиколінеарність між предикторами: &gt; 5 помірна, &gt; 10 висока (члени "
-            "взаємодії в моделі модерації роздувають VIF за побудовою &mdash; центрування "
-            "предикторів його зменшує). <b>Залишки проти прогнозованих</b> мають утворювати плоску "
+            "позначає мультиколінеарність між предикторами: &gt; 5 помірна, &gt; 10 висока (у моделі "
+            "модерації обчислюється для центрованих предикторів). <b>Залишки проти прогнозованих</b> мають "
+            "утворювати плоску "
             "безструктурну смугу &mdash; лійка вказує на гетероскедастичність, крива &mdash; на "
             "нелінійність. <b>Нормальний Q-Q</b> залишків має триматися лінії відліку; систематичні "
             "відхилення вказують на ненормальні залишки. <b>Впливові спостереження</b> позначаються "
-            "за D Кука (&gt; 4/n), розмахом (leverage &gt; 2(k+1)/n) або |студентизованим залишком| "
-            "&gt; 3 (список обмежено 20 рядками). <b>Дарбін&ndash;Уотсон</b> перевіряє автокореляцію "
+            "за D Кука (&gt; 4/n), важелем (leverage &gt; 2(k+1)/n), |студентизованим залишком| "
+            "&gt; 3 або D&sup2; Махаланобіса (понад квантиль .999 розподілу &chi;&sup2;; список обмежено "
+            "20 рядками). <b>Дарбін&ndash;Уотсон</b> перевіряє автокореляцію "
             "залишків: &asymp; 2 свідчить про незалежні залишки, &lt; 1 або &gt; 3 &mdash; привід для "
             "занепокоєння. Впливові спостереження та Дарбін&ndash;Уотсон наводяться лише для лінійної "
             "моделі.</li>"
@@ -2281,7 +2567,8 @@ TRANSLATIONS = {
             "<li><b>Estimation.</b> Common-factor model fitted with factor_analyzer on the variable "
             "correlation matrix (squared multiple correlations as initial communalities). Extraction: "
             "MINRES, Maximum Likelihood, or Principal Axis. Rows with any missing value are dropped "
-            "(list-wise) and ordinal items are scored numerically.</li>"
+            "(list-wise). Ordinal items are scored numerically, or, with <b>Correlation: Polychoric</b>, "
+            "their polychoric correlations are analyzed.</li>"
             "<li><b>Sampling adequacy.</b> The Kaiser&ndash;Meyer&ndash;Olkin (KMO) measure (overall "
             "and per-variable MSA) and Bartlett&rsquo;s test of sphericity gauge whether the "
             "correlations support factoring (KMO &gt; .6 and a significant Bartlett test are usually "
@@ -2289,6 +2576,10 @@ TRANSLATIONS = {
             "<li><b>Eigenvalues.</b> Eigenvalues of the correlation matrix with the percentage and "
             "cumulative percentage of variance; the scree plot and the Kaiser criterion "
             "(eigenvalue &gt; 1) help choose the number of factors &mdash; a guide, not a rule.</li>"
+            "<li><b>Number of factors.</b> Set by hand, or taken from the Kaiser&ndash;Guttman rule "
+            "(eigenvalues &gt; 1) or from Horn&rsquo;s parallel analysis (leading eigenvalues above the 95th "
+            "percentile of 500 random datasets of the same size, fixed seed). Both suggestions are always "
+            "listed.</li>"
             "<li><b>Rotation.</b> Orthogonal (Varimax / Quartimax / Equamax) keeps factors "
             "uncorrelated; oblique (Promax / Oblimin / Quartimin) allows correlated factors and adds a "
             "factor-correlation matrix (&Phi;) and a structure matrix. Kaiser normalization can be "
@@ -2319,8 +2610,8 @@ TRANSLATIONS = {
             "<li><b>Оцінювання.</b> Модель спільних факторів, підігнана за допомогою factor_analyzer "
             "на кореляційній матриці змінних (квадрати множинних кореляцій як початкові спільності). "
             "Виділення: MINRES, Максимальна правдоподібність або Головні осі. Рядки з будь-яким "
-            "пропущеним значенням вилучаються (списково), а порядкові пункти оцінюються "
-            "числово.</li>"
+            "пропущеним значенням вилучаються (списково), порядкові пункти оцінюються "
+            "числово або, якщо обрано поліхоричну кореляцію, аналізуються їхні поліхоричні кореляції.</li>"
             "<li><b>Адекватність вибірки.</b> Міра Кайзера&ndash;Меєра&ndash;Олкіна (KMO) (загальна "
             "та MSA для кожної змінної) і тест сферичності Бартлетта оцінюють, чи підтримують "
             "кореляції факторизацію (зазвичай бажано KMO &gt; .6 та значущий тест Бартлетта).</li>"
@@ -2328,6 +2619,10 @@ TRANSLATIONS = {
             "накопиченим відсотком дисперсії; графік осипу та критерій Кайзера (власне "
             "значення &gt; 1) допомагають обрати кількість факторів &mdash; це орієнтир, а не "
             "правило.</li>"
+            "<li><b>Кількість факторів.</b> Задається вручну або визначається за правилом "
+            "Кайзера&ndash;Гутмана (власні значення &gt; 1) чи паралельним аналізом Горна (перші власні "
+            "значення, вищі за 95-й перцентиль 500 випадкових наборів такого самого розміру, фіксований "
+            "seed). Обидві підказки наводяться завжди.</li>"
             "<li><b>Обертання.</b> Ортогональне (Varimax / Quartimax / Equamax) лишає "
             "фактори некорельованими; косокутне (Promax / Oblimin / Quartimin) дозволяє корельовані "
             "фактори й додає матрицю кореляцій факторів (&Phi;) та структурну матрицю. Нормалізацію "
@@ -2337,20 +2632,20 @@ TRANSLATIONS = {
             "&mdash; це дисперсія змінної, пояснена факторами; унікальність &mdash; це 1 &minus; "
             "спільність. Структурна матриця (лише косокутне) &mdash; це кореляція змінна&ndash;фактор "
             "із урахуванням спільної факторної дисперсії. Необов&rsquo;язкове налаштування "
-            "&lsquo;Сортувати за факторними навантаженнями&rsquo; впорядковує таблицю навантажень і "
+            "&lsquo;Sort by factor loadings&rsquo; впорядковує таблицю навантажень і "
             "теплокарту за найсильнішим навантаженням кожного пункту.</li>"
             "<li><b>Навантаження поза діапазоном.</b> <i>Від&rsquo;ємне</i> навантаження &mdash; це "
             "нормально: воно просто означає, що змінна пов&rsquo;язана з фактором обернено "
             "(реверсивний пункт); інтерпретуйте його величину як зазвичай. Навантаження чи "
             "спільність <i>понад 1</i> (рівнозначно від&rsquo;ємна унікальність) &mdash; це "
-            "<b>випадок Хейвуда</b>: неналежний розв&rsquo;язок. У косокутній матриці <i>патерну</i> "
+            "<b>випадок Гейвуда</b>: неналежний розв&rsquo;язок. У косокутній матриці <i>патерну</i> "
             "значення трохи понад 1 може виникнути правомірно, коли фактори сильно корельовані "
             "(ваги на кшталт регресійних, а не кореляції), проте спільність &gt; 1 завжди "
             "некоректна. Зазвичай це сигналізує про надмірно виділену модель (забагато факторів для "
             "даних), малу вибірку або майже колінеарні / дубльовані пункти. Типові виправлення: "
             "виділити менше факторів, прибрати надлишкові пункти, зібрати більше даних або "
             "спробувати інше виділення/обертання.</li>"
-            "<li><b>Нумерація змінних.</b> &lsquo;Нумерувати змінні в таблицях&rsquo; замінює назви "
+            "<li><b>Нумерація змінних.</b> &lsquo;Number variables in tables&rsquo; замінює назви "
             "змінних у таблицях (KMO/MSA, навантаження, структура) номерами (1, 2, 3&hellip;) і додає "
             "нумеровану легенду до примітки кожної таблиці.</li>"
             "</ul>"
@@ -2379,8 +2674,9 @@ TRANSLATIONS = {
             "model degrees of freedom. With the <b>DWLS</b> estimator the &chi;&sup2;, RMSEA, CFI and TLI "
             "are reported as their robust, mean-and-variance-adjusted (Satorra&ndash;Bentler / WLSMV) "
             "versions &mdash; a valid test under diagonal weighting &mdash; so <b>df</b> may be "
-            "fractional. The <b>Unweighted LS (polychoric)</b> estimator reports the plain (non-robust) "
-            "ULS fit indices and standard errors.</li>"
+            "fractional. The <b>Unweighted LS (polychoric)</b> estimator is robust too: "
+            "mean-and-variance-adjusted (ULSMV) fit indices and loading standard errors. Only a second-order "
+            "model keeps the plain ULS standard errors.</li>"
             "<li><b>Factor correlations.</b> With &lsquo;Allow factor correlation&rsquo; the factors may "
             "correlate (oblique model) and a factor-correlation matrix (&Phi;) is reported; otherwise "
             "the factors are constrained orthogonal.</li>"
@@ -2413,10 +2709,10 @@ TRANSLATIONS = {
         "ua": (
             "<b>Методологія та припущення</b>"
             "<ul>"
-            "<li><b>Оцінювання.</b> Три оцінювачі. <b>Максимальна правдоподібність</b> і <b>DWLS</b> "
+            "<li><b>Оцінювання.</b> Три оцінювачі. <b>Maximum Likelihood (ML)</b> і <b>DWLS</b> "
             "підганяють вимірювальну модель до вибіркової коваріаційної матриці, оцінюючи порядкові "
             "пункти числово за їхніми лицьовими значеннями (при зведенні порядкових показується "
-            "попередження). <b>Незважений МНК (поліхорика)</b> &mdash; це порядковий оцінювач: він "
+            "попередження). <b>Unweighted LS (polychoric)</b> &mdash; це порядковий оцінювач: він "
             "підганяє поліхоричну кореляційну матрицю пунктів, використовуючи порядок, а не числові "
             "оцінки, тож віддавайте перевагу йому для пунктів типу Лайкерта. Рядки з будь-яким "
             "пропущеним значенням вилучаються списково; дисперсія кожного фактора фіксується на 1 для "
@@ -2433,33 +2729,34 @@ TRANSLATIONS = {
             "погано. <b>df</b> &mdash; це ступені свободи моделі. З оцінювачем <b>DWLS</b> &chi;&sup2;, "
             "RMSEA, CFI і TLI наводяться у робастних, скоригованих за середнім і дисперсією "
             "(Satorra&ndash;Bentler / WLSMV) версіях &mdash; коректний тест за діагонального зважування "
-            "&mdash; тож <b>df</b> можуть бути дробовими. Оцінювач <b>Незважений МНК (поліхорика)</b> "
-            "наводить звичайні (неробастні) індекси відповідності та стандартні похибки МНК.</li>"
-            "<li><b>Кореляції факторів.</b> З &lsquo;Дозволити кореляцію факторів&rsquo; фактори "
+            "&mdash; тож <b>df</b> можуть бути дробовими. Оцінювач <b>Unweighted LS (polychoric)</b> "
+            "також робастний: індекси відповідності та стандартні похибки навантажень скориговано за середнім "
+            "і дисперсією (ULSMV). Лише модель другого порядку зберігає звичайні стандартні похибки МНК.</li>"
+            "<li><b>Кореляції факторів.</b> З &lsquo;Allow factor correlation&rsquo; фактори "
             "можуть корелювати (косокутна модель) і наводиться матриця кореляцій факторів (&Phi;); "
             "інакше фактори обмежені як ортогональні.</li>"
-            "<li><b>Значущість навантажень.</b> З увімкненими &lsquo;Словесними індикаторами в "
-            "таблицях&rsquo; кожне оцінене навантаження позначається зірочками за тестом Вальда "
+            "<li><b>Значущість навантажень.</b> З увімкненим &lsquo;Verbal indicators in "
+            "tables&rsquo; кожне оцінене навантаження позначається зірочками за тестом Вальда "
             "(* p &lt; .05, ** .01, *** .001). Стандартні похибки <i>асимптотичні</i> &mdash; з "
             "числового гессіана розбіжності ML, Cov(&theta;) &asymp; (2/N)&middot;H&#8315;&sup1; "
             "&mdash; тож сприймайте їх як наближені, особливо на малих вибірках.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "стовпець Інтерпретація до таблиці індексів відповідності.</li>"
-            "<li><b>Нумерація змінних.</b> &lsquo;Нумерувати змінні в таблицях&rsquo; замінює назви "
+            "<li><b>Нумерація змінних.</b> &lsquo;Number variables in tables&rsquo; замінює назви "
             "індикаторів у таблиці навантажень номерами (1, 2, 3&hellip;) і додає нумеровану легенду "
             "до примітки таблиці.</li>"
-            "<li><b>Фактор другого порядку.</b> &lsquo;Фактор другого порядку&rsquo; додає загальний "
+            "<li><b>Фактор другого порядку.</b> &lsquo;Second-order factor&rsquo; додає загальний "
             "фактор, що пояснює кореляції між факторами першого порядку (потребує &ge; 3 факторів "
             "першого порядку). Рівно з трьома факторами першого порядку він точно ідентифікований, тож "
             "його відповідність збігається з косокутною моделлю; відповідність відрізняється лише за "
             "чотирьох і більше факторів.</li>"
-            "<li><b>Підказки щодо модифікації.</b> &lsquo;Підказки щодо модифікації&rsquo; перелічують "
+            "<li><b>Підказки щодо модифікації.</b> &lsquo;Modification hints&rsquo; показують "
             "найбільші стандартизовані залишки як можливі <i>крос-навантаження</i> (пункт навантажується "
             "ще й на інший фактор) або <i>корельовані залишки</i> (похибки вимірювання двох пунктів "
             "дозволено корелювати &mdash; напр. схоже формулювання, зміст, метод або зворотне "
             "шкалування). Це наближення на основі залишків, а не точні індекси модифікації "
-            "(множники Лагранжа). Позначте підказку в &lsquo;Застосувати крос-навантаження&rsquo; чи "
-            "&lsquo;Застосувати корельовані залишки&rsquo;, щоб додати її до моделі та переоцінити.</li>"
+            "(множники Лагранжа). Позначте підказку в &lsquo;Apply cross-loadings&rsquo; чи "
+            "&lsquo;Apply correlated residuals&rsquo;, щоб додати її до моделі та переоцінити.</li>"
             "<li><b>Відтворюваність.</b> Оптимізація використовує фіксований випадковий seed, тож "
             "повторний запуск тієї самої моделі дає той самий розв&rsquo;язок. Попередження про "
             "незбіжність означає, що оцінка може бути ненадійною.</li>"
@@ -2498,13 +2795,13 @@ TRANSLATIONS = {
             "<b>Методологія та припущення</b>"
             "<ul>"
             "<li><b>Алгоритм.</b> <b>K-середніх</b> (алгоритм Ллойда, 10 випадкових ініціалізацій, "
-            "фіксований seed, тож повторний запуск відтворює результат) або <b>Ієрархічна</b> "
+            "фіксований seed, тож повторний запуск відтворює результат) або <b>Hierarchical</b> "
             "агломеративна кластеризація (зв&rsquo;язок Ward / середній / повний / одиничний, "
             "розрізана на k кластерів), що також малює дендрограму. Кількість кластерів k ви задаєте "
             "заздалегідь. Рядки з будь-яким пропущеним значенням вилучаються (списково), а порядкові "
             "пункти оцінюються числово.</li>"
             "<li><b>Стандартизація.</b> K-середніх використовує евклідову відстань, тож змінні з "
-            "більшими масштабами домінують. &lsquo;Стандартизувати змінні&rsquo; спершу z-стандартизує "
+            "більшими масштабами домінують. &lsquo;Standardize variables&rsquo; спершу z-стандартизує "
             "кожну змінну (рекомендовано, коли змінні на різних шкалах); центроїди завжди наводяться "
             "назад у вихідних одиницях.</li>"
             "<li><b>Якість.</b> Середній силует (&minus;1..1) вимірює, наскільки добре кожна точка "
@@ -2542,13 +2839,13 @@ TRANSLATIONS = {
             "d<sub>z</sub> = mean(difference) / SD(difference).</li>"
             "<li><b>Parametric, 3+ conditions.</b> One-way repeated-measures ANOVA; effect size "
             "generalised &eta;&sup2;<sub>G</sub>. Sphericity is tested with Mauchly&rsquo;s test and "
-            "the Greenhouse&ndash;Geisser&ndash;corrected p-value (with &epsilon;) is reported "
-            "alongside the uncorrected one.</li>"
+            "when it is violated, the degrees of freedom and the p-value are "
+            "Greenhouse&ndash;Geisser corrected; otherwise the corrected p-value is given in the note.</li>"
             "<li><b>Non-parametric, 2 conditions.</b> Wilcoxon signed-rank test; effect size the "
             "matched-pairs rank-biserial correlation.</li>"
             "<li><b>Non-parametric, 3+ conditions.</b> Friedman test; effect size Kendall&rsquo;s "
             "W.</li>"
-            "<li><b>Post-hoc</b> (only when &lsquo;Effect size / Post-hoc&rsquo; is on, three or more "
+            "<li><b>Post-hoc</b> (only when &lsquo;Effect size/Post-hoc&rsquo; is on, three or more "
             "conditions, and the omnibus test is significant): parametric &rarr; pairwise paired "
             "t-tests with Holm correction; non-parametric &rarr; Nemenyi test.</li>"
             "<li><b>Plots.</b> When plots are enabled, &lsquo;Plot significant only&rsquo; is on by "
@@ -2581,19 +2878,21 @@ TRANSLATIONS = {
             "d<sub>z</sub> = середнє(різниці) / SD(різниці).</li>"
             "<li><b>Параметричний, 3+ умов.</b> Однофакторний ANOVA з повторними вимірюваннями; "
             "розмір ефекту узагальнена &eta;&sup2;<sub>G</sub>. Сферичність перевіряється тестом "
-            "Маучлі, і p-значення з поправкою Грінхауса&ndash;Гайссера (з &epsilon;) наводиться "
-            "поряд із непоправленим.</li>"
+            "Маучлі; якщо її порушено, ступені свободи та p-значення наводяться з поправкою "
+            "Грінхауса&ndash;Гайссера, інакше поправлене p-значення вказано у примітці.</li>"
             "<li><b>Непараметричний, 2 умови.</b> Знаково-ранговий тест Вілкоксона; розмір ефекту "
             "&mdash; рангово-бісеріальна кореляція для парних спостережень.</li>"
             "<li><b>Непараметричний, 3+ умов.</b> Тест Фрідмана; розмір ефекту W Кендалла.</li>"
-            "<li><b>Апостеріорні</b> (лише коли увімкнено &lsquo;Розмір ефекту / Апостеріорні&rsquo;, "
+            "<li><b>Апостеріорні</b> (лише коли увімкнено &lsquo;Effect size/Post-hoc&rsquo;, "
             "три і більше умов та омнібусний тест значущий): параметричні &rarr; попарні парні "
             "t-тести з поправкою Холма; непараметричні &rarr; тест Немені.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "<li><b>Графіки.</b> Якщо графіки увімкнено, &lsquo;Plot significant only&rsquo; (увімкнено за "
+            "замовчуванням) показує графік умов лише тоді, коли обраний тест значущий.</li>"
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "стовпці звичайною мовою поруч із кожним p-значенням (Значущо? / Нормально? при "
             "&alpha; = .05) і стовпець Величина для розміру ефекту (d Коена за |d| 0.2 / 0.5 / 0.8; "
             "рангово-бісеріальний r за смугами кореляції |r| .1 / .3 / .5).</li>"
-            "<li><b>Нумерація умов.</b> &lsquo;Нумерувати умови в таблицях&rsquo; замінює назви умов у "
+            "<li><b>Нумерація умов.</b> &lsquo;Number conditions in tables&rsquo; замінює назви умов у "
             "таблицях номерами (1, 2, 3&hellip;) і додає нумеровану легенду до примітки кожної "
             "таблиці; словесний підсумок зберігає справжні назви.</li>"
             "<li><b>Поріг.</b> Усі тести двосторонні та використовують &alpha; = .05.</li>"
@@ -2619,7 +2918,7 @@ TRANSLATIONS = {
             "Magnitude column (weak / moderate / strong by the thresholds above).</li>"
             "<li><b>Small samples.</b> The chi-square test assumes expected cell counts &ge; 5. For "
             "2&times;2 tables where this is violated, Fisher&rsquo;s exact test (two-sided) is reported "
-            "instead; for larger tables a low-count chi-square should be interpreted with caution.</li>"
+            "as well; for larger tables a low-count chi-square should be interpreted with caution.</li>"
             "<li><b>Paired data (symmetry test).</b> When &lsquo;Paired data&rsquo; is enabled and the "
             "two variables form a square table with matching categories on both axes (the same items "
             "measured twice), a symmetry test is added: <b>McNemar&rsquo;s test</b> for 2&times;2 "
@@ -2628,8 +2927,8 @@ TRANSLATIONS = {
             "symmetry</b> for larger square tables. If the table is not square it is skipped with a "
             "note.</li>"
             "<li><b>Threshold.</b> Tests are two-sided and use &alpha; = .05.</li>"
-            "<li><b>Missing data.</b> Rows with a missing value in either variable are excluded "
-            "(pairwise).</li>"
+            "<li><b>Missing data.</b> A blank answer counts as a category of its own, shown as &lsquo;&mdash;&rsquo;. "
+            "Remove those rows with a filter to leave it out.</li>"
             "</ul>"
         ),
         "ua": (
@@ -2638,7 +2937,7 @@ TRANSLATIONS = {
             "<li><b>Тест.</b> Тест незалежності хі-квадрат Пірсона на таблиці сполученості двох "
             "змінних.</li>"
             "<li><b>Поправка на неперервність.</b> Поправка Йейтса впливає лише на таблиці 2&times;2. "
-            "Перемикач &ldquo;Поправка на неперервність&rdquo; (увімкнений за замовчуванням) "
+            "Перемикач &ldquo;Continuity correction&rdquo; (увімкнений за замовчуванням) "
             "застосовується узгоджено <i>як</i> до наведеного &chi;<sup>2</sup>, так і до розміру "
             "ефекту. Зауважте, що розміри ефекту за традицією обчислюються з <i>непоправленого</i> "
             "&chi;<sup>2</sup> &mdash; вимкніть перемикач, щоб дотримуватися цієї традиції. Для "
@@ -2646,14 +2945,14 @@ TRANSLATIONS = {
             "<li><b>Розмір ефекту.</b> &phi; (фі) для таблиць 2&times;2, інакше V Крамера, де "
             "V = &radic;(&chi;<sup>2</sup> / (N&middot;(min(r,c)&minus;1))). Пороги інтерпретації: "
             "&lt; 0.2 слабкий, &lt; 0.6 помірний, інакше сильний.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають "
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає "
             "висновок Значущо? поруч із p-значенням &chi;<sup>2</sup> і, коли показано розмір ефекту, "
             "стовпець Величина (слабкий / помірний / сильний за порогами вище).</li>"
             "<li><b>Малі вибірки.</b> Тест хі-квадрат припускає очікувані частоти комірок &ge; 5. "
-            "Для таблиць 2&times;2, де це порушено, натомість наводиться точний тест Фішера "
+            "Для таблиць 2&times;2, де це порушено, додатково наводиться точний тест Фішера "
             "(двосторонній); для більших таблиць хі-квадрат із малими частотами слід інтерпретувати "
             "обережно.</li>"
-            "<li><b>Парні дані (тест симетрії).</b> Коли увімкнено &lsquo;Парні дані&rsquo; і дві "
+            "<li><b>Парні дані (тест симетрії).</b> Коли увімкнено &lsquo;Paired data&rsquo; і дві "
             "змінні утворюють квадратну таблицю з однаковими категоріями по обох осях (ті самі "
             "об&rsquo;єкти, виміряні двічі), додається тест симетрії: <b>тест Мак-Немара</b> для "
             "таблиць 2&times;2 (точний біноміальний, коли кількість розбіжних &lt; 25, інакше "
@@ -2661,8 +2960,8 @@ TRANSLATIONS = {
             "симетрії Боукера</b> для більших квадратних таблиць. Якщо таблиця не квадратна, його "
             "пропущено з приміткою.</li>"
             "<li><b>Поріг.</b> Тести двосторонні та використовують &alpha; = .05.</li>"
-            "<li><b>Пропущені дані.</b> Рядки з пропущеним значенням у будь-якій зі змінних "
-            "виключаються (попарно).</li>"
+            "<li><b>Пропущені дані.</b> Порожня відповідь є окремою категорією, позначеною &lsquo;&mdash;&rsquo;. "
+            "Щоб не враховувати її, приберіть такі рядки фільтром.</li>"
             "</ul>"
         ),
     },
@@ -2703,7 +3002,7 @@ TRANSLATIONS = {
             "<li><b>Outliers.</b> Tukey outliers (beyond 1.5&times;IQR) are reported beneath the "
             "numeric summary table, naming each outlier&rsquo;s variable and group, with the full "
             "list of IDs (when an ID column is set) for easy copying. Box plots draw them as points; "
-            "enable &lsquo;Label outliers&rsquo; to also tag each point on the plot.</li>"
+            "enable &lsquo;Label outliers on box plots&rsquo; to also tag each point on the plot.</li>"
             "<li><b>Q-Q plots.</b> Sample quantiles vs theoretical normal quantiles, with a "
             "reference line.</li>"
             "<li><b>Pie charts.</b> Pie charts always use a legend. The plot settings control "
@@ -2758,17 +3057,20 @@ TRANSLATIONS = {
             "<li><b>Викиди.</b> Викиди Тьюкі (за межами 1.5&times;IQR) наводяться під таблицею "
             "числового підсумку, із зазначенням змінної та групи кожного викиду, з повним списком "
             "ID (коли задано стовпець ID) для зручного копіювання. Діаграми розмаху малюють їх "
-            "точками; увімкніть &lsquo;Підписувати викиди&rsquo;, щоб також позначити кожну точку на "
+            "точками; увімкніть &lsquo;Label outliers on box plots&rsquo;, щоб також позначити кожну точку на "
             "графіку.</li>"
             "<li><b>Графіки Q-Q.</b> Вибіркові квантилі проти теоретичних нормальних квантилів, з "
             "лінією відліку.</li>"
-            "<li><b>Словесні індикатори.</b> &lsquo;Словесні індикатори в таблицях&rsquo; додають до "
+            "<li><b>Кругові діаграми.</b> Завжди мають легенду. Відсотки та кількості в легенді, отвір, "
+            "проміжки, контур, тінь, штрихування, відступи легенди та кольори змінюються в налаштуваннях "
+            "графіка.</li>"
+            "<li><b>Словесні індикатори.</b> &lsquo;Verbal indicators in tables&rsquo; додає до "
             "таблиць стовпці звичайною мовою (наприклад, висновок Нормально?); зніміть позначку для "
             "лише чисел.</li>"
             "<li><b>Групування.</b> Стовпець групування розбиває числовий підсумок, графіки "
             "розподілу, діаграми розмаху та таблицю/стовпці частот категорій за групами. Кругові "
             "діаграми та графіки Q-Q завжди використовують усю змінну.</li>"
-            "<li><b>Нумерація змінних.</b> &lsquo;Нумерувати змінні в таблицях&rsquo; замінює назви "
+            "<li><b>Нумерація змінних.</b> &lsquo;Number variables in tables&rsquo; замінює назви "
             "змінних у таблицях числового підсумку та нормальності номерами (1, 2, 3&hellip;) і додає "
             "нумеровану легенду до примітки кожної таблиці.</li>"
             "<li><b>Пропущені дані.</b> Кожна змінна підсумовується/будується на власних "
@@ -2776,6 +3078,445 @@ TRANSLATIONS = {
             "</ul>"
         ),
     },
+    # ----- Power analysis -----
+    "power.description": {
+        "en": ("Estimate the sample size, power, or detectable effect size for a planned study."),
+        "ua": (
+            "Обчислює обсяг вибірки, потужність або найменший виявний розмір ефекту для запланованого " "дослідження."
+        ),
+    },
+    "power.fine_print": {
+        "en": (
+            "<b>Power analysis</b><br>Solves the relationship between significance level (α), "
+            "statistical power (1 − β), effect size and sample size for a chosen test, fixing three "
+            "of them to find the fourth. t-tests and one-way ANOVA use the standard non-central "
+            "distributions (statsmodels); correlation uses Cohen's (1988) Fisher z approximation. "
+            "Effect sizes follow Cohen's metrics: d for t-tests, f for ANOVA, r for correlation."
+        ),
+        "ua": (
+            "<b>Аналіз потужності</b><br>Рівень значущості (α), статистична потужність (1 − β), "
+            "розмір ефекту та обсяг вибірки пов’язані між собою: за трьома заданими величинами "
+            "обчислюється четверта. Для t-тестів та однофакторного ANOVA використовуються стандартні "
+            "нецентральні розподіли (statsmodels), для кореляції &mdash; наближення через "
+            "z-перетворення Фішера (Cohen, 1988). Розміри ефекту подано в метриках Коена: d для "
+            "t-тестів, f для ANOVA, r для кореляції."
+        ),
+    },
+    "power.test.two_sample": {"en": "Two-sample t-test", "ua": "t-тест для незалежних вибірок"},
+    "power.test.paired": {"en": "Paired / one-sample t-test", "ua": "Парний / одновибірковий t-тест"},
+    "power.test.anova": {"en": "One-way ANOVA", "ua": "Однофакторний ANOVA"},
+    "power.test.correlation": {"en": "Correlation", "ua": "Кореляція"},
+    "power.solve.sample_size": {"en": "Sample size", "ua": "Обсяг вибірки"},
+    "power.solve.power": {"en": "Power", "ua": "Потужність"},
+    "power.solve.effect_size": {"en": "Effect size", "ua": "Розмір ефекту"},
+    "power.tails.two": {"en": "Two-sided", "ua": "Двобічна"},
+    "power.tails.one": {"en": "One-sided", "ua": "Однобічна"},
+    "power.caption": {"en": "Power analysis — {test}", "ua": "Аналіз потужності — {test}"},
+    "power.col.quantity": {"en": "Quantity", "ua": "Величина"},
+    "power.col.value": {"en": "Value", "ua": "Значення"},
+    "power.row.test": {"en": "Test", "ua": "Тест"},
+    "power.row.solve_for": {"en": "Solve for", "ua": "Обчислюється"},
+    "power.row.tails": {"en": "Tails", "ua": "Гіпотеза"},
+    "power.row.alpha": {"en": "Alpha (α)", "ua": "Рівень значущості (α)"},
+    "power.row.power": {"en": "Power (1 − β)", "ua": "Потужність (1 − β)"},
+    "power.row.effect": {"en": "Effect size ({symbol})", "ua": "Розмір ефекту ({symbol})"},
+    "power.row.groups": {"en": "Number of groups", "ua": "Кількість груп"},
+    "power.row.total_n": {"en": "Total N", "ua": "Загальний обсяг N"},
+    "power.row.group_n": {"en": "n per group", "ua": "n у групі"},
+    "power.row.n": {"en": "Sample size (n)", "ua": "Обсяг вибірки (n)"},
+    "power.solved.total_n": {"en": "Required total N", "ua": "Потрібний загальний обсяг N"},
+    "power.solved.group_n": {"en": "Required n per group", "ua": "Потрібне n у групі"},
+    "power.solved.n": {"en": "Required sample size", "ua": "Потрібний обсяг вибірки"},
+    "power.solved.power": {"en": "Achieved power", "ua": "Досягнута потужність"},
+    "power.solved.effect": {
+        "en": "Minimum detectable effect size ({symbol})",
+        "ua": "Найменший виявний розмір ефекту ({symbol})",
+    },
+    "power.report.sample_size": {
+        "en": ("This is the smallest sample that reaches the requested power at the given effect size " "and α."),
+        "ua": ("Це найменша вибірка, за якої досягається задана потужність для цього розміру ефекту та " "α."),
+    },
+    "power.report.adequate": {
+        "en": "The study is adequately powered (≥ .80) to detect this effect.",
+        "ua": "Потужність дослідження достатня (≥ .80), щоб виявити цей ефект.",
+    },
+    "power.report.underpowered": {
+        "en": ("The study is underpowered (&lt; .80): consider a larger sample or a larger expected " "effect."),
+        "ua": (
+            "Потужність дослідження недостатня (&lt; .80): розгляньте більшу вибірку або більший " "очікуваний ефект."
+        ),
+    },
+    "power.report.effect": {
+        "en": ("Effects smaller than {symbol} = {value} are unlikely to be detected at this sample size " "and power."),
+        "ua": (
+            "Ефекти, менші за {symbol} = {value}, навряд чи буде виявлено за такого обсягу вибірки та " "потужності."
+        ),
+    },
+    "power.plot.target": {"en": "Target power ({power})", "ua": "Цільова потужність ({power})"},
+    "power.plot.title": {
+        "en": "Power vs sample size ({symbol} = {effect})",
+        "ua": "Потужність залежно від обсягу вибірки ({symbol} = {effect})",
+    },
+    "power.error.alpha": {
+        "en": "Alpha must be a number between 0 and 1 (e.g. 0.05).",
+        "ua": "Alpha має бути числом від 0 до 1 (наприклад, 0.05).",
+    },
+    "power.error.groups": {
+        "en": "Number of groups must be an integer ≥ 2 for ANOVA.",
+        "ua": "Для ANOVA кількість груп має бути цілим числом ≥ 2.",
+    },
+    "power.error.power": {
+        "en": "Power must be a number between 0 and 1 (e.g. 0.80).",
+        "ua": "Потужність має бути числом від 0 до 1 (наприклад, 0.80).",
+    },
+    "power.error.effect": {
+        "en": "Effect size must be a non-zero number.",
+        "ua": "Розмір ефекту має бути числом, відмінним від нуля.",
+    },
+    "power.error.sample": {
+        "en": "Sample size must be a number of at least {smallest}.",
+        "ua": "Обсяг вибірки має бути числом, не меншим за {smallest}.",
+    },
+    "power.error.unsolvable": {
+        "en": "Could not solve with these inputs.",
+        "ua": "За таких значень розв’язку немає.",
+    },
+    # ----- Structural equation model -----
+    "sem.description": {
+        "en": (
+            "A <b>structural equation model (SEM)</b> tests a whole network of relationships at once. "
+            "It has two layers. The <b>measurement model</b> defines <i>latent factors</i> — traits "
+            "you can't measure directly (e.g. <i>motivation</i>) — from the observed columns "
+            "(questionnaire items) you assign as their indicators. The <b>structural model</b> is the "
+            "set of <b>paths</b> you draw between those factors (and/or observed variables): which "
+            "one is expected to influence which. semopy then estimates every path's strength "
+            "simultaneously and reports how well the whole model fits the data."
+        ),
+        "ua": (
+            "<b>Модель структурних рівнянь (SEM)</b> перевіряє цілу мережу зв’язків одночасно. Вона "
+            "має два рівні. <b>Вимірювальна модель</b> визначає <i>латентні фактори</i> — риси, які "
+            "не можна виміряти безпосередньо (наприклад, <i>мотивацію</i>), — за спостережуваними "
+            "стовпцями (пунктами опитувальника), які ви призначаєте їхніми індикаторами. "
+            "<b>Структурна модель</b> — це <b>шляхи</b>, які ви проводите між факторами та/або "
+            "спостережуваними змінними: що на що, за вашим припущенням, впливає. semopy одночасно "
+            "оцінює силу кожного шляху та показує, наскільки добре вся модель відповідає даним."
+        ),
+    },
+    "sem.fine_print": {
+        "en": (
+            "<b>The two path types</b><br>• <b>predicts (→) = <code>~</code></b> — a directed effect: "
+            "<i>From</i> is a predictor of <i>To</i>, like a regression (<code>To ~ From</code>). "
+            "Several <code>predicts</code> rows into the same target combine into one regression "
+            "(<code>Y ~ X1 + X2</code>), so each estimate is that predictor's <i>unique</i> effect, "
+            "controlling for the others.<br>• <b>covaries (↔) = <code>~~</code></b> — a symmetric "
+            "association, no direction: the two share variance without either causing the "
+            "other.<br><br><b>What is fixed by default</b> (before you add any path)<br>• <b>factor ↔ "
+            "factor</b> — automatically <b>free to correlate</b>, so adding a ↔ between two factors "
+            "is redundant.<br>• <b>item ↔ item</b> — forced <b>independent</b> (their residual "
+            "covariance is fixed at 0); add a ↔ to free it — a <i>correlated residual</i> (items "
+            "sharing wording/method variance).<br>• <b>factor → its own item</b> — a <b>loading</b>, "
+            "created directed simply by assigning the item to the factor (the trait is real, the item "
+            "a noisy symptom of it).<br>• <b>factor and another factor's item</b> — <b>no direct "
+            "link</b> by default (fixed at 0); they relate only indirectly through the factor↔factor "
+            "correlation. A direct arrow here is a <b>cross-loading</b> — <i>directed</i> (factor → "
+            "item), not ↔.<br><br>So the reason to add a path is to assert <b>direction</b> (→) where "
+            "there was only correlation — turning “Motivation and Performance are related” into "
+            "“Motivation drives Performance”, or chaining <code>A → B → C</code> (mediation), which a "
+            "plain ↔ cannot express. Also valid: an item → a factor (a MIMIC-style observed cause). "
+            "Ignored as degenerate: a self-loop, and a factor → its own indicator (already a "
+            "loading).<br><br><b>Reading the estimates</b><br>The → and ↔ paths are the interesting "
+            "rows. A row of the Variances table is just a <b>variance</b> (the 2nd central moment, in "
+            "the data's own units — generally <i>not</i> 1; the standardized column reports it as 1). "
+            "For an item it is the <b>leftover / error variance</b>; only its standardized value is "
+            "really informative — it equals the unexplained proportion (1 − R²), so 0.3 means 70% of "
+            "the item is explained by its factor. The raw number itself is rarely interpreted. Why "
+            "model latent factors at all? The → paths are estimated between the <b>error-free</b> "
+            "traits, not the noisy items, so effects aren't attenuated by measurement error. Every "
+            "estimate has a standard error, <i>p</i>-value and standardized value; the fit table "
+            "gives the global indices (χ², CFI, TLI, RMSEA, …). Fitted with the <b>semopy</b> backend "
+            "on complete numeric rows (list-wise deletion)."
+        ),
+        "ua": (
+            "<b>Два типи шляхів</b><br>• <b>predicts (→) = <code>~</code></b> — спрямований ефект: "
+            "<i>From</i> є предиктором <i>To</i>, як у регресії (<code>To ~ From</code>). Кілька "
+            "рядків <code>predicts</code> до однієї цілі об’єднуються в одну регресію (<code>Y ~ X1 + "
+            "X2</code>), тож кожна оцінка — це <i>унікальний</i> ефект предиктора з урахуванням "
+            "решти.<br>• <b>covaries (↔) = <code>~~</code></b> — симетричний зв’язок без напрямку: "
+            "змінні мають спільну дисперсію, але жодна не вважається причиною іншої.<br><br><b>Що "
+            "задано за замовчуванням</b> (до додавання шляхів)<br>• <b>фактор ↔ фактор</b> — фактори "
+            "<b>можуть корелювати</b>, тож додавати ↔ між двома факторами зайво.<br>• <b>пункт ↔ "
+            "пункт</b> — вважаються <b>незалежними</b> (коваріацію залишків зафіксовано на 0); "
+            "додайте ↔, щоб її оцінити, — це <i>корельовані залишки</i> (пункти зі схожим "
+            "формулюванням або спільною дисперсією методу).<br>• <b>фактор → власний пункт</b> — "
+            "<b>навантаження</b>; воно з’являється, щойно ви призначаєте пункт фактору (риса реальна, "
+            "а пункт — її неточний прояв).<br>• <b>фактор і пункт іншого фактора</b> — <b>прямого "
+            "зв’язку немає</b> (зафіксовано на 0); вони пов’язані лише через кореляцію факторів. "
+            "Пряма стрілка тут — <b>перехресне навантаження</b>, <i>спрямоване</i> (фактор → пункт), "
+            "а не ↔.<br><br>Отже, шлях додають, щоб задати <b>напрямок</b> (→) там, де була лише "
+            "кореляція: замість «мотивація та успішність пов’язані» — «мотивація впливає на "
+            "успішність», або щоб побудувати ланцюжок <code>A → B → C</code> (медіацію), чого ↔ не "
+            "передає. Також можна провести шлях пункт → фактор (спостережувана причина, як у моделі "
+            "MIMIC). Не враховуються шлях змінної до самої себе та шлях фактор → власний індикатор "
+            "(це вже навантаження).<br><br><b>Як читати оцінки</b><br>Найцікавіші рядки — шляхи → та "
+            "↔. Рядок таблиці дисперсій — це лише <b>дисперсія</b> в одиницях самих даних (загалом "
+            "<i>не</i> 1; у стандартизованому стовпці — 1). Для пункту це <b>залишкова дисперсія "
+            "(похибка)</b>; інформативним є лише її стандартизоване значення — непояснена частка (1 − "
+            "R²): 0.3 означає, що фактор пояснює 70% дисперсії пункту. Навіщо взагалі латентні "
+            "фактори? Шляхи → оцінюються між рисами <b>без похибки</b>, а не між неточними пунктами, "
+            "тож похибка вимірювання не послаблює ефекти. Кожна оцінка має стандартну похибку, "
+            "<i>p</i>-значення та стандартизоване значення; таблиця відповідності подає загальні "
+            "індекси (χ², CFI, TLI, RMSEA, …). Модель оцінює пакет <b>semopy</b> на повних числових "
+            "рядках (рядки з пропусками вилучаються)."
+        ),
+    },
+    "sem.hint.indicators": {
+        "en": "Assign indicators to at least one factor.",
+        "ua": "Призначте індикатори принаймні одному фактору.",
+    },
+    "sem.error.insufficient": {
+        "en": "Not enough complete numeric data to fit the model.",
+        "ua": "Недостатньо повних числових даних, щоб оцінити модель.",
+    },
+    "sem.error.min_per_factor": {
+        "en": "Define at least one factor with two or more indicators.",
+        "ua": "Задайте принаймні один фактор із двома або більше індикаторами.",
+    },
+    "sem.error.fit_failed": {
+        "en": "The model could not be fitted: {error}",
+        "ua": "Не вдалося оцінити модель: {error}",
+    },
+    "sem.error.singular": {
+        "en": "The model could not be estimated: some variables duplicate each other, never change, or have "
+        "too few complete rows. Remove such variables or simplify the model.",
+        "ua": "Не вдалося оцінити модель: деякі змінні дублюють одна одну, не змінюються або мають "
+        "замало повних рядків. Приберіть такі змінні або спростіть модель.",
+    },
+    "sem.caption.parameters": {"en": "Parameter estimates", "ua": "Оцінки параметрів"},
+    "sem.caption.variances": {"en": "Variances", "ua": "Дисперсії"},
+    "sem.col.path": {"en": "Path", "ua": "Шлях"},
+    "sem.col.variance": {"en": "Variance", "ua": "Дисперсія"},
+    "sem.col.estimate": {"en": "Estimate", "ua": "Оцінка"},
+    "sem.col.se": {"en": "SE", "ua": "SE"},
+    "sem.col.std": {"en": "Std.", "ua": "Станд."},
+    "sem.fit.baseline_chi2": {"en": "Baseline &chi;&sup2;", "ua": "&chi;&sup2; базової моделі"},
+    "sem.fit.baseline_df": {"en": "Baseline df", "ua": "df базової моделі"},
+    "sem.fit.loglik": {"en": "Log-likelihood", "ua": "Логарифм правдоподібності"},
+    "sem.fit.p_value": {"en": "p-value", "ua": "p-значення"},
+    "sem.stars_note": {
+        "en": "Stars flag significance of each path: *** p&lt;.001, ** p&lt;.01, * p&lt;.05.",
+        "ua": ("Зірочки позначають значущість кожного шляху: *** p&lt;.001, ** p&lt;.01, * p&lt;.05."),
+    },
+    "sem.variances_note": {
+        "en": (
+            "Each row is an estimated variance. For an observed item it is the residual (error) "
+            "variance left over after its factor is accounted for; its standardized value equals the "
+            "unexplained proportion (1 − R²), so a smaller value means the factor explains more of "
+            "that item. Factor variances are scaling parameters rather than results to interpret."
+        ),
+        "ua": (
+            "Кожен рядок — оцінена дисперсія. Для спостережуваного пункту це залишкова дисперсія "
+            "(похибка), яку не пояснює його фактор; стандартизоване значення дорівнює непоясненій "
+            "частці (1 − R²), тож що воно менше, то більше фактор пояснює цей пункт. Дисперсії "
+            "факторів задають масштаб і самостійно не інтерпретуються."
+        ),
+    },
+    "sem.note.not_drawn": {
+        "en": "Not shown in the path diagram: {paths}",
+        "ua": "Не показано на діаграмі шляхів: {paths}",
+    },
+    "sem.plot.path_diagram": {"en": "Path diagram", "ua": "Діаграма шляхів"},
+    "sem.report.plain": {
+        "en": "The model was estimated; see the indices above for its fit to the data.",
+        "ua": "Модель оцінено; її відповідність даним див. за індексами вище.",
+    },
+    "sem.report.fit_well": {
+        "en": ("The measurement + structural model reproduces the observed covariances well ({indices}). "),
+        "ua": ("Вимірювальна та структурна модель добре відтворює спостережувані коваріації ({indices}). "),
+    },
+    "sem.report.fit_acceptable": {
+        "en": ("The measurement + structural model reproduces the observed covariances acceptably ({indices}). "),
+        "ua": ("Вимірювальна та структурна модель прийнятно відтворює спостережувані коваріації ({indices}). "),
+    },
+    "sem.report.fit_partial": {
+        "en": (
+            "The measurement + structural model reproduces the observed covariances only partially " "({indices}). "
+        ),
+        "ua": ("Вимірювальна та структурна модель лише частково відтворює спостережувані коваріації " "({indices}). "),
+    },
+    "sem.report.indices": {"en": "Fit indices: {indices}. ", "ua": "Індекси відповідності: {indices}. "},
+    "sem.report.cutoffs_well": {
+        "en": ("Conventional cut-offs (CFI/TLI ≥ .95, RMSEA ≤ .06) suggest a model worth interpreting."),
+        "ua": ("За загальноприйнятими порогами (CFI/TLI ≥ .95, RMSEA ≤ .06) модель варто інтерпретувати."),
+    },
+    "sem.report.cutoffs_acceptable": {
+        "en": (
+            "All of them are in the acceptable range, but not all meet the stricter cut-offs "
+            "(CFI/TLI ≥ .95, RMSEA ≤ .06)."
+        ),
+        "ua": (
+            "Усі вони в прийнятних межах, але не всі відповідають суворішим порогам " "(CFI/TLI ≥ .95, RMSEA ≤ .06)."
+        ),
+    },
+    "sem.report.cutoffs_partial": {
+        "en": (
+            "At least one index falls short of the usual cut-offs, so interpret the paths with "
+            "caution and consider revising the model."
+        ),
+        "ua": (
+            "Принаймні один індекс не досягає загальноприйнятих порогів, тож інтерпретуйте шляхи "
+            "обережно та розгляньте перегляд моделі."
+        ),
+    },
+    "sem.report.loadings": {
+        "en": "Statistically significant among the freely estimated loadings (p &lt; .05): {n} of {total}. ",
+        "ua": "Статистично значущі серед вільно оцінених навантажень (p &lt; .05): {n} з {total}. ",
+    },
+    "sem.report.sample": {
+        "en": (
+            "The model was fitted on {n} complete cases (factor loadings: {loadings}, directed " "paths: {paths}). "
+        ),
+        "ua": (
+            "Модель оцінено на повних спостереженнях: {n} (факторних навантажень: {loadings}, спрямованих "
+            "шляхів: {paths}). "
+        ),
+    },
+    "sem.report.significant": {
+        "en": "Statistically significant paths (p &lt; .05): {n} of {total}. ",
+        "ua": "Статистично значущі шляхи (p &lt; .05): {n} з {total}. ",
+    },
+    "sem.report.single_significant": {
+        "en": "The path {path} was statistically significant ({beta}). ",
+        "ua": "Шлях {path} статистично значущий ({beta}). ",
+    },
+    "sem.report.single_not_significant": {
+        "en": "The path {path} was not statistically significant ({beta}). ",
+        "ua": "Шлях {path} статистично незначущий ({beta}). ",
+    },
+    "sem.report.strongest": {
+        "en": "The strongest effect is {path} ({beta}). ",
+        "ua": "Найсильніший ефект: {path} ({beta}). ",
+    },
+    "sem.beta_standardized": {"en": "standardized β = {value}", "ua": "стандартизований β = {value}"},
+    "sem.beta": {"en": "b = {value}", "ua": "b = {value}"},
+    "sem.report.std_column": {
+        "en": "The Std. column gives the standardized solution.",
+        "ua": "Стовпець «Станд.» містить стандартизований розв’язок.",
+    },
+    # ----- Multiple response -----
+    "multiple_response.description": {
+        "en": (
+            "Summarises a multi-select (&lsquo;checkbox&rsquo;) question whose options have been "
+            "split into 0/1 indicator columns (see the <b>Split Multi-Select</b> step). Select all "
+            "the indicator columns that came from one question; the table reports, per option, how "
+            "many respondents chose it and the share of responses and of respondents."
+        ),
+        "ua": (
+            "Підсумовує питання з кількома варіантами відповіді (&lsquo;прапорцями&rsquo;), варіанти "
+            "якого розділено на стовпці-індикатори 0/1 (див. крок <b>Split Multi-Select</b>). "
+            "Виберіть усі індикатори одного питання; таблиця покаже для кожного варіанта, скільки "
+            "респондентів його обрали, та його частку серед відповідей і серед респондентів."
+        ),
+    },
+    "multiple_response.fine_print": {
+        "en": (
+            "<b>Methodology &amp; assumptions</b><ul><li><b>Selected</b> counts a respondent for an "
+            "option when that option&rsquo;s indicator column is 1 (any non-zero value counts as "
+            "selected).</li><li><b>% of responses</b> = selections of this option / total selections "
+            "across all options (these sum to 100%).</li><li><b>% of cases</b> = selections of this "
+            "option / number of respondents who chose at least one option. These sum to more than "
+            "100% because a respondent can choose several options.</li><li><b>Cases</b> excludes "
+            "respondents who selected nothing (all indicators 0 / missing).</li></ul>"
+        ),
+        "ua": (
+            "<b>Методологія та припущення</b><ul><li><b>Обрано</b>: респондент враховується для "
+            "варіанта, якщо індикатор цього варіанта дорівнює 1 (будь-яке ненульове значення "
+            "вважається вибором).</li><li><b>% відповідей</b> = кількість виборів цього варіанта / "
+            "загальна кількість виборів за всіма варіантами (у сумі 100%).</li><li><b>% "
+            "респондентів</b> = кількість виборів цього варіанта / кількість респондентів, які обрали "
+            "принаймні один варіант. У сумі більше за 100%, бо респондент може обрати кілька "
+            "варіантів.</li><li><b>Респонденти</b>, які нічого не обрали (усі індикатори 0 або "
+            "пропущені), не враховуються.</li></ul>"
+        ),
+    },
+    "multiple_response.hint": {
+        "en": "Select the 0/1 indicator columns that make up one multi-select question.",
+        "ua": ("Виберіть стовпці-індикатори 0/1, що належать одному питанню з кількома варіантами " "відповіді."),
+    },
+    "multiple_response.error.none_selected": {
+        "en": "No selections found in the chosen columns (all values are 0 or missing).",
+        "ua": "У вибраних стовпцях немає жодного вибору (усі значення 0 або пропущені).",
+    },
+    "multiple_response.caption": {"en": "Multiple-response frequencies", "ua": "Частоти множинних відповідей"},
+    "multiple_response.col.option": {"en": "Option", "ua": "Варіант"},
+    "multiple_response.col.selected": {"en": "Selected", "ua": "Обрано"},
+    "multiple_response.col.pct_responses": {"en": "% of responses", "ua": "% відповідей"},
+    "multiple_response.col.pct_cases": {"en": "% of cases", "ua": "% респондентів"},
+    "multiple_response.row.total": {"en": "Total responses", "ua": "Усього відповідей"},
+    "multiple_response.report": {
+        "en": "Respondents with at least one selection: {n}; total selections: {total}. ",
+        "ua": "Респондентів із принаймні одним вибором: {n}; усього виборів: {total}. ",
+    },
+    "multiple_response.report.over_100": {
+        "en": ("Percentages of cases sum to more than 100% because a respondent can choose several " "options."),
+        "ua": ("Сума відсотків респондентів перевищує 100%, бо респондент може обрати кілька варіантів."),
+    },
+    "multiple_response.plot.title": {"en": "Multiple-response counts", "ua": "Кількість множинних відповідей"},
+    "multiple_response.plot.count": {"en": "Selected (count)", "ua": "Обрано (кількість)"},
+    "common.error.columns_unavailable": {
+        "en": "The selected columns are not available in this data source.",
+        "ua": "Вибраних стовпців немає в цьому джерелі даних.",
+    },
+    # ----- Rose plot -----
+    "rose.description": {
+        "en": (
+            "Draws a <b>rose plot</b> (a circular bar chart): one bar per selected column, its length "
+            "the chosen aggregate of that column across respondents. It is a compact way to compare "
+            "many variables on one radial scale &ndash; for example the mean of each item in a "
+            "profile."
+        ),
+        "ua": (
+            "Будує <b>розу</b> (кругову стовпчикову діаграму): один стовпчик на кожен вибраний "
+            "стовпець даних, довжина якого &mdash; обраний підсумок цього стовпця за всіма "
+            "респондентами. Це компактний спосіб порівняти багато змінних на одній радіальній шкалі, "
+            "наприклад середні значення пунктів профілю."
+        ),
+    },
+    "rose.fine_print": {
+        "en": (
+            "<b>Methodology &amp; assumptions</b><ul><li>Each bar&rsquo;s length is the "
+            "<b>aggregate</b> (mean / sum / median) of that column over all respondents; ordinal "
+            "columns are read as their numeric face values and non-numeric cells are "
+            "ignored.</li><li><b>Scale min / max</b> set the radial axis limits. Left blank, they are "
+            "chosen automatically from the data (minimum clamped to 0 when all values are "
+            "non-negative).</li><li>Each ray is identified by its colour (see the legend); its "
+            "aggregate value is printed just outside the rim &mdash; rounded to a fixed number of "
+            "decimal places (by default one more than the data carries), and moved further out with "
+            "the value-label distance.</li><li>With many columns, <b>group shading</b> can shade "
+            "alternating blocks of rays (and the matching legend rows) so they are easier to "
+            "count.</li></ul>"
+        ),
+        "ua": (
+            "<b>Методологія та припущення</b><ul><li>Довжина кожного стовпчика &mdash; "
+            "<b>підсумок</b> (середнє / сума / медіана) стовпця за всіма респондентами; порядкові "
+            "стовпці читаються за числовими значеннями, а нечислові клітинки "
+            "пропускаються.</li><li><b>Scale min / max</b> задають межі радіальної осі. Якщо поля "
+            "порожні, межі добираються за даними (мінімум дорівнює 0, якщо всі значення "
+            "невід&rsquo;ємні).</li><li>Кожен промінь позначено кольором (див. легенду); його "
+            "значення надруковано одразу за краєм &mdash; округлене до сталої кількості знаків після "
+            "крапки (за замовчуванням на один більше, ніж у даних); його можна відсунути далі від "
+            "краю.</li><li>Якщо стовпців багато, <b>затінення груп</b> виділяє блоки променів (і "
+            "відповідні рядки легенди) через один, щоб їх було легше рахувати.</li></ul>"
+        ),
+    },
+    "rose.hint": {
+        "en": "Select one or more numeric / ordinal columns.",
+        "ua": "Виберіть один або кілька числових чи порядкових стовпців.",
+    },
+    "rose.error.no_values": {
+        "en": "The selected columns have no numeric values to aggregate.",
+        "ua": "У вибраних стовпцях немає числових значень для підсумку.",
+    },
+    "rose.plot.title": {"en": "Rose plot", "ua": "Роза"},
 }
 
 

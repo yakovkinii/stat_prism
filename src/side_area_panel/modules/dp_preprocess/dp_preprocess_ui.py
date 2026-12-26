@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -31,3 +31,9 @@ class Preprocess(BaseModulePanel):
     def setup_ui(self):
         self.init_elements(Elements)
         self.set_label("Preprocess")
+        self.elements_.columns.set_handler_column_picked(self._show_column_in_table)
+
+    def _show_column_in_table(self, column_name):
+        """Follow the column being edited in the step's data table."""
+        card = self.root_class.main_area_panel.data_processing_objects[self.result_id]
+        card.inline_table.scroll_to_column(column_name)

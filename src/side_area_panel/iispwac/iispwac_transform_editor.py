@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,8 +16,6 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-import ast
-
 import pandas as pd
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -27,23 +25,23 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
-from src.common.constant import DARROW, MINUS, NDASH, RARROW, ColumnType
-from src.data.data import category_display_value, sorted_numeric_or_alpha
+from src.common.constant import MINUS, NDASH, RARROW, ColumnType
+from src.data.data import category_display_value, is_empty_value, sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.elements.order import CustomListWidget
+from src.pyside_ext.controls import style_color_swatch
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
 from src.pyside_ext.markup import css
 from src.pyside_ext.overlay_popup import OverlayPopup, show_color_picker
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.value_popups import cast_like, show_order_popup, show_recode_popup
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
+from src.side_area_panel.modules.common.utility import unique_values
 
 _TYPES = [ColumnType.NOMINAL.value, ColumnType.ORDINAL.value, ColumnType.NUMERIC.value]
 # Numeric normalizations offered for a Numeric target. "None" leaves the values as-is.
@@ -52,27 +50,6 @@ NORMALIZE_METHODS = ["None", "Z-score", "Stanine", "Center", "Min-max", "Log", "
 
 def _to_python(value):
     return value.item() if hasattr(value, "item") else value
-
-
-def _dedupe(values):
-    out = []
-    for value in values:
-        duplicate = False
-        for existing in out:
-            try:
-                same_missing = bool(pd.isna(value) and pd.isna(existing))
-            except (TypeError, ValueError):
-                same_missing = False
-            try:
-                same_value = bool(value == existing)
-            except (TypeError, ValueError):
-                same_value = False
-            if same_missing or same_value:
-                duplicate = True
-                break
-        if not duplicate:
-            out.append(value)
-    return out
 
 
 def _normalized_mapping(mapping):
@@ -189,7 +166,7 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
         unique_labels = {category_display_value(value) for value in self.unique_values}
         mapping = [[f, t] for f, t in (saved.get("mapping") or []) if category_display_value(f) in unique_labels]
         mapping_dict = _normalized_mapping(mapping)
-        mapped_unique = _dedupe([_mapped_value(value, mapping_dict) for value in self.unique_values])
+        mapped_unique = unique_values([_mapped_value(value, mapping_dict) for value in self.unique_values])
         order = [v for v in (saved.get("order") or []) if v in mapped_unique]
         if order:
             order = order + [v for v in mapped_unique if v not in order]
@@ -213,6 +190,7 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
             item = self.layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
         self.cards = []
 
@@ -256,7 +234,7 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
 
-        self.map_button = QPushButton("Map values...", card)
+        self.map_button = QPushButton("Recode...", card)
         self.map_button.clicked.connect(self._open_mapping)
         grid.addWidget(self.map_button, 0, 0)
 
@@ -275,14 +253,14 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
         self.flip_row = QWidget(card)
         flip_layout = QHBoxLayout(self.flip_row)
         flip_layout.setContentsMargins(0, 0, 0, 0)
-        self.flip_check = QCheckBox("Flip", self.flip_row)
+        self.flip_check = QCheckBox("Invert", self.flip_row)
         self.flip_check.setChecked(spec["flip"])
         self.flip_check.toggled.connect(self._on_flip)
         flip_layout.addWidget(self.flip_check)
         # Reference: off by default (auto = max + min), the greyed spin activates when "manual ref" is
         # ticked -- same checkbox-protected pattern as Calculate / Invert Scale. State is set before the
         # handlers are connected so the build does not fire a recalculation.
-        self.flip_ref_check = QCheckBox("manual ref", self.flip_row)
+        self.flip_ref_check = QCheckBox("manual reference", self.flip_row)
         flip_layout.addWidget(self.flip_ref_check)
         self.flip_ref_spin = QDoubleSpinBox(self.flip_row)
         self.flip_ref_spin.setRange(-999999.0, 999999.0)
@@ -317,7 +295,6 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
         color_row = QHBoxLayout()
         color_row.addWidget(QLabel("Color:", card))
         self.color_button = QPushButton(card)
-        self.color_button.setFixedSize(26, 24)
         self.color_button.clicked.connect(self._open_color_picker)
         color_row.addWidget(self.color_button)
         color_row.addStretch()
@@ -355,7 +332,7 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
 
     def _mapped_unique_values(self):
         mapping = _normalized_mapping(self.spec.get("mapping"))
-        return _dedupe([_mapped_value(value, mapping) for value in self.unique_values])
+        return unique_values([_mapped_value(value, mapping) for value in self.unique_values])
 
     def _can_flip_ordinal(self) -> bool:
         # Flipping is allowed only for an ordinal with no prescribed order (neither one assigned in this
@@ -377,13 +354,7 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
 
     def _apply_color_button(self):
         color = self.spec.get("color")
-        if isinstance(color, str) and color:
-            set_stylesheet(self.color_button, css(background=color, border="1px solid gray"))
-        else:
-            set_stylesheet(
-                self.color_button,
-                css(background=Style.Color.BackgroundEdit, border=f"1px dashed {Style.Color.BorderElevated}"),
-            )
+        style_color_swatch(self.color_button, color)
 
     def _changed(self):
         if self._suppress:
@@ -453,143 +424,46 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
             self._apply_color_button()
             self._changed()
 
-        show_color_picker(self.widget, choose)
+        show_color_picker(self.widget, choose, near=self.color_button, dim=False, current=self.spec.get("color"))
 
     def _open_order(self):
-        # Default (no prescribed order) lists the already-mapped values in the standard order -- numeric
+        # Default (no assigned order) lists the already-mapped values in the standard order -- numeric
         # when they all cast to numbers, else alphabetical -- so a str->number mapping shows up sorted.
-        natural = sorted_numeric_or_alpha(self._mapped_unique_values())
+        natural = sorted_numeric_or_alpha(v for v in self._mapped_unique_values() if not is_empty_value(v))
         saved = [value for value in (self.spec["order"] or []) if value in natural]
-        values = (saved + [value for value in natural if value not in saved]) if saved else natural
 
-        content = QFrame()
-        content.setMinimumWidth(600)
-        set_stylesheet(
-            content, css(background=Style.Color.BackgroundElevated, border=f"1px solid {Style.Color.BorderElevated}")
-        )
-        outer = QVBoxLayout(content)
-        outer.setContentsMargins(12, 12, 12, 12)
-        outer.setSpacing(8)
-        top = QHBoxLayout()
-
-        list_widget = CustomListWidget(content)
-        list_widget.setSizeAdjustPolicy(QListWidget.AdjustToContents)
-        list_widget.setMaximumHeight(800)
-        set_stylesheet(
-            list_widget,
-            css(background=Style.Color.Background),
-            css(selector="QListWidget::item", background=Style.Color.BackgroundPanel, margin="2px"),
-        )
-
-        def populate(order_values):
-            list_widget.clear()
-            for value in order_values:
-                list_widget.add_custom_item(value, str(value))
-
-        populate(values)
-        top.addWidget(list_widget)
-
-        hint = QLabel(f"SMALL\n{DARROW * 6}\nLARGE", content)
-        set_stylesheet(hint, css(font_size=Style.FontSize.regular, color=Style.Color.SecondaryText))
-        top.addWidget(hint)
-        outer.addLayout(top)
-
-        buttons = QHBoxLayout()
-        reset_button = QPushButton("Reset order", content)
-        reset_button.setToolTip("Restore the default order")
-        reset_button.clicked.connect(lambda: populate(natural))
-        buttons.addWidget(reset_button)
-        ok_button = QPushButton("OK", content)
-        buttons.addWidget(ok_button)
-        buttons.addStretch(1)
-        outer.addLayout(buttons)
-
-        def on_close():
-            ordered = []
-            for i in range(list_widget.count()):
-                item_widget = list_widget.itemWidget(list_widget.item(i))
-                if item_widget is not None:
-                    ordered.append(item_widget.value)
-            self.spec["order"] = ordered if (ordered and ordered != natural) else None
+        def apply(ordered):
+            self.spec["order"] = ordered if ordered != natural else None
             self._refresh_visibility()
             self._changed()
 
-        holder = {}
-        ok_button.clicked.connect(lambda _=False: holder["popup"].close())
-        holder["popup"] = OverlayPopup(self.widget, content, on_close=on_close)
+        show_order_popup(
+            self.widget,
+            "Order categories",
+            saved + [value for value in natural if value not in saved],
+            natural,
+            apply,
+            near=self.widget,
+        )
 
     def _open_mapping(self):
-        uniques = self.unique_values
-        existing = {f: t for f, t in (self.spec["mapping"] or [])}
+        existing = _normalized_mapping(self.spec["mapping"])
 
-        content = QFrame()
-        content.setFixedWidth(600)
-        set_stylesheet(
-            content, css(background=Style.Color.BackgroundElevated, border=f"1px solid {Style.Color.BorderElevated}")
-        )
-        outer = QVBoxLayout(content)
-        outer.setContentsMargins(12, 12, 12, 12)
-
-        scroll = QScrollArea(content)
-        scroll.setWidgetResizable(True)
-        scroll.setFixedHeight(min(800, max(120, len(uniques) * 32)))
-        set_stylesheet(scroll, css(border="none", background=Style.Color.BackgroundElevated))
-        inner = QWidget()
-        layout = QVBoxLayout(inner)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
-
-        rows = []
-        for value in uniques:
-            row = QHBoxLayout()
-            left = QLabel(repr(value), inner)
-            left.setMinimumWidth(200)
-            left.setToolTip(repr(value))
-            set_stylesheet(left, css(font_size=Style.FontSize.smaller))
-            row.addWidget(left)
-            arrow = QLabel(RARROW, inner)
-            set_stylesheet(arrow, css(font_size=Style.FontSize.smaller))
-            row.addWidget(arrow)
-            edit = QLineEdit(inner)
-            edit.setText(repr(existing[value] if value in existing else value))
-            edit.setToolTip(edit.text())
-            edit.textChanged.connect(edit.setToolTip)
-            set_stylesheet(edit, css(font_size=Style.FontSize.smaller))
-            row.addWidget(edit, 1)
-            layout.addLayout(row)
-            rows.append((value, edit))
-
-        scroll.setWidget(inner)
-        outer.addWidget(scroll)
-
-        buttons = QHBoxLayout()
-        reset_button = QPushButton("Reset mapping", content)
-        reset_button.setToolTip("Clear the mapping (map every value to itself)")
-        reset_button.clicked.connect(lambda: [edit.setText(repr(value)) for value, edit in rows])
-        buttons.addWidget(reset_button)
-        ok_button = QPushButton("OK", content)
-        buttons.addWidget(ok_button)
-        buttons.addStretch(1)
-        outer.addLayout(buttons)
-
-        def on_close():
+        def apply(changed):
             mapping = []
-            for value, edit in rows:
-                text = edit.text().strip()
-                try:
-                    target = ast.literal_eval(text)
-                except (ValueError, SyntaxError):
-                    target = text
+            for value in self.unique_values:
+                label = category_display_value(value)
+                target = _mapped_value(value, existing)
+                if label in changed:
+                    unchanged = changed[label] == ("" if is_empty_value(value) else str(value))
+                    target = value if unchanged else cast_like(changed[label], value)
                 mapping.append([value, target])
-            if all(f == t for f, t in mapping):
-                mapping = None
-            self.spec["mapping"] = mapping
+            self.spec["mapping"] = None if all(f == t for f, t in mapping) else mapping
             self._refresh_visibility()
             self._changed()
 
-        holder = {}
-        ok_button.clicked.connect(lambda _=False: holder["popup"].close())
-        holder["popup"] = OverlayPopup(self.widget, content, on_close=on_close)
+        rows = [(category_display_value(v), v, [_mapped_value(v, existing)]) for v in self.unique_values]
+        show_recode_popup(self.widget, "Recode values", rows, apply, near=self.widget)
 
     def _open_flip_explanation(self):
         """Explain the flip and preview each value -> (reference - value)."""
@@ -600,17 +474,14 @@ class IISPWACTransformEditor(ItemInSidePanelWithAutoConfig):
         except ValueError:
             reference = numeric.max() + numeric.min() if not numeric.empty else 0.0
 
-        content = QFrame()
+        content = QWidget()
         content.setMinimumWidth(420)
-        set_stylesheet(
-            content, css(background=Style.Color.BackgroundElevated, border=f"1px solid {Style.Color.BorderElevated}")
-        )
         layout = QVBoxLayout(content)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(6)
 
         explanation = QLabel(
-            f"Flip reverses the scale: every value x becomes (reference {MINUS} x), so the highest "
+            f"Inverting reverses the scale: every value x becomes (reference {MINUS} x), so the highest "
             "value swaps with the lowest. The reference defaults to (max + min) of the observed "
             "values; set it manually when some possible values do not appear in the data "
             f"(e.g. a 1{NDASH}5 Likert where nobody picked 5 {RARROW} set reference to 6).",

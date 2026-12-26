@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -25,8 +25,9 @@ from src.side_area_panel.iispwac.iispwac_combobox import IISPWACComboBox
 from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_remove_list import IISPWACRemoveList
 from src.side_area_panel.iispwac.iispwac_spin import IISPWACSpin
+from src.side_area_panel.iispwac.iispwac_stored_value import IISPWACStoredValue
 from src.side_area_panel.modules.base.base import BaseModulePanel
-from src.side_area_panel.modules.common.cleaning_logic import CHECKS, detect_response_quality
+from src.side_area_panel.modules.common.cleaning_logic import CHECK_DUPLICATES, CHECKS, detect_response_quality
 
 
 def _detect(data, params):
@@ -53,14 +54,17 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
 
     check = IISPWACComboBox(label_text="Check:", items=CHECKS)
-    # Shared knob for the percentage-based checks (ignored by "Duplicate entries"):
-    # the share of items at which a respondent is flagged.
+    # Shared knob for the percentage-based checks: the share of items at which a respondent is flagged.
     threshold = IISPWACSpin(
         label_text="Flag at % of items:",
         min_value=0,
         max_value=100,
         default_value=50,
+        visible_when=lambda kwargs: kwargs.get("check") != CHECK_DUPLICATES,
     )
+    # Flagged respondents are only suggestions: none is removed until ticked. (Projects older than
+    # 1.4.0 removed all of them unless unticked, and keep doing so.)
+    remove_by_default = IISPWACStoredValue(default=False)
     remove_list = IISPWACRemoveList(detector=_detect)
     enabled = IISPWACCheckBox(label_text="Enable", default_state=True)
 

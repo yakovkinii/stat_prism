@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -36,6 +36,8 @@
 # nuitka-project: --include-package-data=matplotlib
 # nuitka-project: --include-package-data=pandas
 # nuitka-project: --include-package-data=openpyxl
+# nuitka-project: --include-package=pyreadstat
+# nuitka-project: --include-package-data=pyreadstat
 # nuitka-project: --include-package-data=pyarrow
 # nuitka-project: --include-package-data=sklearn
 # nuitka-project: --include-package-data=scipy
@@ -65,6 +67,7 @@
 #    nuitka-project: --product-version={APP_VERSION}
 # nuitka-project-if: {OS} == "Darwin":
 #    nuitka-project: --macos-app-name=StatPrism
+#    nuitka-project: --macos-signed-app-name=com.yakovkinii.statprism
 #    nuitka-project: --macos-app-icon={MAIN_DIRECTORY}/resources/icon.png
 #    nuitka-project: --macos-app-version={APP_VERSION}
 #    nuitka-project: --product-name=StatPrism
@@ -137,7 +140,14 @@ if __name__ == "__main__":
         # QApplication is constructed.
         os.environ.setdefault("QT_QPA_PLATFORM", f"windows:darkmode={'2' if IS_DARK_THEME else '0'}")
 
-    # User UI zoom: scales the whole interface (fonts and all widget sizes) on top of Windows' own
+    if sys.platform == "darwin":
+        # macOS counts 72 points per inch and Windows 96, so all text would be a quarter smaller than the
+        # layout is made for. The font DPI only replaces the screen's own when the DPI scaling is off;
+        # sharp text on Retina displays and the UI scale below do not depend on it.
+        os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
+        os.environ.setdefault("QT_FONT_DPI", "96")
+
+    # User UI zoom: scales the whole interface (fonts and all widget sizes) on top of the system's own
     # display scaling. Applied via QT_SCALE_FACTOR, which must be set before the QApplication exists.
     from src.common.config import read_ui_scale
 
@@ -146,6 +156,32 @@ if __name__ == "__main__":
         os.environ.setdefault("QT_SCALE_FACTOR", f"{_ui_scale:g}")
 
     app = QApplication(sys.argv)
+
+    # macOS delivers a double-clicked .sp as a QFileOpenEvent (not on argv). Install an event filter
+    # before the window exists so an event fired during launch is not lost; the path is opened once
+    # the window is ready (see _startup below) or routed straight to it while the app is running.
+    from PySide6.QtCore import QEvent, QObject
+
+    class _FileOpenRouter(QObject):
+        def __init__(self):
+            super().__init__()
+            self.pending_path = None
+            self.handler = None
+
+        def eventFilter(self, obj, event):
+            if event.type() == QEvent.Type.FileOpen:
+                path = event.file()
+                if path:
+                    if self.handler is not None:
+                        self.handler(path)
+                    else:
+                        self.pending_path = path
+                return True
+            return super().eventFilter(obj, event)
+
+    file_open_router = _FileOpenRouter()
+    app.installEventFilter(file_open_router)
+
     pixmap = QPixmap(":/mat/resources/splash.png")
 
     from PySide6.QtGui import QColor, QFont, QPainter
@@ -182,41 +218,9 @@ if __name__ == "__main__":
     app.processEvents()
 
     # ================= Set Global Styles =================
-    from PySide6.QtWidgets import QStyleFactory
+    from src.pyside_ext.app_style import apply_app_style
 
-    app.setStyle(QStyleFactory.create("Fusion"))
-
-    # Force the color scheme matching the active UI theme where the setter exists (Qt 6.8+);
-    # for Qt 6.5-6.7 the QT_QPA_PLATFORM darkmode option above already requests it.
-    try:
-        from PySide6.QtCore import Qt as _Qt
-
-        app.styleHints().setColorScheme(_Qt.ColorScheme.Dark if IS_DARK_THEME else _Qt.ColorScheme.Light)
-    except (AttributeError, TypeError, ImportError):
-        pass
-
-    from PySide6.QtGui import QPalette
-
-    from src.pyside_ext.styling import Style
-
-    pal = app.style().standardPalette()
-    pal.setColor(QPalette.ColorRole.Window, QColor(Style.Color.BackgroundElevated.value))
-    pal.setColor(QPalette.ColorRole.WindowText, QColor(Style.Color.Text.value))
-    pal.setColor(QPalette.ColorRole.Button, QColor(Style.Color.BackgroundElevated.value))
-    pal.setColor(QPalette.ColorRole.ButtonText, QColor(Style.Color.Text.value))
-    pal.setColor(QPalette.ColorRole.Base, QColor(Style.Color.BackgroundEdit.value))
-    pal.setColor(QPalette.ColorRole.AlternateBase, QColor(Style.Color.BackgroundElevated.value))
-    pal.setColor(QPalette.ColorRole.Text, QColor(Style.Color.Text.value))
-    pal.setColor(QPalette.ColorRole.PlaceholderText, QColor(Style.Color.SecondaryText.value))
-    pal.setColor(QPalette.ColorRole.ToolTipBase, QColor(Style.Color.BackgroundElevated.value))
-    pal.setColor(QPalette.ColorRole.ToolTipText, QColor(Style.Color.Text.value))
-    pal.setColor(QPalette.ColorRole.Highlight, QColor(Style.Color.Selection.value))
-    pal.setColor(QPalette.ColorRole.HighlightedText, QColor(Style.Color.Text.value))
-    # Disabled-state text, so greyed controls remain legible on the dark chrome.
-    pal.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text, QColor(Style.Color.SecondaryText.value))
-    pal.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor(Style.Color.SecondaryText.value))
-    pal.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor(Style.Color.SecondaryText.value))
-    app.setPalette(pal)
+    apply_app_style(app)
     import logging
 
     _setup_logging(logging.INFO)
@@ -326,9 +330,21 @@ if __name__ == "__main__":
     delta_time = time.time() - time0
     logging.info(f"Time to load: {delta_time} seconds")
     splash_time = int(max(10.0, 1500 - delta_time * 1000))
+
+    def _startup():
+        # Windows passes the associated file on argv; macOS via the QFileOpenEvent captured above.
+        # (Older macOS versions add a process number to argv, "-psn_0_12345", which is not a file.)
+        argv_path = next((arg for arg in sys.argv[1:] if not arg.startswith("-psn_")), None)
+        initial_path = argv_path or file_open_router.pending_path
+        file_open_router.pending_path = None
+        main_win.init_web_view_and_show_maximized(file_path=initial_path)
+        # From now on a Finder double-click (macOS) opens in this running instance.
+        file_open_router.handler = main_win.open_project_path
+        if file_open_router.pending_path and not initial_path:
+            queued = file_open_router.pending_path
+            file_open_router.pending_path = None
+            main_win.open_project_path(queued)
+
     QTimer.singleShot(splash_time, splash.close)
-    QTimer.singleShot(
-        splash_time,
-        lambda: main_win.init_web_view_and_show_maximized(file_path=sys.argv[1] if len(sys.argv) > 1 else None),
-    )
+    QTimer.singleShot(splash_time, _startup)
     app.exec()

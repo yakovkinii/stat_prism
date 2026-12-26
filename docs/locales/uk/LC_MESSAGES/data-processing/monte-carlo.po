@@ -1,0 +1,200 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026, StatPrism Team
+# This file is distributed under the same license as the StatPrism package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: StatPrism 1.4\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 21:20+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: uk\n"
+"Language-Team: uk <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:1
+msgid "Monte Carlo"
+msgstr "Monte Carlo"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:3
+msgid ""
+"Generates a simulated population from a small table of **archetypes**: "
+"typical respondents and their answers. Use it to see what results a "
+"theory predicts before you collect data, for teaching, or to try out an "
+"analysis. It replaces the incoming data with the simulated rows."
+msgstr ""
+"Генерує симульовану генеральну сукупність із невеликої таблиці "
+"**архетипів**: типових респондентів та їхніх відповідей. Використовуйте "
+"крок, щоб побачити, які результати передбачає теорія, ще до збору даних, "
+"для навчання або щоб випробувати аналіз. Він замінює вхідні дані "
+"симульованими рядками."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:7
+msgid "The archetype table"
+msgstr "Таблиця архетипів"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:9
+msgid ""
+"The data coming into the step has **one row per archetype**: a column "
+"with the names, and one numeric column per question."
+msgstr ""
+"Дані, що надходять у крок, мають **по одному рядку на архетип**: колонку "
+"з назвами та по одній числовій колонці на запитання."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Name"
+msgstr "Name"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Q1"
+msgstr "Q1"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Q2"
+msgstr "Q2"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Q3"
+msgstr "Q3"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Neutral"
+msgstr "Neutral"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "2"
+msgstr "2"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Anxious"
+msgstr "Anxious"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "4"
+msgstr "4"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "3"
+msgstr "3"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "Outgoing"
+msgstr "Outgoing"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md
+msgid "1"
+msgstr "1"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:18
+msgid ""
+"One archetype is the **neutral** baseline. Each of the others is a "
+"**factor**: the differences between its answers and the neutral ones are "
+"its effect."
+msgstr ""
+"Один архетип є **нейтральною** точкою відліку. Кожен з інших є "
+"**фактором**: різниці між його відповідями та нейтральними відповідями і "
+"є його ефектом."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:21
+#, python-brace-format
+msgid ""
+"To make the table in StatPrism, create an empty dataset, set the "
+"questions to **Integer** in {doc}`add-rows`, and enter each archetype as "
+"a respondent. Duplicating the neutral one and changing only the answers "
+"that differ saves typing."
+msgstr ""
+"Щоб створити таблицю в StatPrism, створіть порожній набір даних, задайте "
+"для запитань **Integer** у {doc}`add-rows` і введіть кожен архетип як "
+"респондента. Швидше буде дублювати нейтральний архетип і змінювати лише "
+"ті відповіді, що відрізняються."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:25
+msgid ""
+"Every archetype needs its own name, and the neutral one an answer to "
+"every question. An answer missing for another archetype is taken to be "
+"the neutral one, and a note lists these. There can be up to 21 "
+"archetypes, the neutral one included."
+msgstr ""
+"Кожен архетип повинен мати власну назву, а нейтральний — відповідь на "
+"кожне запитання. Якщо відповіді бракує в іншого архетипу, береться "
+"нейтральна, і примітка перелічує такі випадки. Архетипів може бути не "
+"більше ніж 21, разом із нейтральним."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:29
+msgid "Settings"
+msgstr "Налаштування"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:31
+msgid "**Rows to generate**: the size of the population."
+msgstr "**Rows to generate**: обсяг симульованої сукупності."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:32
+msgid "**Noise σ**: the standard deviation of the random part of every answer."
+msgstr "**Noise σ**: стандартне відхилення випадкової частини кожної відповіді."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:33
+msgid "**Random seed**: the same seed gives the same population."
+msgstr "**Random seed**: той самий сід дає ту саму сукупність."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:34
+msgid ""
+"**Names** and **Neutral**: the column with the names, and the neutral "
+"archetype."
+msgstr "**Names** і **Neutral**: колонка з назвами та нейтральний архетип."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:35
+msgid ""
+"**Correlations between archetypes**: how often two factors occur "
+"together, from −1 to 1. The numbers above the columns are those of the "
+"archetypes on the left. Shown when there are at least two factors."
+msgstr ""
+"**Correlations between archetypes**: наскільки часто два фактори "
+"трапляються разом, від −1 до 1. Числа над колонками — це номери "
+"архетипів, перелічених ліворуч. Показується, коли є принаймні два "
+"фактори."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:38
+msgid "How answers are generated"
+msgstr "Як генеруються відповіді"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:40
+msgid ""
+"Every simulated respondent is randomly *high* or *not high* on each "
+"factor, with equal chances. The correlations you entered set how these go"
+" together."
+msgstr ""
+"Кожен симульований респондент випадково отримує *високий* або *невисокий*"
+" рівень кожного фактора з рівними шансами. Задані вами кореляції "
+"визначають, як ці рівні поєднуються."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:42
+msgid ""
+"An answer is the neutral answer, plus the effects of the factors on which"
+" the respondent is high, plus the noise."
+msgstr ""
+"Відповідь – це нейтральна відповідь плюс ефекти тих факторів, рівень яких"
+" у респондента високий, плюс шум."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:44
+msgid ""
+"Answers are limited to the range that occurs in the archetype table, and "
+"rounded when all questions have whole numbers."
+msgstr ""
+"Відповіді обмежуються діапазоном, що трапляється в таблиці архетипів, і "
+"округлюються, якщо всі запитання мають цілі числа."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/monte-carlo.md:47
+msgid ""
+"The card lists the correlations that were requested and those obtained. "
+"Text columns are dropped, and the **ID** column is numbered anew."
+msgstr ""
+"Картка перелічує задані кореляції та ті, що отримано. Текстові колонки "
+"відкидаються, а колонка **ID** нумерується заново."
+

@@ -1,19 +1,33 @@
 # Importing data
 
 StatPrism reads spreadsheet exports – the kind you get from survey tools such as Google
-Forms, or any `.xlsx` / `.csv` file.
+Forms – and the files of other statistics programs.
 
 ## Opening a file
 
-Use **File ▸ Open…** and choose your file. StatPrism supports:
+Use **File ▸ Open…**, or drop the file onto the window. StatPrism supports:
 
-- `.xlsx` Excel workbooks (if a workbook has several sheets, you will be asked which one to
-  load),
-- `.csv` files,
+- **Excel**: `.xlsx` (if a workbook has several sheets, you will be asked which one to load),
+- **text**: `.csv` (separated by commas, not semicolons) and `.tsv` or `.tab` (tab-separated), in the
+  UTF-8 encoding,
+- **jamovi**: `.omv`,
+- **SPSS**: `.sav`, `.zsav`, `.por`,
+- **Stata**: `.dta`,
+- **SAS**: `.sas7bdat`, `.xpt`,
 - `.sp` StatPrism project files (these reopen a whole saved session – see
   {doc}`projects-and-settings`).
 
 The loaded data becomes the **raw data** at the start of your chain.
+
+## Starting without a file
+
+1. Click **Blank project** on the start panel, then **Create empty dataset**.
+2. Type the names of the columns, or copy a list of names (one per line, or cells of a spreadsheet) and
+   click **Paste list**. Until there are rows, **Create empty dataset** opens the same list again, so you
+   can correct it.
+3. Click **Add Rows** and enter the answers, see {doc}`data-processing/add-rows`. A column becomes numeric
+   when you choose a number pad for it there; the others are text. Other types are set with
+   {doc}`data-processing/preprocess`.
 
 ## What a Google Forms export looks like
 
@@ -59,18 +73,15 @@ ID
 On import, StatPrism infers a type from the data: numbers become **Numeric**, text becomes
 **Nominal**. Dates/timestamps are read as text.
 
-```{important}
-A blank answer in a **text** column is read as the literal value `nan` rather than a true
-"missing". A blank answer in a **numeric** column stays genuinely missing. If you plan to
-analyze a question that has skipped answers, check how its blanks were read in the data
-viewer, and use **Impute Missing** or **Filter** if you need to handle them.
-```
+Blank cells and the usual codes for missing data (`NA`, `N/A`, `NULL`, `NaN`) stay missing; the answer
+`None` is kept as text. In text columns missing answers are shown as `—` and can form a category of their
+own in tables; use **Impute Missing** or **Filter** to handle them.
 
 ## Setting a column to Ordinal (and its order)
 
 Many survey items are ordered (e.g. *High school < Bachelor < Master < PhD*). To
 have StatPrism respect that order in tables and charts, set the column to **Ordinal** and
-define the category order with the **Transform Column** step (see {doc}`data-processing/transform`).
+define the category order with the **Preprocess** step (see {doc}`data-processing/preprocess`).
 Ordinal columns are scored numerically where an analysis needs numbers (e.g. correlations),
 and keep their labels and order in frequency tables and pie charts.
 
@@ -82,11 +93,12 @@ colored header cells are picked up automatically on import.
 
 ## Viewing and checking the data
 
-Open the **data viewer** to see the imported table, confirm column types, and spot how
-blanks were read. After adding cleaning steps, previewing a step's data shows the effect of
-that step – for example, **Filter** and **Outliers** show removed rows in red.
+The **Raw Data** card shows the imported table. Check the column types there; the icon next to a
+column's name shows its type. Every cleaning step has such a table too, with the effect of the step –
+for example, **Filter** and **Outliers** show removed rows in red. See {doc}`data-processing/index`.
 
 ## Replacing the data
 
-You can load a different file at any time. Note that this resets the chain, so re-import
-before building your processing steps and analyses.
+Click the **Raw Data** card, then **Replace data**, to load a newer version of your file. All steps and
+analyses stay and are applied to the new data. A step that uses a column the new file does not have
+says so.

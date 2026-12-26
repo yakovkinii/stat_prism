@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,23 +16,26 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from src.common.constant import DOT
 from src.common.decorators import log_method_noarg
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.controls import ElidedCheckBox, style_frame
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
 class IISPWACRemoveList(ItemInSidePanelWithAutoConfig):
+    """The flagged respondents as checkboxes: ticked = removed. The config's `remove_by_default` says
+    whether they start ticked (studies without that setting) or not; stored are the exceptions."""
+
     def __init__(self, detector, label_text="Remove:"):
         super().__init__()
-        # detector(data, params_dict) -> ordered list of candidate IDs to remove.
+        # detector(data, params_dict) -> the candidate IDs in order: a list, or a dict {ID: reason}.
         self.detector = detector
         self.label_text = label_text
-        self.pairs = []  # list of (id_value, QCheckBox)
+        self.remove_by_default = True
+        self.pairs = []  # list of (id_value, ElidedCheckBox)
 
     def post_init(self, name, parent_widget):
         self.name = name
@@ -41,7 +44,7 @@ class IISPWACRemoveList(ItemInSidePanelWithAutoConfig):
         self.layout = QVBoxLayout(self.widget)
         self.layout.setContentsMargins(5, 5, 5, 5)
         self.layout.setSpacing(5)
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
         header = QWidget(self.widget)
         header_layout = QHBoxLayout(header)
@@ -68,8 +71,8 @@ class IISPWACRemoveList(ItemInSidePanelWithAutoConfig):
         self.clear_alert()
 
     def configure(self, **kwargs):
-        spec = kwargs.get(self.name)
-        kept_set = set(spec) if spec else set()
+        self.remove_by_default = kwargs.get("remove_by_default", True)
+        exceptions = set(kwargs.get(self.name) or [])
 
         self._clear_container()
         self.pairs = []
@@ -83,22 +86,27 @@ class IISPWACRemoveList(ItemInSidePanelWithAutoConfig):
         except Exception:
             candidates = []
 
-        self.label.setText(f"{self.label_text} ({len(candidates)} detected)")
         self._toggle_buttons_enabled(bool(candidates))
+        reasons = candidates if isinstance(candidates, dict) else {}
 
         for id_value in candidates:
-            checkbox = QCheckBox(str(id_value), self.container)
-            checkbox.setToolTip(str(id_value))
-            checkbox.setChecked(id_value not in kept_set)
+            text = f"{id_value}  {DOT}  {reasons[id_value]}" if id_value in reasons else str(id_value)
+            checkbox = ElidedCheckBox(text, self.container)
+            checkbox.setToolTip(text)
+            checkbox.setChecked((id_value in exceptions) != self.remove_by_default)
             checkbox.stateChanged.connect(self.on_changed)
             self.container_layout.addWidget(checkbox)
             self.pairs.append((id_value, checkbox))
+
+        removed = sum(checkbox.isChecked() for _, checkbox in self.pairs)
+        self.label.setText(f"{self.label_text} {removed} of {len(self.pairs)} flagged")
 
     def _clear_container(self):
         while self.container_layout.count():
             item = self.container_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()  # deleteLater is async; until then it would paint over the new controls
                 widget.deleteLater()
 
     def _toggle_buttons_enabled(self, enabled):
@@ -115,16 +123,18 @@ class IISPWACRemoveList(ItemInSidePanelWithAutoConfig):
         self.on_changed()
 
     def get_kwargs(self):
-        # Persist the unchecked (kept) IDs, so new detections default to "remove".
-        return {self.name: [id_value for id_value, checkbox in self.pairs if not checkbox.isChecked()]}
+        # Only the exceptions, so newly detected respondents follow the default.
+        return {
+            self.name: [id_value for id_value, checkbox in self.pairs if checkbox.isChecked() != self.remove_by_default]
+        }
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.widget, css(border=Style.General.border_elevated))
+        style_frame(self.widget)
 
     def on_changed(self, *args):
         self.on_recalculate()

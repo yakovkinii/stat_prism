@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 13:45+0100\n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../guides/organizing-data.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:1
 msgid "Organizing and cleaning your data"
 msgstr "Упорядкування та очищення даних"
 
-#: ../../guides/organizing-data.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:3
 msgid ""
 "Real survey exports are rarely tidy. This guide shows the point-and-click"
 " ways to fix and organize your columns before you analyze them. Do as "
@@ -36,11 +35,11 @@ msgstr ""
 "почнете їх аналізувати. Робіть стільки, скільки потрібно – кожне "
 "виправлення є окремим кроком, і все подальше оновлюється саме собою."
 
-#: ../../guides/organizing-data.md:7
-msgid "Fixing wrong answers (mapping)"
-msgstr "Виправлення хибних відповідей (зіставлення)"
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:7
+msgid "Fixing wrong answers (recoding)"
+msgstr "Виправлення хибних відповідей (перекодування)"
 
-#: ../../guides/organizing-data.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:9
 msgid ""
 "Sometimes a respondent types something that does not belong – for "
 "example, in an \"enter your age\" question someone writes the word "
@@ -51,57 +50,59 @@ msgstr ""
 "свій вік\" хтось пише слово *тридцять* замість `30`. Ви можете виправити "
 "такі випадки, не редагуючи таблицю вручну:"
 
-#: ../../guides/organizing-data.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:13
 #, python-brace-format
 msgid "Add a {doc}`../data-processing/preprocess` step."
 msgstr "Додайте крок {doc}`../data-processing/preprocess`."
 
-#: ../../guides/organizing-data.md:14
-msgid "On that column, click **Map values…**."
-msgstr "На цій колонці натисніть **Map values…**."
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:14
+msgid "Click the column and then **Recode...**."
+msgstr "Натисніть на колонку, а потім на **Recode...**."
 
-#: ../../guides/organizing-data.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:15
 msgid "Find the odd answer and type what it should become (e.g. `thirty` → `30`)."
 msgstr ""
 "Знайдіть дивну відповідь і впишіть, на що вона має перетворитися "
 "(наприклад, `thirty` → `30`)."
 
-#: ../../guides/organizing-data.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:17
 msgid ""
-"The same mapping converts text answers to numbers (e.g. *Strongly agree* "
-"→ `5`)."
+"Recoding also turns text answers into numbers (e.g. *Strongly agree* → "
+"`5`), for many questions at once."
 msgstr ""
-"Те саме зіставлення перетворює текстові відповіді на числа (наприклад, "
-"*Strongly agree* → `5`)."
+"Перекодування також перетворює текстові відповіді на числа (наприклад, "
+"*Strongly agree* → `5`), одразу для багатьох запитань."
 
-#: ../../guides/organizing-data.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:19
 msgid "Turning numbers into groups"
 msgstr "Перетворення чисел на групи"
 
-#: ../../guides/organizing-data.md:21
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:21
 #, python-brace-format
 msgid ""
 "You can also bundle a numeric column into categories – for example, split"
-" **age** into `<25`, `25–40`, and `40+`. Use a {doc}`../data-"
-"processing/group` step: pick the column and define the cut points. This "
-"is useful for group comparisons or contingency tables later."
+" **age** into *under 25*, *25 to under 40*, and *40 or more*. Use a {doc"
+"}`../data-processing/group` step: pick the column and enter the borders, "
+"`25, 40`. This is useful for group comparisons or contingency tables "
+"later."
 msgstr ""
 "Ви також можете згрупувати числову колонку в категорії – наприклад, "
-"розбити **age** на `<25`, `25–40` та `40+`. Скористайтеся кроком {doc"
-"}`../data-processing/group`: виберіть колонку й задайте точки поділу. Це "
-"стане у пригоді для порівняння груп або таблиць спряженості згодом."
+"розбити **age** на *under 25*, *25 to under 40* та *40 or more*. "
+"Скористайтеся кроком {doc}`../data-processing/group`: виберіть колонку й "
+"введіть межі, `25, 40`. Це стане у пригоді для порівняння груп або "
+"таблиць спряженості згодом."
 
-#: ../../guides/organizing-data.md:25
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:25
 msgid "Renaming columns"
 msgstr "Перейменування колонок"
 
-#: ../../guides/organizing-data.md:27
-msgid "Long questions make poor column names. There are two ways to rename:"
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:27
+msgid "Long questions make poor column names. There are three ways to rename:"
 msgstr ""
-"Довгі питання стають поганими назвами колонок. Перейменувати можна двома "
-"способами:"
+"Довгі питання стають поганими назвами колонок. Перейменувати можна трьома"
+" способами:"
 
-#: ../../guides/organizing-data.md:29
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:29
 #, python-brace-format
 msgid ""
 "**By hand:** in {doc}`../data-processing/preprocess`, click a column's "
@@ -112,7 +113,15 @@ msgstr ""
 "колонки та впишіть коротшу (наприклад, `Q1`). Натисніть **Tab** у "
 "порожньому полі, щоб повернути початкову назву."
 
-#: ../../guides/organizing-data.md:31
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:31
+msgid ""
+"**Many at once:** select the columns there and click **Rename...**; for "
+"example, `Q#` numbers them."
+msgstr ""
+"**Багато одразу:** виберіть там колонки й натисніть **Rename...**; "
+"наприклад, `Q#` пронумерує їх."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:32
 #, python-brace-format
 msgid ""
 "**Automatically:** when you build a scale with {doc}`../data-processing"
@@ -123,11 +132,11 @@ msgstr ""
 "processing/calculate-scale`, виберіть опцію **auto-rename**, і її пункти "
 "буде перейменовано за вас (`Scale Q1`, `Scale Q2`, …)."
 
-#: ../../guides/organizing-data.md:34
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:35
 msgid "Coloring columns"
 msgstr "Розфарбовування колонок"
 
-#: ../../guides/organizing-data.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:37
 #, python-brace-format
 msgid ""
 "Columns can carry a **color tag**. Give all the items of one survey the "
@@ -137,17 +146,17 @@ msgid ""
 "processing/calculate-scale` can recolor a whole set of items at once."
 msgstr ""
 "Колонки можуть мати **кольорову мітку**. Надайте всім пунктам одного "
-"опитування однаковий колір, і їх стане легко розпізнати, а також легше"
-" виокремити в селекторі колонок, коли кілька опитувань перемішані "
-"разом. Задати кольори можна в {doc}`../data-processing/preprocess`, а "
-"{doc}`../data-processing/calculate-scale` може перефарбувати цілий набір "
+"опитування однаковий колір, і їх стане легко розпізнати, а також легше "
+"виокремити в селекторі колонок, коли кілька опитувань перемішані разом. "
+"Задати кольори можна в {doc}`../data-processing/preprocess`, а {doc"
+"}`../data-processing/calculate-scale` може перефарбувати цілий набір "
 "пунктів одночасно."
 
-#: ../../guides/organizing-data.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:42
 msgid "Reordering columns"
 msgstr "Зміна порядку колонок"
 
-#: ../../guides/organizing-data.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:44
 #, python-brace-format
 msgid ""
 "If a subscale uses only the first few questions, its new column can end "
@@ -164,15 +173,15 @@ msgstr ""
 "разом. Це звичайний список із перетягуванням, а колонки показано в "
 "кольорах їхніх міток."
 
-#: ../../guides/organizing-data.md:48
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:49
 msgid "Missing values and outliers"
 msgstr "Пропущені значення та викиди"
 
-#: ../../guides/organizing-data.md:50
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:51
 msgid "Two further options:"
 msgstr "Ще дві опції:"
 
-#: ../../guides/organizing-data.md:52
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:53
 #, python-brace-format
 msgid ""
 "**Missing answers** can be filled in with {doc}`../data-"
@@ -183,7 +192,7 @@ msgstr ""
 "processing/impute` (наприклад, замінити порожні клітинки медіаною "
 "колонки)."
 
-#: ../../guides/organizing-data.md:54
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:55
 #, python-brace-format
 msgid ""
 "**Outliers** (unusually extreme values) can be checked with several "
@@ -192,104 +201,11 @@ msgstr ""
 "**Викиди** (аномально екстремальні значення) можна перевірити кількома "
 "методами – див. {doc}`../data-processing/outliers`."
 
-#: ../../guides/organizing-data.md:57
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/organizing-data.md:58
 msgid ""
 "These are not needed for every study; use them only when your data "
 "requires it."
 msgstr ""
 "Вони потрібні не для кожного дослідження; застосовуйте їх лише тоді, коли"
 " цього вимагають ваші дані."
-
-#~ msgid ""
-#~ "Real survey exports are rarely tidy. "
-#~ "This guide shows the point-and-"
-#~ "click ways to fix and organize "
-#~ "your columns before you analyze them."
-#~ " Do as much or as little as "
-#~ "you need — each fix is its "
-#~ "own step, and everything downstream "
-#~ "updates on its own."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Sometimes a respondent types something "
-#~ "that doesn't belong — for example, "
-#~ "in an \"enter your age\" question "
-#~ "someone writes the word *thirty* instead"
-#~ " of `30`. You can correct these "
-#~ "without editing the spreadsheet by hand:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "The same trick converts text answers "
-#~ "to numbers (e.g. *Strongly agree* → "
-#~ "`5`)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "You can also bundle a numeric "
-#~ "column into categories — for example,"
-#~ " split **age** into `<25`, `25–40`, "
-#~ "and `40+`. Use a {doc}`../data-"
-#~ "processing/group` step: pick the column "
-#~ "and define the cut points. This is"
-#~ " handy for making group comparisons "
-#~ "or contingency tables later."
-#~ msgstr ""
-
-#~ msgid "Long questions make awful column names. Two easy ways to rename:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Automatically:** when you build a "
-#~ "scale with {doc}`../data-processing/calculate-"
-#~ "scale`, choose the **auto-rename** "
-#~ "option and its items are renamed "
-#~ "neatly for you (`Scale Q1`, `Scale "
-#~ "Q2`, …)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Columns can carry a **color tag**. "
-#~ "Give all the items of one "
-#~ "questionnaire the same color and they"
-#~ " become easy to spot — and much"
-#~ " easier to pick out in a column"
-#~ " selector when several questionnaires are"
-#~ " mixed together. You can set colors"
-#~ " in {doc}`../data-processing/preprocess`, and "
-#~ "{doc}`../data-processing/calculate-scale` makes "
-#~ "it easy to recolor a whole set "
-#~ "of items at once."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "If a subscale uses only the first"
-#~ " few questions, its new column can"
-#~ " end up stranded in the middle "
-#~ "of your dataset. Add an {doc"
-#~ "}`../data-processing/arrange` step and drag "
-#~ "the columns into whatever order you "
-#~ "like — for example, move that "
-#~ "scale to the end so all the "
-#~ "raw items stay together. It's a "
-#~ "plain drag-and-drop list, and "
-#~ "columns are shown in their tag "
-#~ "colors."
-#~ msgstr ""
-
-#~ msgid "Two more things you can do, in passing:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Outliers** (unusually extreme values) can"
-#~ " be checked with several methods —"
-#~ " see {doc}`../data-processing/outliers`."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "You don't need these for every "
-#~ "study; reach for them only when "
-#~ "your data calls for it."
-#~ msgstr ""
 

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -36,7 +36,7 @@ def main_tab_widget(parent=None):
             "QTabWidget#id>QTabBar::tab:selected",
             background=Style.Color.Background,
             font_size=Style.FontSize.regular,
-            font_family=Style.FontFamily.SegoeUI,
+            font_family=Style.FontFamily.Interface,
             font_weight="bold",
             width=Style.General.main_tab_width_css,
             border="none",
@@ -45,7 +45,7 @@ def main_tab_widget(parent=None):
             "QTabWidget#id>QTabBar::tab:!selected",
             background=Style.Color.BackgroundElevated,
             font_size=Style.FontSize.regular,
-            font_family=Style.FontFamily.SegoeUI,
+            font_family=Style.FontFamily.Interface,
             width=Style.General.main_tab_width_css,
             border="none",
         ),

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,12 +17,14 @@
 
 
 import logging
+import re
+import sys
 
 import qtawesome as qta
 from PySide6 import QtCore
 from PySide6.QtCore import QMimeData, Qt
 from PySide6.QtGui import QGuiApplication, QPixmap
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox, QVBoxLayout
 
 from src.common.decorators import log_method
 from src.common.ui_constructor import create_simple_tool_button_qta
@@ -30,7 +32,8 @@ from src.main_area_panel.result_display.base import BaseResultDisplay
 from src.main_area_panel.result_display.elements.result_element_label import ResultElementLabel
 from src.pyside_ext.elements.utility.layout_helpers import empty_widget, widget_in_layout
 from src.pyside_ext.elements.utility.primitive_elements import QLabelClickable, QWidgetClickable
-from src.pyside_ext.markup import css
+from src.pyside_ext.markup import HTML, css
+from src.pyside_ext.save_dialog import ask_save_path
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.modules.common.result.registry import RESULTS
@@ -86,6 +89,20 @@ class PlotResultElementDisplay(BaseResultDisplay):
             ],
         )
 
+        self.save_button = widget_in_layout(
+            widget=create_simple_tool_button_qta(
+                parent=self.widget,
+                icon_path="mdi6.download",
+                icon_size=QtCore.QSize(20, 20),
+            ),
+            layout=self.header_layout,
+            alignment=Qt.AlignmentFlag.AlignTop,
+            setup=lambda w, l: [
+                w.setToolTip("Save image..."),
+                w.clicked.connect(self.open_save_menu),
+            ],
+        )
+
         self.zoom_button = widget_in_layout(
             widget=create_simple_tool_button_qta(
                 parent=self.widget,
@@ -121,7 +138,9 @@ class PlotResultElementDisplay(BaseResultDisplay):
         # Render straight to a raster QImage (fast) and scale to the thumbnail width.
         pixmap = QPixmap.fromImage(result_element.render_qimage(dpi=100))
         if pixmap.width() > 0:
-            pixmap = pixmap.scaledToWidth(265, Qt.TransformationMode.SmoothTransformation)
+            ratio = self.image.devicePixelRatioF()  # all the pixels of a high-density display
+            pixmap = pixmap.scaledToWidth(round(265 * ratio), Qt.TransformationMode.SmoothTransformation)
+            pixmap.setDevicePixelRatio(ratio)
         self.image.setPixmap(pixmap)
         self.label.setText(result_element.display_title())
 
@@ -151,15 +170,49 @@ class PlotResultElementDisplay(BaseResultDisplay):
             ),
         )
 
+    def open_save_menu(self):
+        menu = QMenu(self.save_button)
+        for text, extension, dpi in (
+            ("PNG, 300 dpi", "png", 300),
+            ("PNG, 600 dpi", "png", 600),
+            ("SVG (vector)", "svg", 300),
+        ):
+            action = menu.addAction(text)
+            action.triggered.connect(lambda _=False, e=extension, d=dpi: self.save_image(e, d))
+        menu.exec(self.save_button.mapToGlobal(self.save_button.rect().bottomLeft()))
+
+    def save_image(self, extension, dpi):
+        result_element = RESULTS[self.result_id].result_elements[self.result_element_id]
+        name = re.sub(r'[\\/:*?"<>|\s]+', " ", result_element.plot_title.get_current_value()).strip()[:80] or "Plot"
+        file_path = ask_save_path(
+            self.widget.window(),
+            "Save image",
+            f"{name}.{extension}",
+            f"{extension.upper()} image (*.{extension})",
+            f".{extension}",
+        )
+        if not file_path:
+            return
+        try:
+            result_element.save_image(file_path, dpi)
+        except OSError as error:
+            QMessageBox.warning(self.widget.window(), "Cannot save image", f"The image was not saved.\n\n{error}")
+
     def copy_plot(self):
         self.copy_button.setIcon(qta.icon("fa.check", color=Style.Color.SimpleToolButton.value))
         result_element = RESULTS[self.result_id].result_elements[self.result_element_id]
         # Copy as HTML (title text + image) so the title can be edited after pasting.
         mime = QMimeData()
-        mime.setHtml(result_element.get_html())
+        numbered = bool(result_element._numbering_caption())
+        if sys.platform != "darwin" or numbered:
+            mime.setHtml(HTML.page(result_element.get_html()))
+        if sys.platform == "darwin":  # Word for Mac does not show a picture that is a part of the HTML
+            mime.setImageData(result_element.render_qimage(dpi=150))
         QGuiApplication.clipboard().setMimeData(mime)
         QtCore.QTimer.singleShot(
-            500, lambda: self.copy_button.setIcon(qta.icon("fa.copy", color=Style.Color.SimpleToolButton.value))
+            500,
+            self.copy_button,
+            lambda: self.copy_button.setIcon(qta.icon("fa.copy", color=Style.Color.SimpleToolButton.value)),
         )
 
 
@@ -181,7 +234,9 @@ class ZoomedPlotView(QFrame):
 
     def refresh(self):
         result_element = RESULTS[self.result_id].result_elements[self.result_element_id]
-        pixmap = QPixmap.fromImage(result_element.render_qimage(dpi=100))
+        ratio = self.devicePixelRatioF()
+        pixmap = QPixmap.fromImage(result_element.render_qimage(dpi=100 * ratio))
+        pixmap.setDevicePixelRatio(ratio)
         self.image.setPixmap(pixmap)
-        self.image.setFixedSize(pixmap.size())
+        self.image.setFixedSize(pixmap.deviceIndependentSize().toSize())
         self.adjustSize()

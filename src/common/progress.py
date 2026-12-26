@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -49,6 +49,7 @@ class Worker(QObject):
         super().__init__()
         self.func = func
         self._running = True
+        self.exception = None  # what stopped the run, for a user-facing message
 
     def stop(self):
         self._running = False
@@ -61,7 +62,8 @@ class Worker(QObject):
 
         try:  # the worker runs arbitrary user analysis; any failure is reported, not raised
             result = self.func(update_progress)
-        except Exception:
+        except Exception as exc:
+            self.exception = exc
             self.canceled.emit()
             tb = traceback.format_exc()
             try:  # emitting can fail if the receiver's thread is already gone; log as a last resort
@@ -72,7 +74,9 @@ class Worker(QObject):
         self.finished.emit(result)
 
 
-def run_in_separate_thread(func, progress_bar: QProgressBar, steps=100, on_done=None, cancel_button=None):
+def run_in_separate_thread(
+    func, progress_bar: QProgressBar, steps=100, on_done=None, cancel_button=None, on_error=None
+):
     global WORKER_COUNT
     WORKER_COUNT += 1
 
@@ -82,6 +86,8 @@ def run_in_separate_thread(func, progress_bar: QProgressBar, steps=100, on_done=
     progress_bar.show()
 
     thread = QThread()
+    # macOS gives threads only 512 KB, too little for the numeric libraries.
+    thread.setStackSize(16 * 1024 * 1024)
     worker = Worker(func)
     worker.moveToThread(thread)
 
@@ -119,6 +125,8 @@ def run_in_separate_thread(func, progress_bar: QProgressBar, steps=100, on_done=
 
     def handle_canceled():
         cleanup()
+        if on_error is not None:
+            on_error(worker.exception)
 
     worker.canceled.connect(handle_canceled)
 

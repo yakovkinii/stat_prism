@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -84,9 +84,9 @@ def _expanded_labels(counts):
     return labels
 
 
-def _format_counts(counts, n, seed):
-    parts = [f"{html.escape(str(label))}={count}" for label, count in counts.items() if count > 0]
-    return f"Created assignment: {', '.join(parts)} (N={n}). Seed: {seed}."
+def _format_counts(counts, seed):
+    parts = [f"{html.escape(str(label))}: {count}" for label, count in counts.items() if count > 0]
+    return f"Assigned: {', '.join(parts)}<br>Seed: {seed}"
 
 
 @log_function
@@ -117,13 +117,13 @@ def dp_random_subsamples_main(elements: Elements, result: RandomSubsamplesResult
             continue
         if not label:
             elements.allocations.set_alert()
-            result.error_message = "Enter a value for every allocation row."
+            result.set_incomplete("Enter a value for every allocation row.")
             return result
         clean_rows.append((label, amount_text))
 
     if not clean_rows:
         elements.allocations.set_alert()
-        result.error_message = "Enter at least one allocation value."
+        result.set_incomplete("Enter at least one allocation value.")
         return result
 
     remaining_value = clean_rows[-1][0]
@@ -188,7 +188,7 @@ def dp_random_subsamples_main(elements: Elements, result: RandomSubsamplesResult
         new_data.add_column_first(new_col)
 
     result.data = new_data
-    result.assignment_summary = _format_counts(counts, n, seed)
+    result.assignment_summary = _format_counts(counts, seed)
     result.update_description()
     logging.info("Random sub-samples column %s added", new_name)
     return result

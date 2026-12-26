@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -39,14 +39,16 @@ def _auto_labels(thresholds, lower_inclusive):
     (a split point falls in the lower group); False means left-closed [a, b) (higher group).
     Worded rather than symbolic (no <, >, or en-dash) so the labels stay readable in the
     plain-text data viewer and don't break HTML rendering when the grouped column is later
-    used as a category in a result table. "or less"/"or more" mark the inclusive end."""
+    used as a category in a result table. "or less"/"or more" mark the inclusive end, and
+    "25 to under 45" / "over 25 to 45" say which group a border value is in."""
+    borders = [f"{value:.15g}" for value in thresholds]
     if lower_inclusive:
-        first, last = f"{thresholds[0]:g} or less", f"over {thresholds[-1]:g}"
+        first, last = f"{borders[0]} or less", f"over {borders[-1]}"
     else:
-        first, last = f"under {thresholds[0]:g}", f"{thresholds[-1]:g} or more"
+        first, last = f"under {borders[0]}", f"{borders[-1]} or more"
     labels = [first]
-    for low, high in zip(thresholds[:-1], thresholds[1:]):
-        labels.append(f"{low:g} to {high:g}")
+    for low, high in zip(borders[:-1], borders[1:]):
+        labels.append(f"over {low} to {high}" if lower_inclusive else f"{low} to under {high}")
     labels.append(last)
     return labels
 
@@ -61,11 +63,13 @@ def dp_group_main(elements: Elements, result: GroupValuesResult, update):
     new_data = data.copy()
     result.data = new_data
     result.error_message = ""
+    result.notes = []
+    result.group_labels = []
 
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select a column to group."
+        result.set_incomplete("Select a column to group.")
         return result
     column_name = selected[0]
 
@@ -80,7 +84,7 @@ def dp_group_main(elements: Elements, result: GroupValuesResult, update):
     # surface as a generic error.
     thresholds = sorted({t for t in parsed if math.isfinite(t)})
     if not thresholds:
-        result.error_message = "Enter at least one split threshold."
+        result.set_incomplete("Enter at least one split threshold.")
         return result  # no usable split points -> no grouping
 
     # "Lower group" -> a split point joins the lower bin (right-closed (a, b]); the default
@@ -90,6 +94,8 @@ def dp_group_main(elements: Elements, result: GroupValuesResult, update):
     expected = len(thresholds) + 1
     names = [n.strip() for n in re.split(r"[,;]", cfg.names) if n.strip()] if (cfg.names or "").strip() else []
     labels = names if len(names) == expected else _auto_labels(thresholds, lower_inclusive)
+    if names and len(names) != expected:
+        result.set_note(f"{expected} groups but {len(names)} names: automatic names are used.")
 
     edges = [-math.inf] + thresholds + [math.inf]
     numeric = pd.to_numeric(new_data[column_name].data_series, errors="coerce")
@@ -112,5 +118,6 @@ def dp_group_main(elements: Elements, result: GroupValuesResult, update):
     new_col.color = new_data[column_name].color
 
     new_data.add_column_after(column_name, new_col)
+    result.group_labels = [str(label) for label in labels]
     result.data = new_data
     return result

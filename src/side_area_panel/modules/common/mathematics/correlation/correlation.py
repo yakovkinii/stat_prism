@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,8 +20,10 @@ import numpy as np
 import pandas as pd
 import pingouin as pg
 from scipy.optimize import minimize_scalar
-from scipy.stats import chi2, kendalltau, multivariate_normal, norm, pearsonr, spearmanr
+from scipy.stats import chi2, kendalltau, norm, pearsonr, spearmanr
 
+from src.common.compute_cache import cached_compute
+from src.side_area_panel.modules.common.mathematics.bivariate_normal import grid_cell_probabilities
 from src.side_area_panel.modules.common.mathematics.correlation.binary_correlations import (
     phi_coefficient,
     tetrachoric_corr_2x2_table,
@@ -63,6 +65,7 @@ def calculate_partial_correlations(df, variables, controls, kind: CorrelationTyp
     return correlation_matrix, p_matrix, df_matrix
 
 
+@cached_compute
 def polychoric_corr_with_pvalue(x, y, min_prob=1e-12):
     """
     Polychoric correlation with likelihood-ratio-test p-value.
@@ -119,55 +122,11 @@ def polychoric_corr_with_pvalue(x, y, min_prob=1e-12):
     row_thresholds = np.concatenate([[-np.inf], norm.ppf(row_cum), [np.inf]])
     col_thresholds = np.concatenate([[-np.inf], norm.ppf(col_cum), [np.inf]])
 
-    def bvncdf(a, b, rho):
-        if np.isneginf(a) or np.isneginf(b):
-            return 0.0
-
-        if np.isposinf(a) and np.isposinf(b):
-            return 1.0
-
-        if np.isposinf(a):
-            return norm.cdf(b)
-
-        if np.isposinf(b):
-            return norm.cdf(a)
-
-        return multivariate_normal.cdf(
-            [a, b],
-            mean=[0.0, 0.0],
-            cov=[[1.0, rho], [rho, 1.0]],
-        )
+    observed = table > 0
 
     def log_likelihood(rho):
-        # Each cell probability is a difference of the bivariate-normal CDF at its four
-        # threshold-grid corners, and adjacent cells share corners. Caching the CDF per grid node
-        # (per rho) computes each of the (nr+1)*(nc+1) nodes once instead of ~4x -- the dominant
-        # cost here is multivariate_normal.cdf, so this cuts calls roughly four-fold.
-        cache = {}
-
-        def phi2(a, b):
-            key = (a, b)
-            value = cache.get(key)
-            if value is None:
-                value = bvncdf(a, b, rho)
-                cache[key] = value
-            return value
-
-        ll = 0.0
-        nr, nc = table.shape
-        for i in range(nr):
-            for j in range(nc):
-                count = table[i, j]
-                if count <= 0:
-                    continue
-                p = (
-                    phi2(row_thresholds[i + 1], col_thresholds[j + 1])
-                    - phi2(row_thresholds[i], col_thresholds[j + 1])
-                    - phi2(row_thresholds[i + 1], col_thresholds[j])
-                    + phi2(row_thresholds[i], col_thresholds[j])
-                )
-                ll += count * np.log(max(float(p), min_prob))
-        return ll
+        probabilities = grid_cell_probabilities(row_thresholds, col_thresholds, rho)[observed]
+        return float(np.sum(table[observed] * np.log(np.maximum(probabilities, min_prob))))
 
     result = minimize_scalar(
         lambda rho: -log_likelihood(rho),
@@ -200,6 +159,8 @@ def _pair_correlation(series1, series2, kind: CorrelationType):
     valid = pd.concat([series1, series2], axis=1).dropna()
     a = valid.iloc[:, 0]
     b = valid.iloc[:, 1]
+    if a.nunique() < 2 or b.nunique() < 2:  # no shared cases, or no variance: undefined
+        return np.nan, np.nan, np.nan
 
     if kind == CorrelationType.PEARSON:
         corr, p_value = pearsonr(a, b)

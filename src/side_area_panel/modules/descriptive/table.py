@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -25,21 +25,16 @@ from src.common.translations import t
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_detail_from
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
-from src.side_area_panel.modules.common.utility import (
-    format_p_apa_exact,
-    format_p_apa_prose,
-    format_r_apa,
-    format_value_apa,
-)
+from src.side_area_panel.modules.common.utility import format_p_apa, format_p_apa_prose, format_r_apa, format_value_apa
 
 # Extended numeric columns, in display order: (header label, stat-dict key, decimals).
 _EXTENDED_COLUMNS = [
     ("SE", "se", 2),
-    ("Median", "median", 2),
+    ("common.median", "median", 2),
     ("Q1", "q1", 2),
     ("Q3", "q3", 2),
-    ("Skew", "skew", 2),
-    ("Kurt", "kurtosis", 2),
+    ("common.skew", "skew", 2),
+    ("common.kurtosis", "kurtosis", 2),
 ]
 
 
@@ -64,10 +59,13 @@ def get_numeric_summary_table(
     header = [Cell()]
     if grouped:
         header.append(Cell(groupby_column, center=True))
-    header += [Cell("N", center=True), Cell("Missing", center=True), Cell("Mean", center=True), Cell("SD", center=True)]
+    header += [Cell("N", center=True), Cell(t("common.missing"), center=True)]
+    header += [Cell(t("common.mean"), center=True), Cell("SD", center=True)]
     if extended:
-        header += [Cell(label, center=True) for label, _, _ in _EXTENDED_COLUMNS]
-    header += [Cell("Min", center=True), Cell("Max", center=True)]
+        header += [
+            Cell(t(label) if label.startswith("common.") else label, center=True) for label, _, _ in _EXTENDED_COLUMNS
+        ]
+    header += [Cell(t("common.min"), center=True), Cell(t("common.max"), center=True)]
     table.add_title_row_apa(Row(header))
 
     prev_variable = None
@@ -150,7 +148,7 @@ def get_normality_table(
             cells.append(Cell(str(r.get("group", "")), center=True))
         cells += [
             Cell(format_r_apa(r["norm_stat"], 3), center=True),
-            Cell(format_p_apa_exact(r["norm_p"]), center=True),
+            Cell(format_p_apa(r["norm_p"]), center=True),
         ]
         if show_normal_column:
             cells.append(Cell(normal_text, center=True))

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,11 +17,13 @@
 
 
 import pandas as pd
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QDoubleSpinBox, QPushButton
 
 from src.common.decorators import log_method_noarg
 from src.data.data import sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import style_field, style_frame
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.layout import HBoxLayout
 from src.pyside_ext.markup import css
@@ -64,6 +66,10 @@ class IISPWACReference(ItemInSidePanelWithAutoConfig):
         self.spinbox.setRange(-999999.0, 999999.0)
         self.spinbox.setDecimals(2)
         self.spinbox.setSingleStep(1.0)
+        self.spinbox.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
+        self.spinbox.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.spinbox.setFixedWidth(70)
+        style_field(self.spinbox)
         self.spinbox.valueChanged.connect(self.on_spinbox_changed)
 
         self.view_button, _ = add_widget(
@@ -125,7 +131,7 @@ class IISPWACReference(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.widget, css(border="1px solid red"))
+        style_frame(self.widget, alert=True)
 
     @log_method_noarg
     def clear_alert(self):

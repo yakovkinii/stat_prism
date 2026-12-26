@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -23,6 +23,7 @@ import pandas as pd
 
 from src.common.decorators import log_function
 from src.common.qcolor import Colors
+from src.common.translations import t
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.prose import prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
@@ -47,7 +48,8 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
 
     columns = list(cfg.column_selector[0]) if cfg.column_selector and cfg.column_selector[0] else []
     if not columns:
-        return _fail(result, "Select the 0/1 indicator columns that make up one multi-select question.")
+        result.set_placeholder(t("multiple_response.hint"))
+        return result
 
     data = DATA_MANAGER.get_data_from_data_label(
         data_label=cfg.data_source,
@@ -55,7 +57,7 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
     )
     columns = [c for c in columns if c in data.column_names()]
     if not columns:
-        return _fail(result, "The selected columns are not available in this data source.")
+        return _fail(result, t("common.error.columns_unavailable"))
 
     df = data.get_dataframe(columns=columns)
     # Treat any non-zero, non-missing value as "selected".
@@ -66,19 +68,19 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
     n_cases = int((selected.sum(axis=1) > 0).sum())  # respondents with >=1 selection
 
     if total_selections == 0:
-        return _fail(result, "No selections found in the chosen columns (all values are 0 or missing).")
+        return _fail(result, t("multiple_response.error.none_selected"))
 
     update(50)
 
     # ----- Table -----
-    table = HTMLTableV2(table_caption="Multiple-response frequencies")
+    table = HTMLTableV2(table_caption=t("multiple_response.caption"))
     table.add_title_row_apa(
         Row(
             [
-                Cell("Option"),
-                Cell("Selected", center=True),
-                Cell("% of responses", center=True),
-                Cell("% of cases", center=True),
+                Cell(t("multiple_response.col.option")),
+                Cell(t("multiple_response.col.selected"), center=True),
+                Cell(t("multiple_response.col.pct_responses"), center=True),
+                Cell(t("multiple_response.col.pct_cases"), center=True),
             ]
         )
     )
@@ -86,7 +88,7 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
         table.add_single_row_apa(
             Row(
                 [
-                    Cell(str(c)),
+                    Cell(str(c), push_to_left=True),
                     Cell(str(counts[c]), center=True),
                     Cell(_pct(counts[c], total_selections), center=True),
                     Cell(_pct(counts[c], n_cases), center=True),
@@ -96,7 +98,7 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
     table.add_single_row_apa(
         Row(
             [
-                Cell("Total responses"),
+                Cell(t("multiple_response.row.total"), push_to_left=True),
                 Cell(str(total_selections), center=True),
                 Cell("100.0%", center=True),
                 Cell(_pct(total_selections, n_cases), center=True),
@@ -104,10 +106,10 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
         )
     )
     if prose_enabled(cfg.interpretation):
-        table.add_text(
-            f"Cases = {n_cases} respondent(s) with at least one selection; total selections = {total_selections}. "
-            "Percentages of cases sum to more than 100% because a respondent can choose several options."
-        )
+        text = t("multiple_response.report", n=n_cases, total=total_selections)
+        if total_selections > n_cases:
+            text += t("multiple_response.report.over_100")
+        table.add_text(text)
     table.add_numeric_supplement(
         {
             "kind": "multiple_response",
@@ -135,14 +137,14 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
                     x=np.arange(len(categories)),
                     y=[counts[c] for c in columns],
                     width=0.8,
-                    label="Selected",
+                    label=t("multiple_response.col.selected"),
                     config=BarPlotConfig(color=colors.get_color_list()),
                 )
             ],
-            title="Multiple-response counts",
-            plot_title="Multiple-response counts",
+            title=t("multiple_response.plot.title"),
+            plot_title=t("multiple_response.plot.title"),
             x_axis_title="",
-            y_axis_title="Selected (count)",
+            y_axis_title=t("multiple_response.plot.count"),
             x_axis_items=categories,
         )
         result.update_and_add_element(plot, "multiple response chart")

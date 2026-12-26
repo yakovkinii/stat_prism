@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,23 +19,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../guides/reverse-keyed-scale.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:1
 msgid "Building a scale with reverse-keyed items"
 msgstr "Побудова шкали з перевернутими пунктами"
 
-#: ../../guides/reverse-keyed-scale.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:3
 msgid ""
 "A common task: several Likert items make up one scale, but some are "
 "**reverse-keyed** (worded in the opposite direction), so they must be "
-"flipped before the items are combined. This guide takes you from the raw "
-"spreadsheet to a finished scale column."
+"inverted before the items are combined. This guide takes you from the raw"
+" spreadsheet to a finished scale column."
 msgstr ""
-"Поширене завдання: кілька пунктів Лайкерта утворюють одну шкалу, але деякі "
-"з них **перевернуті** (сформульовані у протилежному напрямку), тож їх "
-"потрібно розвернути, перш ніж пункти буде об'єднано. Цей гайд проведе вас "
-"від сирої таблиці до готової колонки шкали."
+"Поширене завдання: кілька пунктів Лайкерта утворюють одну шкалу, але "
+"деякі з них **перевернуті** (сформульовані у протилежному напрямку), тож "
+"їх потрібно інвертувати, перш ніж об'єднувати пункти. Цей гайд проведе "
+"вас від сирої таблиці до готової колонки шкали."
 
-#: ../../guides/reverse-keyed-scale.md:7
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:7
 msgid ""
 "Suppose a 5-item wellbeing scale rated **1–5**, where items **Q2** and "
 "**Q4** are reverse-worded."
@@ -44,96 +43,84 @@ msgstr ""
 "Припустімо, маємо шкалу благополуччя з 5 пунктів, оцінювану за шкалою "
 "**1–5**, де пункти **Q2** та **Q4** сформульовані у зворотному напрямку."
 
-#: ../../guides/reverse-keyed-scale.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:9
 msgid "1. Import the data"
 msgstr "1. Імпортуйте дані"
 
-#: ../../guides/reverse-keyed-scale.md:11
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:11
 #, python-brace-format
 msgid ""
-"**File ▸ Open…** and pick your `.xlsx`/`.csv` export. Open the **data "
-"viewer** to check that the items loaded and that their **types** look "
-"right (see {doc}`../importing-data`). StatPrism adds an **ID** column at "
-"the front automatically."
+"**File ▸ Open…** and pick your `.xlsx`/`.csv` export. Look at the table "
+"on the **Raw Data** card to check that the items loaded and that their "
+"**types** look right (see {doc}`../importing-data`). StatPrism adds an "
+"**ID** column at the front automatically."
 msgstr ""
-"**File ▸ Open…** і виберіть свій експорт `.xlsx`/`.csv`. Відкрийте "
-"**переглядач даних**, щоб перевірити, що пункти завантажилися і що їхні "
-"**типи** визначено правильно (див. {doc}`../importing-data`). StatPrism "
-"автоматично додає колонку **ID** на початку."
+"**File ▸ Open…** і виберіть свій експорт `.xlsx`/`.csv`. Подивіться на "
+"таблицю на картці **Raw Data**, щоб перевірити, що пункти завантажилися і"
+" що їхні **типи** визначено правильно (див. {doc}`../importing-data`). "
+"StatPrism автоматично додає колонку **ID** на початку."
 
-#: ../../guides/reverse-keyed-scale.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:15
 msgid "2. Tidy the items with Preprocess"
 msgstr "2. Упорядкуйте пункти за допомогою Preprocess"
 
-#: ../../guides/reverse-keyed-scale.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:17
 #, python-brace-format
 msgid ""
 "Add a {doc}`../data-processing/preprocess` step to fix up the items in "
 "one place:"
 msgstr ""
-"Додайте крок {doc}`../data-processing/preprocess`, щоб упорядкувати пункти "
-"в одному місці:"
+"Додайте крок {doc}`../data-processing/preprocess`, щоб упорядкувати "
+"пункти в одному місці:"
 
-#: ../../guides/reverse-keyed-scale.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:19
 msgid ""
-"**Rename** any awkward column names by clicking the name in place (e.g. a"
-" full question becomes `Q1`). Press **Tab** in the empty field to bring "
-"back the original name."
+"**Rename** any awkward column names: select the column and click its name"
+" (e.g. a full question becomes `Q1`)."
 msgstr ""
-"**Перейменуйте** будь-які незручні назви колонок, натиснувши на назву на "
-"місці (наприклад, повне питання стає `Q1`). Натисніть **Tab** у порожньому "
-"полі, щоб повернути початкову назву."
+"**Перейменуйте** незручні назви колонок: виберіть колонку й натисніть на "
+"її назву (наприклад, повне питання стає `Q1`)."
 
-#: ../../guides/reverse-keyed-scale.md:21
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:21
 msgid ""
 "If answers came in as **text** (\"Strongly agree\" … \"Strongly "
-"disagree\"), open **Map values…** on each item and map them to numbers "
-"`1`–`5`. Set the **type** to **Ordinal** (or **Numeric**) so the values "
-"are treated as a scale."
+"disagree\"), select all items at once, open **Recode...**, drag the "
+"answers into order and click **Number in this order** with **starting "
+"from** set to `1`. Set the **type** to **Ordinal** (or **Numeric**) so "
+"the values are treated as a scale."
 msgstr ""
 "Якщо відповіді надійшли як **текст** (\"Strongly agree\" … \"Strongly "
-"disagree\"), відкрийте **Map values…** на кожному пункті та зіставте їх із "
-"числами `1`–`5`. Встановіть **тип** на **Ordinal** (або **Numeric**), щоб "
-"значення трактувалися як шкала."
+"disagree\"), виберіть усі пункти одразу, відкрийте **Recode...**, "
+"перетягніть відповіді в потрібному порядку й натисніть **Number in this "
+"order**, задавши для **starting from** значення `1`. Встановіть **тип** "
+"на **Ordinal** (або **Numeric**), щоб значення трактувалися як шкала."
 
-#: ../../guides/reverse-keyed-scale.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:25
 msgid ""
 "Optionally give the scale's items a shared **color tag** so they are easy"
 " to identify later."
 msgstr ""
-"За бажанням надайте пунктам шкали спільну **кольорову мітку**, щоб їх було "
-"легко розпізнати згодом."
+"За бажанням надайте пунктам шкали спільну **кольорову мітку**, щоб їх "
+"було легко розпізнати згодом."
 
-#: ../../guides/reverse-keyed-scale.md:27
-#, python-brace-format
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:27
 msgid ""
-"If **every** item shares the *same* text-to-number mapping, it is faster "
-"to select them all in a single {doc}`../data-processing/transform` step "
-"and apply the mapping once, instead of mapping each column in Preprocess."
-msgstr ""
-"Якщо **кожен** пункт має *однакове* зіставлення тексту з числами, швидше "
-"вибрати їх усі в одному кроці {doc}`../data-processing/transform` та "
-"застосувати зіставлення одноразово, замість зіставляти кожну колонку в "
-"Preprocess."
-
-#: ../../guides/reverse-keyed-scale.md:32
-msgid ""
-"You do **not** need to flip Q2/Q4 here – the Calculate Scale step does "
+"You do **not** need to invert Q2/Q4 here – the Calculate Scale step does "
 "that in the next step, using the correct reference."
 msgstr ""
-"Вам **не** потрібно розвертати Q2/Q4 тут – крок Calculate Scale робить це "
-"на наступному кроці, використовуючи правильну точку відліку."
+"Вам **не** потрібно інвертувати Q2/Q4 тут – крок Calculate Scale робить "
+"це на наступному етапі, використовуючи правильне опорне значення."
 
-#: ../../guides/reverse-keyed-scale.md:35
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:30
 msgid "3. Combine them with Calculate Scale"
 msgstr "3. Об'єднайте їх за допомогою Calculate Scale"
 
-#: ../../guides/reverse-keyed-scale.md:37
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:32
 #, python-brace-format
 msgid "Add a {doc}`../data-processing/calculate-scale` step:"
 msgstr "Додайте крок {doc}`../data-processing/calculate-scale`:"
 
-#: ../../guides/reverse-keyed-scale.md:39
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:34
 msgid ""
 "**Questions** field – put the **direct** (normally-keyed) items here: "
 "`Q1`, `Q3`, `Q5`."
@@ -141,33 +128,33 @@ msgstr ""
 "Поле **Questions** – розмістіть тут **прямі** (звичайно сформульовані) "
 "пункти: `Q1`, `Q3`, `Q5`."
 
-#: ../../guides/reverse-keyed-scale.md:40
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:35
 msgid ""
-"**Reverse-score first** field – put the **reverse-keyed** items here: "
-"`Q2`, `Q4`. StatPrism flips them automatically before combining, so a "
-"high answer becomes a low one and a low answer becomes a high one. In "
-"most cases this can be left unchanged. (If your scale has a possible "
-"answer that nobody in your data happened to choose, the automatic flip "
-"can be slightly off – tick the box next to it and type the correct number"
-" to adjust it; the **Preview** shows the result.)"
+"**Invert first** field – put the **reverse-keyed** items here: `Q2`, "
+"`Q4`. StatPrism inverts them automatically before combining, so a high "
+"answer becomes a low one and a low answer becomes a high one. In most "
+"cases this can be left unchanged. (If your scale has a possible answer "
+"that nobody in your data happened to choose, the automatic inversion can "
+"be slightly off – tick the box next to it and type the correct number to "
+"adjust it; the **Preview** shows the result.)"
 msgstr ""
-"Поле **Reverse-score first** – розмістіть тут **перевернуті** пункти: "
-"`Q2`, `Q4`. StatPrism автоматично розвертає їх перед об'єднанням, тож "
-"висока відповідь стає низькою, а низька – високою. У більшості випадків це "
-"можна залишити без змін. (Якщо ваша шкала має можливу відповідь, яку ніхто "
-"у ваших даних не обрав, автоматичне розвертання може бути трохи "
-"неточним – поставте позначку поряд із нею та впишіть правильне число для "
-"коригування; **Preview** показує результат.)"
+"Поле **Invert first** – розмістіть тут **перевернуті** пункти: `Q2`, "
+"`Q4`. StatPrism автоматично інвертує їх перед об'єднанням, тож висока "
+"відповідь стає низькою, а низька – високою. У більшості випадків це можна"
+" залишити без змін. (Якщо ваша шкала має можливу відповідь, яку ніхто у "
+"ваших даних не обрав, автоматичне інвертування може бути трохи неточним –"
+" поставте позначку поряд і впишіть правильне число; **Preview** показує "
+"результат.)"
 
-#: ../../guides/reverse-keyed-scale.md:45
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:40
 msgid ""
-"Give the new column a **name** (e.g. `Wellbeing`). Leaving it blank shows"
-" an error until you do."
+"Give the new column a **name** (e.g. `Wellbeing`). The step says **Not "
+"set up yet** until you do."
 msgstr ""
-"Надайте новій колонці **назву** (наприклад, `Wellbeing`). Якщо залишити "
-"поле порожнім, показуватиметься помилка, доки ви цього не зробите."
+"Надайте новій колонці **назву** (наприклад, `Wellbeing`). Доки ви цього "
+"не зробите, крок показуватиме **Not set up yet**."
 
-#: ../../guides/reverse-keyed-scale.md:46
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:41
 msgid ""
 "Choose **Sum** or **Mean**, an optional **normalization** (e.g. Z-score "
 "or Stanine), and how to handle **missing values** (skip the respondent, "
@@ -178,25 +165,25 @@ msgstr ""
 "(пропустити респондента або дозволити до заданої частки пропущених "
 "пунктів)."
 
-#: ../../guides/reverse-keyed-scale.md:48
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:43
 msgid "Optionally set the new column's **color**."
 msgstr "За бажанням задайте **колір** нової колонки."
 
-#: ../../guides/reverse-keyed-scale.md:50
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:45
 msgid ""
 "A new `Wellbeing` column appears, with Q2 and Q4 reversed before "
-"aggregation. The step's summary states which items were reverse-scored, "
-"and the source items can be kept, deleted, or auto-renamed."
+"aggregation. The step's summary states how many items were combined, and "
+"the source items can be kept, deleted, or auto-renamed."
 msgstr ""
-"З'являється нова колонка `Wellbeing`, де Q2 та Q4 розвернуто перед "
-"агрегуванням. У підсумку кроку зазначено, які пункти було перевернуто, а "
+"З'являється нова колонка `Wellbeing`, де Q2 та Q4 інвертовано перед "
+"агрегуванням. У підсумку кроку зазначено, скільки пунктів об'єднано, а "
 "вихідні пункти можна зберегти, видалити або автоматично перейменувати."
 
-#: ../../guides/reverse-keyed-scale.md:54
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:49
 msgid "4. Use the scale"
 msgstr "4. Використайте шкалу"
 
-#: ../../guides/reverse-keyed-scale.md:56
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:51
 #, python-brace-format
 msgid ""
 "Point any analysis (for example {doc}`../analyses/descriptive`, "
@@ -208,59 +195,4 @@ msgstr ""
 "{doc}`../analyses/correlation` чи {doc}`../analyses/reliability`, щоб "
 "перевірити альфу шкали) на джерело даних **Auto** і виберіть свою нову "
 "колонку `Wellbeing`."
-
-#~ msgid ""
-#~ "Optionally give the scale's items a "
-#~ "shared **color tag** so they are "
-#~ "easy to spot later."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "If **every** item shares the *same* "
-#~ "text-to-number mapping, it's faster "
-#~ "to select them all in a single "
-#~ "{doc}`../data-processing/transform` step and "
-#~ "apply the mapping once, instead of "
-#~ "mapping each column in Preprocess."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "You do **not** need to flip Q2/Q4"
-#~ " here — the Calculate Scale step "
-#~ "does that in the next step, using"
-#~ " the correct reference."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Questions** field — put the **direct**"
-#~ " (normally-keyed) items here: `Q1`, "
-#~ "`Q3`, `Q5`."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Reverse-score first** field — put "
-#~ "the **reverse-keyed** items here: `Q2`,"
-#~ " `Q4`. StatPrism flips them automatically"
-#~ " before combining, so a high answer"
-#~ " becomes a low one and a low"
-#~ " answer becomes a high one. You "
-#~ "can almost always leave this alone. "
-#~ "(If your scale has a possible "
-#~ "answer that nobody in your data "
-#~ "happened to choose, the automatic flip"
-#~ " can be slightly off — tick the"
-#~ " box next to it and type the"
-#~ " correct number to adjust it; the "
-#~ "**Preview** shows the result.)"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "That's it — a new `Wellbeing` "
-#~ "column appears, with Q2/Q4 correctly "
-#~ "reversed before aggregation. The step's "
-#~ "summary states which items were "
-#~ "reverse-scored, and the source items "
-#~ "can be kept, deleted, or auto-"
-#~ "renamed."
-#~ msgstr ""
 

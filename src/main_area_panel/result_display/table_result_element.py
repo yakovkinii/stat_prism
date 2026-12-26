@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -111,4 +111,6 @@ class TableResultElementDisplay(BaseResultDisplay):
     def copy_table(self):
         self.copy_button.setIcon(qta.icon("fa.check", color=Style.Color.SimpleToolButton.value))
         self.text_browser.copy_to_clipboard()
-        QtCore.QTimer.singleShot(500, lambda: self.copy_button.setIcon(qta.icon("fa.copy", color="#888")))
+        QtCore.QTimer.singleShot(
+            500, self.copy_button, lambda: self.copy_button.setIcon(qta.icon("fa.copy", color="#888"))
+        )

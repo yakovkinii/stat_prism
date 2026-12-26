@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,13 +16,15 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import sys
 from enum import Enum
 
 from PySide6 import QtGui
 
 from src.common.ui_theme import ACTIVE_THEME as _ACTIVE_THEME
 
-_FONT_FAMILY = "Segoe UI"
+# The font of the system's own interface.
+_FONT_FAMILY = ".AppleSystemUIFont" if sys.platform == "darwin" else "Segoe UI"
 
 _font_regular = QtGui.QFont(_FONT_FAMILY)
 _font_regular.setPointSize(12)
@@ -53,6 +55,7 @@ for _key, _value in _ACTIVE_THEME.items():
 
 
 class Style:
+    font_family = _FONT_FAMILY
     font_regular = _font_regular
     font_result_label = _font_result_label
     font_result_element_label = _font_result_element_label
@@ -95,7 +98,7 @@ class Style:
         def __str__(self):
             return str(self.value)
 
-        SegoeUI = _FONT_FAMILY
+        Interface = f'"{_FONT_FAMILY}"'  # quoted: a style sheet cannot read a name that starts with a point
 
     class FontSize(Enum):
         def __str__(self):

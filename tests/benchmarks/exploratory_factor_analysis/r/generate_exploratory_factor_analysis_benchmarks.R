@@ -102,13 +102,13 @@ benchmarks <- list(
     eigenvalues = eigenvalues(R),
     loadings_unrotated = loadings_study(R, n, "minres", "none"),
     loadings_ml = loadings_study(R, n, "ml", "none"),
-    # factor_analyzer's "principal" method is principal COMPONENTS -> the trusted analog is
-    # psych::principal (not fa(fm="pa"), which is iterated principal-axis factoring).
+    # Iterated principal axis factoring, run to full convergence (psych stops at 0.001 by default).
     loadings_principal = {
-      pc <- psych::principal(R, nfactors = 2, rotate = "none")
-      Lp <- align(unclass(pc$loadings))
-      list(error = "", loadings = rows(Lp), communalities = num(pc$communality),
-           uniquenesses = num(pc$uniquenesses))
+      pa <- psych::fa(R, nfactors = 2, n.obs = n, fm = "pa", rotate = "none", SMC = TRUE,
+                      min.err = 1e-10, max.iter = 5000)
+      Lp <- align(unclass(pa$loadings))
+      list(error = "", loadings = rows(Lp), communalities = num(pa$communality),
+           uniquenesses = num(pa$uniquenesses))
     },
     loadings_varimax = loadings_study(R, n, "minres", "varimax"),
     loadings_quartimax = loadings_study(R, n, "minres", "quartimax"),

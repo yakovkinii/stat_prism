@@ -7,9 +7,9 @@ StatPrism can hand the EFA solution straight to a CFA so you do not re-enter the
 
 Add an {doc}`../analyses/exploratory-factor-analysis` and select your items. Choose the
 **correlation** (Pearson, or **Polychoric** for ordinal items), an **extraction method**, a
-**rotation** (an oblique one like *promax* if you expect the factors to correlate), and the
-**number of factors** (the scree plot and eigenvalues help you decide – turn on **Show eigenvalues
-table** if you want the numbers).
+**rotation** (the default, *oblimin*, lets the factors correlate), and the
+**number of factors**: type it, or let **Factors from** take it from Kaiser's rule or parallel analysis
+(the scree plot helps you judge).
 
 Read the **loadings**: each item should load strongly on one factor and weakly on the others.
 
@@ -18,8 +18,8 @@ Read the **loadings**: each item should load strongly on one factor and weakly o
 At the bottom of the EFA settings, click **Create a CFA from this solution**. This creates a new
 {doc}`../analyses/confirmatory-factor-analysis` and pre-configures it from the EFA: the same items
 and number of factors, each item assigned to the factor it loaded on most strongly, factor
-correlation enabled if the EFA rotation was oblique, and a DWLS estimator if the EFA used polychoric
-correlations. The new CFA is selected automatically.
+correlation enabled if the EFA rotation was oblique, the same factor names, and an Unweighted LS
+(polychoric) estimator if the EFA used polychoric correlations. The new CFA is selected automatically.
 
 (Run the EFA at least once first, so its loadings are available.)
 
@@ -32,6 +32,7 @@ re-fit; the path diagram then shows the extra loading (dashed) or residual link.
 
 ## 4. Score and report
 
-Once you are happy with the model, click **Create a Calculate Scale step per factor** on the CFA to
-turn each factor into a {doc}`../data-processing/calculate-scale` step, then analyze or export the
-scores as usual.
+Once you are happy with the model, click **Create a scale from each factor** on the CFA. This adds
+one {doc}`../data-processing/calculate-scale` step with a scale per factor. Items that load negatively on their
+factor are inverted first. Name the scales (named factors pass their names on), then analyze or
+export the scores as usual.

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,12 +21,10 @@ from typing import List
 from PySide6.QtWidgets import QLabel
 
 from src.common.decorators import log_method_noarg
+from src.pyside_ext.controls import CONTROL_HEIGHT, style_combo
 from src.pyside_ext.elements.utility.layout_helpers import add_widget
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
 from src.pyside_ext.layout import HBoxLayout
-from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
-from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 
@@ -59,6 +57,7 @@ class IISPWACComboBox(ItemInSidePanelWithAutoConfig):
             widget=NoScrollComboBox(self.widget),
             outer_layout=self.layout,
         )
+        self.combo_box.setFixedHeight(CONTROL_HEIGHT)
 
         self.combo_box.addItems(self.items)
 
@@ -81,11 +80,11 @@ class IISPWACComboBox(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def set_alert(self):
-        set_stylesheet(self.combo_box, css(border="1px solid red"))
+        style_combo(self.combo_box, alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        set_stylesheet(self.combo_box, css(border=Style.General.border_elevated))
+        style_combo(self.combo_box)
 
     @log_method_noarg
     def on_index_changed(self):

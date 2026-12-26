@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -29,8 +29,8 @@ _METHODOLOGY = (
     "<b>Long string</b>: the longest run of identical consecutive answers covers at least "
     "<i>Flag at % of items</i> of the questions. <b>High missingness</b>: at least that share of "
     "items is blank. <b>Low variability</b>: the single most-common answer covers at least that "
-    "share of items. Flagged rows appear as checkboxes under <b>Remove:</b> (all ticked); untick "
-    "any to keep that respondent. Previewing the data shows removed rows in red."
+    "share of items. Flagged respondents are listed under <b>Remove:</b> with the reason; nobody is "
+    "removed until you tick them. Previewing the data shows removed rows in red."
 )
 
 
@@ -40,7 +40,9 @@ class ResponseQualityStudyConfig:
     column_selector = attrs.field(default=None)
     check = attrs.field(default=None)
     threshold = attrs.field(default=None)
-    remove_list = attrs.field(default=None)
+    # Whether flagged respondents are removed unless listed (True), or only when listed (False).
+    remove_by_default = attrs.field(default=False)
+    remove_list = attrs.field(default=None)  # the IDs treated the other way than the default
     enabled = attrs.field(default=True)
 
 
@@ -55,6 +57,7 @@ class ResponseQualityResult(BaseResult):
         self.config: ResponseQualityStudyConfig = config
         self.needs_update: bool = False
         self.toggleable: bool = True
+        self.flagged_count: int = 0
         self.removed_count: int = 0
         self.removed_ids: list = []
         self.description = ""
@@ -71,13 +74,14 @@ class ResponseQualityResult(BaseResult):
         selected = cfg.column_selector[0] if cfg.column_selector else []
         check = cfg.check or CHECKS[0]
         parts = [
-            f"Questions ({len(selected)}): " + (", ".join(selected) if selected else "none"),
+            f"Questions: {len(selected)}",
             f"Check: {check}",
         ]
         if check != CHECK_DUPLICATES:  # the % threshold is irrelevant to "Duplicate entries"
             parts.append(f"Flag at: {cfg.threshold if cfg.threshold is not None else 50}% of items")
         if cfg.enabled:
-            parts.append(f"Removed: {self.removed_count} rows")
+            parts.append(f"Flagged: {self.flagged_count}")
+            parts.append(f"Removed: {self.removed_count}")
             if self.removed_ids:
                 shown = ", ".join(str(i) for i in self.removed_ids[:20])
                 if len(self.removed_ids) > 20:

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,7 +19,7 @@
 import numpy as np
 import pandas as pd
 
-from src.common.constant import MDASH
+from src.common.constant import INFINITY, MDASH
 from src.common.translations import t
 
 
@@ -97,6 +97,24 @@ def to_stanine(series: pd.Series) -> pd.Series:
     return result
 
 
+def unique_values(values) -> list:
+    """The distinct values in order of first appearance; all kinds of missing count as one."""
+    unique = {}
+    for value in values:
+        unique.setdefault(None if _is_missing_value(value) else value, value)
+    return list(unique.values())
+
+
+def list_error(lead_in: str, items, trailing: str = "") -> str:
+    """Build an error message that lists items one per line, so the detail popup reads as a clean
+    list instead of one long comma-run. ``lead_in`` introduces the list (the detail popup renders
+    each newline as its own row); ``trailing`` is an optional closing sentence."""
+    lines = [lead_in] + [f"- {item}" for item in items]
+    if trailing:
+        lines.append(trailing)
+    return "\n".join(lines)
+
+
 def smart_comma_join(items):
     if len(items) == 0:
         return ""
@@ -120,12 +138,20 @@ def _is_missing_value(value):
         return False
 
 
+def _fixed_decimals(value, decimals):
+    """Fixed decimals without a minus sign on a value that rounds to zero ("-0.00")."""
+    if np.isinf(value):
+        return "-" * (value < 0) + INFINITY
+    text = f"{round(value, decimals):.{decimals}f}"
+    return text if text.strip("-.0") else text.lstrip("-")
+
+
 def format_value_apa(value, decimals=1):
     if isinstance(value, str):
         return value
     if _is_missing_value(value):
         return MDASH
-    return str(f"{round(value, decimals):.{decimals}f}")
+    return _fixed_decimals(value, decimals)
 
 
 def format_statistic_apa(statistic, decimals=2):
@@ -133,10 +159,13 @@ def format_statistic_apa(statistic, decimals=2):
         return statistic
     if _is_missing_value(statistic):
         return MDASH
-    return str(f"{round(statistic, decimals):.{decimals}f}")
+    return _fixed_decimals(statistic, decimals)
 
 
 def format_p_apa(p, decimals=3, add_equals=False):
+    """p in the traditional APA form, the same in every table and report: a significant p by its level
+    (< .05, < .01, < .001), any other exactly, without the leading zero. (APA 6 and 7 prefer exact
+    values throughout.) ``add_equals`` is for sentences: '= .230'."""
     if isinstance(p, str):
         return "= " * add_equals + p
     if _is_missing_value(p):
@@ -150,26 +179,17 @@ def format_p_apa(p, decimals=3, add_equals=False):
     return "= " * add_equals + f"{round(p, decimals):.{decimals}f}".replace("0.", ".")
 
 
-def format_p_apa_full(p, decimals=3):
-    if _is_missing_value(p):
-        return MDASH
-    if p < 0.001:
-        return "p&lt;.001"
-    if p < 0.01:
-        return "p&lt;.01"
-    if p < 0.05:
-        return "p&lt;.05"
-    return f"p={round(p, decimals):.{decimals}f}".replace("0.", ".")
-
-
 def format_r_apa(value, decimals=2):
-    """APA coefficient (correlation / effect size): fixed decimals with the leading zero
-    dropped, e.g. .85, -.30. Intended for values in (-1, 1)."""
+    """A statistic that cannot exceed 1 in absolute value (correlation, proportion, eta squared,
+    Cramer's V, fit index ...) in APA form: fixed decimals without the leading zero, e.g. .85, -.30."""
     if isinstance(value, str):
         return value
     if _is_missing_value(value):
         return MDASH
-    return f"{round(value, decimals):.{decimals}f}".replace("0.", ".")
+    text = _fixed_decimals(value, decimals)
+    if text.lstrip("-").startswith("0."):
+        text = text.replace("0.", ".", 1)
+    return text
 
 
 def get_stars(p):
@@ -190,31 +210,15 @@ def value_with_stars(value_html: str, p=None) -> str:
     return f"{value_html}{get_stars(p) if p is not None else ''}"
 
 
-def format_p_apa_exact(p, decimals=3):
-    """p shown exactly (leading zero dropped); only p < .001 is bracketed. Used in
-    correlation / descriptive tables where the exact p is wanted."""
-    if isinstance(p, str):
-        return p
-    if _is_missing_value(p):
-        return MDASH
-    if p < 0.001:
-        return "&lt;&nbsp;.001"
-    return f"{round(p, decimals):.{decimals}f}".replace("0.", ".")
-
-
 def format_p_apa_prose(p, decimals=3):
-    """Inline prose form: 'p &lt; .001' or 'p = .023' (exact for p >= .001)."""
-    if isinstance(p, str):
-        return p
-    if _is_missing_value(p):
-        return MDASH
-    if p < 0.001:
-        return "p &lt; .001"
-    return f"p = {round(p, decimals):.{decimals}f}".replace("0.", ".")
+    """``format_p_apa`` for a sentence: 'p &lt; .05' or 'p = .230'."""
+    if isinstance(p, str) or _is_missing_value(p):
+        return format_p_apa(p)
+    return f"p {format_p_apa(p, decimals, add_equals=True)}".replace("&nbsp;", " ")
 
 
 def format_apa(r, p, df, letter):
-    """Composite stat string: 'letter(df) = .52, p = .003' (df omitted when NaN)."""
+    """Composite stat string: 'letter(df) = .52, p &lt; .01' (df omitted when NaN)."""
     if _is_missing_value(df):
         return f"{letter} = {format_r_apa(r)}, {format_p_apa_prose(p)}"
     return f"{letter}({df}) = {format_r_apa(r)}, {format_p_apa_prose(p)}"

@@ -4,30 +4,31 @@ Real survey exports are rarely tidy. This guide shows the point-and-click ways t
 your columns before you analyze them. Do as much or as little as you need – each fix is its own
 step, and everything downstream updates on its own.
 
-## Fixing wrong answers (mapping)
+## Fixing wrong answers (recoding)
 
 Sometimes a respondent types something that does not belong – for example, in an "enter your age"
 question someone writes the word *thirty* instead of `30`. You can correct these without editing the
 spreadsheet by hand:
 
 1. Add a {doc}`../data-processing/preprocess` step.
-2. On that column, click **Map values…**.
+2. Click the column and then **Recode...**.
 3. Find the odd answer and type what it should become (e.g. `thirty` → `30`).
 
-The same mapping converts text answers to numbers (e.g. *Strongly agree* → `5`).
+Recoding also turns text answers into numbers (e.g. *Strongly agree* → `5`), for many questions at once.
 
 ## Turning numbers into groups
 
-You can also bundle a numeric column into categories – for example, split **age** into `<25`,
-`25–40`, and `40+`. Use a {doc}`../data-processing/group` step: pick the column and define the cut
-points. This is useful for group comparisons or contingency tables later.
+You can also bundle a numeric column into categories – for example, split **age** into
+*under 25*, *25 to under 40*, and *40 or more*. Use a {doc}`../data-processing/group` step: pick the
+column and enter the borders, `25, 40`. This is useful for group comparisons or contingency tables later.
 
 ## Renaming columns
 
-Long questions make poor column names. There are two ways to rename:
+Long questions make poor column names. There are three ways to rename:
 
 - **By hand:** in {doc}`../data-processing/preprocess`, click a column's name and type a shorter
   one (e.g. `Q1`). Press **Tab** in the empty field to bring back the original.
+- **Many at once:** select the columns there and click **Rename...**; for example, `Q#` numbers them.
 - **Automatically:** when you build a scale with {doc}`../data-processing/calculate-scale`, choose
   the **auto-rename** option and its items are renamed for you (`Scale Q1`, `Scale Q2`, …).
 

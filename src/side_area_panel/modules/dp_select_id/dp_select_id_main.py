@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,6 +18,7 @@
 
 from src.common.constant import ID_COLUMN_NAME, ColumnType
 from src.common.decorators import log_function
+from src.data.data import is_empty_value
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.dp_select_id.dp_select_id_result import SelectIDResult
 from src.side_area_panel.modules.dp_select_id.dp_select_id_ui import Elements
@@ -38,13 +39,13 @@ def dp_select_id_main(elements: Elements, result: SelectIDResult, update):
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select an ID column."
+        result.set_incomplete("Select an ID column.")
         return result
     column_name = selected[0]
 
     series = new_data[column_name].data_series
     # A valid identifier has no missing values and only unique values.
-    if series.isna().any() or series.duplicated().any():
+    if series.map(is_empty_value).any() or series.duplicated().any():
         elements.column_selector.set_alert(0)
         result.error_message = "ID column must have unique, non-missing values."
         return result

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -32,6 +32,7 @@ class ContingencyStudyConfig:
     effect_size = attrs.field(default=None)
     percentages = attrs.field(default=None)
     post_hoc = attrs.field(default=None)
+    bonferroni_residuals = attrs.field(default=None)
     verbal_indicators = attrs.field(default=None)
     interpretation = attrs.field(default=None)
     mcnemar = attrs.field(default=None)

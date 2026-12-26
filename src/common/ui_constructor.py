@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -45,6 +45,12 @@ def create_tool_button_qta(parent, icon_path, icon_size, button_geometry=None, *
     button.setIcon(qta.icon(icon_path, **kwargs))
     button.setIconSize(icon_size)
     button.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonIconOnly)
+    button.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+    set_stylesheet(
+        button,
+        css(background_color="transparent", border="none", border_radius="6px", padding="4px"),
+        css("#id:hover", background_color=Style.Color.Selection),
+    )
     return button
 
 
@@ -70,7 +76,7 @@ def create_label(parent, label_geometry, font_size, alignment):
     label = QtWidgets.QLabel(parent)
     if label_geometry is not None:
         label.setGeometry(label_geometry)
-    font = QtGui.QFont(str(Style.FontFamily.SegoeUI))
+    font = QtGui.QFont(Style.font_family)
     font.setPointSize(font_size)
     label.setFont(font)
     label.setAlignment(alignment)

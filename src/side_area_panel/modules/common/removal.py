@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -25,15 +25,18 @@ def ids_for_mask(data: Data, mask) -> list:
     return [v.item() if hasattr(v, "item") else v for v in ids]
 
 
-def clear_removal(result, data: Data, message: str = ""):
+def clear_removal(result, data: Data, message: str = "", incomplete: bool = False):
     """No-op / disabled / invalid-input path: keep every row and reset the preview
-    bookkeeping. ``message`` (if given) is shown red in the card's short summary."""
+    bookkeeping. ``message`` (if given) is the card's status; ``incomplete`` says it only
+    names an input still to be filled in."""
     result.data = data.copy()
     result.full_data = Data([])
     result.removed_positions = []
     result.removed_ids = []
     result.removed_count = 0
+    result.flagged_count = 0
     result.error_message = message
+    result.incomplete = incomplete
     return result
 
 

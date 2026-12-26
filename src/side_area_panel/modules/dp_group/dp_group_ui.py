@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -42,8 +42,8 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         ],
     )
 
-    thresholds = IISPWACLongTextEdit(label_text="Split points (e.g. 30, 60):")
-    split_side = IISPWACComboBox(label_text="Split point goes to:", items=SPLIT_SIDES)
+    thresholds = IISPWACLongTextEdit(label_text="Borders between groups (e.g. 30, 60):")
+    split_side = IISPWACComboBox(label_text="A border value goes to:", items=SPLIT_SIDES)
     names = IISPWACLongTextEdit(label_text="Group names (optional, comma-separated):")
     new_name = IISPWACLongTextEdit(label_text="New column name (optional):")
 

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,12 +21,14 @@ from enum import Enum
 import qtawesome as qta
 from PySide6.QtGui import QColor
 
+from src.common.ui_theme import IS_DARK_THEME
 from src.pyside_ext.styling import Style
 
 MDASH = "—"
 NDASH = "–"
+INFINITY = "∞"
 TIMES = "×"
-WARNING = "⚠"
+DOT = "·"
 RARROW = "→"
 LRARROW = "↔"
 UARROW = "↑"
@@ -111,15 +113,6 @@ _TYPE_ICON_COLOR_ON_LIGHT = {
     ColumnType.ID: "#6a1b9a",
 }
 
-# Light, bright variants for drawing on a dark background (a dark color tag, or the dark header
-# chrome). Theme-independent so the choice can be made per background luminance, not per UI theme.
-_TYPE_ICON_COLOR_ON_DARK = {
-    ColumnType.NUMERIC: "#5b9bd5",
-    ColumnType.NOMINAL: "#e57373",
-    ColumnType.ORDINAL: "#81c784",
-    ColumnType.ID: "#b388d9",
-}
-
 COLUMN_TYPE_ICONS = {
     ctype: qta.icon(glyph, color=_TYPE_ICON_COLOR[ctype], opacity=0.9) for ctype, glyph in _TYPE_ICON_GLYPH.items()
 }
@@ -130,11 +123,11 @@ COLUMN_TYPE_ICONS_ON_LIGHT = {
     for ctype, glyph in _TYPE_ICON_GLYPH.items()
 }
 
-# Use when the icon sits on a dark background (a dark color tag, or the dark header chrome).
-COLUMN_TYPE_ICONS_ON_DARK = {
-    ctype: qta.icon(glyph, color=_TYPE_ICON_COLOR_ON_DARK[ctype], opacity=0.95)
-    for ctype, glyph in _TYPE_ICON_GLYPH.items()
-}
+# Use when the icon sits on a dark or saturated color tag.
+COLUMN_TYPE_ICONS_ON_TAG = {ctype: qta.icon(glyph, color="white") for ctype, glyph in _TYPE_ICON_GLYPH.items()}
+
+
+_INVERTED_TYPE_ICONS = {}  # (type, light tag / dark tag / no tag) -> icon; filled by column_type_icon
 
 
 def is_light_color(color) -> bool:
@@ -148,12 +141,32 @@ def is_light_color(color) -> bool:
     return (0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()) > 140
 
 
-def column_type_icon(column_type, color):
-    """The column-type icon suited to its background: the dark set on a light color tag, the light
-    set on a dark tag, and the theme-tinted set when there is no tag (theme-appropriate already)."""
-    if isinstance(color, str) and color:
-        return (COLUMN_TYPE_ICONS_ON_LIGHT if is_light_color(color) else COLUMN_TYPE_ICONS_ON_DARK)[column_type]
-    return COLUMN_TYPE_ICONS[column_type]
+def column_type_icon(column_type, color, inverted=False):
+    """The column-type icon suited to its background: the dark set on a light color tag, plain white
+    (like the name) on a dark tag, where a tinted glyph is unreadable, and the theme-tinted set when
+    there is no tag (theme-appropriate already). `inverted` adds a star: the column is reverse-scored,
+    so it is not mistaken for its original when picking items for a scale or a reliability analysis."""
+    tagged = isinstance(color, str) and bool(color)
+    light = is_light_color(color) if tagged else None
+    if not inverted:
+        if tagged:
+            return (COLUMN_TYPE_ICONS_ON_LIGHT if light else COLUMN_TYPE_ICONS_ON_TAG)[column_type]
+        return COLUMN_TYPE_ICONS[column_type]
+    key = (column_type, light)
+    if key not in _INVERTED_TYPE_ICONS:
+        if tagged:
+            glyph_color, star = (_TYPE_ICON_COLOR_ON_LIGHT[column_type], "#c92a2a") if light else ("white", "#ffe066")
+        else:
+            glyph_color, star = _TYPE_ICON_COLOR[column_type], "#ffb74d" if IS_DARK_THEME else "#d9480f"
+        _INVERTED_TYPE_ICONS[key] = qta.icon(
+            _TYPE_ICON_GLYPH[column_type],
+            "mdi6.star",
+            options=[
+                {"color": glyph_color, "scale_factor": 0.86, "offset": (-0.1, 0.12)},
+                {"color": star, "scale_factor": 0.66, "offset": (0.29, -0.27)},
+            ],
+        )
+    return _INVERTED_TYPE_ICONS[key]
 
 
 def column_text_color(color):

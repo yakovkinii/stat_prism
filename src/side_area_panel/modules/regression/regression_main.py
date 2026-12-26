@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,6 +17,7 @@
 
 
 import logging
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -24,11 +25,14 @@ import statsmodels.api as sm
 from scipy import stats
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.stattools import durbin_watson
+from statsmodels.tools.sm_exceptions import PerfectSeparationError
 
+from src.common.compute_cache import cached_compute
+from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.common.qcolor import Colors
 from src.common.translations import t
-from src.data.data import OrdinalCastError, category_display_series
+from src.data.data import OrdinalCastError, category_display_series, is_empty_value
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_detail_from, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
@@ -43,8 +47,7 @@ from src.side_area_panel.modules.common.result.plot_result import (
 )
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
-    format_p_apa_exact,
-    format_p_apa_full,
+    format_p_apa_prose,
     format_r_apa,
     format_statistic_apa,
     format_value_apa,
@@ -78,6 +81,91 @@ def _format_effect(value) -> str:
     return format_statistic_apa(v)
 
 
+def _mediation_indirect_label(value, ci) -> str:
+    """Diagram label for the indirect effect: ``a*b = <value>`` plus a compact ``[lo, hi]`` bootstrap
+    interval when one was estimated (the rendered label itself uses the dot operator)."""
+    label = f"a·b = {_format_effect(value)}"
+    if ci is not None:
+        label += f" [{_format_effect(ci[0])}, {_format_effect(ci[1])}]"
+    return label
+
+
+# Separator between a predictor and the moderator in an interaction-term column name.
+_INTERACTION_SEP = "&nbsp;*&nbsp;"
+
+# Mediation indirect-effect bootstrap: resamples, RNG seed, and confidence level. The seed is fixed
+# so the percentile CI is reproducible (and the memoized result is stable across cosmetic re-renders).
+_BOOTSTRAP_RESAMPLES = 5000
+_BOOTSTRAP_SEED = 0
+_BOOTSTRAP_CI_LEVEL = 0.95
+
+
+@cached_compute
+def bootstrap_indirect_ci(
+    df,
+    independent_columns,
+    mediator_column,
+    dependent_column,
+    n_boot=_BOOTSTRAP_RESAMPLES,
+    seed=_BOOTSTRAP_SEED,
+    ci_level=_BOOTSTRAP_CI_LEVEL,
+):
+    """Percentile bootstrap confidence interval for each predictor's indirect effect a*b in a
+    single-mediator model (Preacher & Hayes). Each resample refits the a-path (mediator on the
+    predictors) and the b-path (outcome on the predictors plus the mediator) by least squares and
+    recomputes a*b; the CI is the percentile interval of those resampled products. Returns a dict
+    predictor -> (low, high). Memoized on the data and parameters, with a fixed seed, so it is
+    reproducible and not recomputed when only cosmetic settings change."""
+    predictors = list(independent_columns)
+    x_base = df[predictors].to_numpy(dtype=float)
+    mediator = df[mediator_column].to_numpy(dtype=float)
+    outcome = df[dependent_column].to_numpy(dtype=float)
+    n = x_base.shape[0]
+    ones = np.ones((n, 1))
+    pred_index = {p: j + 1 for j, p in enumerate(predictors)}  # +1 for the intercept column
+    mediator_index = 1 + len(predictors)  # position of the mediator in the b-path design
+    rng = np.random.default_rng(seed)
+
+    samples = {p: np.empty(n_boot) for p in predictors}
+    for i in range(n_boot):
+        rows = rng.integers(0, n, n)
+        xb = x_base[rows]
+        mb = mediator[rows]
+        yb = outcome[rows]
+        a_coef, _, _, _ = np.linalg.lstsq(np.hstack([ones, xb]), mb, rcond=None)
+        b_coef, _, _, _ = np.linalg.lstsq(np.hstack([ones, xb, mb.reshape(-1, 1)]), yb, rcond=None)
+        b_path = b_coef[mediator_index]
+        for p in predictors:
+            samples[p][i] = a_coef[pred_index[p]] * b_path
+
+    low_pct = 100.0 * (1.0 - ci_level) / 2.0
+    high_pct = 100.0 * (1.0 + ci_level) / 2.0
+    return {
+        p: (float(np.percentile(samples[p], low_pct)), float(np.percentile(samples[p], high_pct))) for p in predictors
+    }
+
+
+def _add_moderation_terms(df, independent_columns, moderator_column):
+    """Build the moderation design matrix columns. When a moderator is set, the predictors and the
+    moderator are mean-centered (Aiken & West) and then each centered-predictor x centered-moderator
+    product is added. Centering removes the artefactual non-essential multicollinearity a raw product
+    carries and makes each lower-order coefficient the effect at the other predictor's mean; model
+    predictions and the interaction's magnitude are unchanged. Returns the ordered model columns and
+    mutates df in place with the centered predictors and the new interaction columns."""
+    independent_cols = list(independent_columns)
+    if not moderator_column:
+        return independent_cols
+    original_independent_cols = list(independent_cols)
+    for col in original_independent_cols + [moderator_column]:
+        df[col] = df[col] - df[col].mean()
+    independent_cols.append(moderator_column)
+    for ind_col in original_independent_cols:
+        interaction_term = f"{ind_col}{_INTERACTION_SEP}{moderator_column}"
+        df[interaction_term] = df[ind_col] * df[moderator_column]
+        independent_cols.append(interaction_term)
+    return independent_cols
+
+
 def _coefficient_table(model, dependent_sd, show_std, verbal, x, caption, intercept_label):
     """Coefficients table: B, SE, optional standardised beta, t, p, optional Significant?.
     `x` is the design matrix (for predictor SDs in the standardised beta)."""
@@ -107,7 +195,10 @@ def _coefficient_table(model, dependent_sd, show_std, verbal, x, caption, interc
         ]
         beta_val = None
         if show_std:
-            if param == "const":
+            # No standardized beta for the intercept, nor for an interaction term: the generic
+            # b * SD_product / SD_y is not a valid standardized coefficient for a product (the proper
+            # form standardizes the components before multiplying).
+            if param == "const" or _INTERACTION_SEP in param:
                 beta_str = "—"
             else:
                 sd_x = x[param].std()
@@ -119,7 +210,7 @@ def _coefficient_table(model, dependent_sd, show_std, verbal, x, caption, interc
             cells.append(Cell(beta_str, center=True))
         cells += [
             Cell(format_statistic_apa(model.tvalues[param]), center=True),
-            Cell(format_p_apa_exact(p), center=True),
+            Cell(format_p_apa(p), center=True),
         ]
         if verbal:
             cells.append(Cell(significance_verbal(p), center=True))
@@ -162,23 +253,26 @@ def _add_vif_table(result, x, verbal, prose):
         header.append(Cell(t("regression.diag.concern"), center=True))
     vif_table.add_title_row_apa(Row(header))
 
-    high = []
+    high, moderate = [], []
     supplement_rows = []
     for i, name in enumerate(x.columns):
         if name == "const":
             continue
         vif = variance_inflation_factor(design, i)
         if not np.isnan(vif) and vif >= 10:
-            high.append(str(name))
+            high.append(t("common.quoted", name=name))
+        elif not np.isnan(vif) and vif >= 5:
+            moderate.append(t("common.quoted", name=name))
         supplement_rows.append({"name": str(name), "vif": float(vif)})
         cells = [Cell(str(name), push_to_left=True), Cell(format_statistic_apa(vif), center=True)]
         if verbal:
             cells.append(Cell(t(f"regression.vif.{_vif_key(vif)}"), center=True))
         vif_table.add_single_row_apa(Row(cells))
     vif_table.add_numeric_supplement({"kind": "regression_vif", "rows": supplement_rows})
-    prose and vif_table.add_text(
-        t("regression.report.vif_high", items=smart_comma_join(high)) if high else t("regression.report.vif_ok")
-    )
+    if prose:
+        for key, items in (("vif_high", high), ("vif_moderate", moderate)):
+            items and vif_table.add_text(t(f"regression.report.{key}", items=smart_comma_join(items)))
+        high or moderate or vif_table.add_text(t("regression.report.vif_ok"))
     result.update_and_add_element(vif_table, "regression vif")
 
 
@@ -193,6 +287,11 @@ def _mahalanobis(x: np.ndarray) -> np.ndarray:
     inv = np.linalg.pinv(cov)
     md2 = np.einsum("ij,jk,ik->i", diff, inv, diff)
     return np.sqrt(np.clip(md2, 0.0, None))
+
+
+# A standard error of a standardized log-odds coefficient above this means there is no finite solution.
+_MAX_LOGIT_SE = 50
+_INFLUENCE_ROWS = 20  # more would make the table hard to read
 
 
 def _add_influence_table(result, model, prose):
@@ -230,7 +329,7 @@ def _add_influence_table(result, model, prose):
     ]
     # Worst first, capped so the table stays readable.
     flagged.sort(key=lambda i: cooks[i], reverse=True)
-    flagged = flagged[:20]
+    listed = flagged[:_INFLUENCE_ROWS]
 
     table = HTMLTableV2(table_caption=t("regression.diag.influence_caption"))
     table.add_title_row_apa(
@@ -244,14 +343,14 @@ def _add_influence_table(result, model, prose):
             ]
         )
     )
-    for i in flagged:
+    for i in listed:
         table.add_single_row_apa(
             Row(
                 [
                     Cell(str(labels[i]), push_to_left=True),
                     Cell(format_statistic_apa(mahalanobis[i]), center=True),
-                    Cell(format_statistic_apa(cooks[i]), center=True),
-                    Cell(format_r_apa(leverage[i]), center=True),
+                    Cell(format_statistic_apa(cooks[i], decimals=3), center=True),
+                    Cell(format_r_apa(leverage[i], decimals=3), center=True),
                     Cell(format_statistic_apa(std_resid[i]), center=True),
                 ]
             )
@@ -281,10 +380,14 @@ def _add_influence_table(result, model, prose):
                 t(
                     "regression.report.influence_some",
                     n=len(flagged),
-                    cooks=format_statistic_apa(cooks_cut),
-                    leverage=format_r_apa(leverage_cut),
+                    total=n,
+                    cooks=format_statistic_apa(cooks_cut, decimals=3),
+                    leverage=format_r_apa(leverage_cut, decimals=3),
+                    mahalanobis=format_statistic_apa(np.sqrt(maha_cut2)),
                 )
             )
+            if len(flagged) > len(listed):
+                table.add_text(t("regression.report.influence_capped", n=len(listed)))
         else:
             table.add_text(t("regression.report.influence_none"))
         table.add_text(t("regression.report.durbin_watson", dw=format_statistic_apa(dw)))
@@ -359,7 +462,7 @@ def _coefficient_prose(model, dependent_column, detail) -> str:
         direction = t("regression.dir.positive") if model.params[param] >= 0 else t("regression.dir.negative")
         items.append(
             ReportItem(
-                label=f"&laquo;{param}&raquo;",
+                label=t("common.quoted", name=param),
                 significant=p < 0.05,
                 apa=_coefficient_apa(model, param),
                 magnitude=abs(model.tvalues[param]) if np.isfinite(model.tvalues[param]) else 0.0,
@@ -370,8 +473,7 @@ def _coefficient_prose(model, dependent_column, detail) -> str:
     findings = summarize(
         items,
         detail,
-        noun_nom=t("verbal.noun.predictors.nom"),
-        noun_gen=t("verbal.noun.predictors.gen"),
+        noun="predictors",
         notable_one_key="regression.compact.most_notable_one",
         notable_key="regression.compact.most_notable",
     )
@@ -398,9 +500,11 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
     mediator_column = cs[3][0] if cs[3] else None
 
     if not dependent_column:
-        return _fail(result, t("regression.error.no_dependent"))
+        result.set_placeholder(t("regression.error.no_dependent"))
+        return result
     if not independent_columns:
-        return _fail(result, t("regression.error.no_independent"))
+        result.set_placeholder(t("regression.error.no_independent"))
+        return result
 
     # Moderation and mediation are mutually exclusive: this module does not estimate a
     # moderated-mediation model, and combining them silently produces a misleading hybrid.
@@ -438,17 +542,24 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
     if mediator_column is not None:
         predictors.append(mediator_column)
     numeric_columns = [dependent_column] + predictors if model_type == RegressionModelType.LINEAR.value else predictors
+    if model_type == RegressionModelType.LINEAR.value and data[dependent_column].column_type == ColumnType.NOMINAL:
+        elements.column_selector.set_alert(0)
+        return _fail(result, t("regression.error.text_outcome", column=dependent_column))
     try:
         df, cast = data.get_numeric_face_dataframe(numeric_columns)
     except OrdinalCastError as error:
         return _fail(result, ordinal_cast_error_message(error.column_name))
     if model_type != RegressionModelType.LINEAR.value:
         df = pd.concat([df, data.get_dataframe(columns=[dependent_column])], axis=1)
+        df = df[~df[dependent_column].map(is_empty_value)]
         df[dependent_column] = category_display_series(df[dependent_column])
     if cast:
         result.set_warning(ordinal_numeric_cast_warning(cast))
     # Drop rows with any missing value in the used columns (list-wise) so the models don't fail.
     df = df.dropna()
+    constant = [column for column in numeric_columns if len(df) and df[column].nunique() < 2]
+    if constant:
+        return _fail(result, t("regression.error.constant", columns=", ".join(constant)))
     update(10)
 
     if model_type == RegressionModelType.LOGISTIC.value:
@@ -486,14 +597,9 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
             update,
         )
 
-    independent_cols = independent_columns.copy()
-    if moderator_column:
-        original_independent_cols = independent_cols.copy()
-        independent_cols.append(moderator_column)
-        for ind_col in original_independent_cols:
-            interaction_term = f"{ind_col}&nbsp;*&nbsp;{moderator_column}"
-            df[interaction_term] = df[ind_col] * df[moderator_column]
-            independent_cols.append(interaction_term)
+    # Moderation centers the predictors; the plot shows them on their original scale.
+    predictor_shift = df[independent_columns[0]].mean() if moderator_column else 0.0
+    independent_cols = _add_moderation_terms(df, independent_columns, moderator_column)
 
     mediator_model = None
     if mediator_column:
@@ -535,7 +641,7 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
         Cell(format_r_apa(model.rsquared_adj), center=True),
         Cell(format_statistic_apa(model.fvalue), center=True),
         Cell(f"{int(model.df_model)}, {int(model.df_resid)}", center=True),
-        Cell(format_p_apa_exact(model.f_pvalue), center=True),
+        Cell(format_p_apa(model.f_pvalue), center=True),
     ]
     if verbal:
         fit_row.append(Cell(significance_verbal(model.f_pvalue), center=True))
@@ -550,15 +656,16 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
         df1=int(model.df_model),
         df2=int(model.df_resid),
         f=format_statistic_apa(model.fvalue),
-        p=format_p_apa_full(model.f_pvalue),
+        p=format_p_apa_prose(model.f_pvalue),
     )
     report += t("regression.report.significant") if model.f_pvalue < 0.05 else t("regression.report.not_significant")
     significant_predictors = [name for name in model.params.index if name != "const" and model.pvalues[name] < 0.05]
-    report += (
-        t("regression.report.predictors", items=smart_comma_join(significant_predictors))
-        if significant_predictors
-        else t("regression.report.predictors_none")
-    )
+    if len(model.params.index.drop("const", errors="ignore")) > 1:  # with one, the model's test says it all
+        report += (
+            t("regression.report.predictors", items=smart_comma_join(significant_predictors))
+            if significant_predictors
+            else t("regression.report.predictors_none")
+        )
     if prose:
         fit_table.add_text(report)
     fit_table.add_numeric_supplement(
@@ -615,7 +722,7 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
                     Cell(format_statistic_apa(path_model.params[param]), center=True),
                     Cell(format_statistic_apa(path_model.bse[param]), center=True),
                     Cell(format_statistic_apa(path_model.tvalues[param]), center=True),
-                    Cell(format_p_apa_exact(p), center=True),
+                    Cell(format_p_apa(p), center=True),
                 ]
                 if verbal:
                     cells.append(Cell(significance_verbal(p), center=True))
@@ -634,20 +741,27 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
         _add_path_rows(mediator_model, mediator_column)
         _add_path_rows(model, dependent_column)
 
-        # Prose: the b path (mediator -> outcome) and each predictor's indirect effect a*b.
+        # Prose: the b path (mediator -> outcome) and each predictor's indirect effect a*b, each
+        # with a bootstrap 95% CI (Preacher & Hayes) so the indirect effect carries an inferential
+        # test rather than a bare point estimate.
         b_path = model.params[mediator_column]
-        indirect_items = [
-            f"{param}: {_format_effect(mediator_model.params[param] * b_path)}"
-            for param in independent_columns
-            if param in mediator_model.params.index
-        ]
+        indirect_ci = bootstrap_indirect_ci(df, independent_columns, mediator_column, dependent_column)
+        indirect_items = []
+        for param in independent_columns:
+            if param not in mediator_model.params.index:
+                continue
+            item = f"{param}: {_format_effect(mediator_model.params[param] * b_path)}"
+            ci = indirect_ci.get(param)
+            if ci is not None:
+                item += " " + t("regression.report.indirect_ci", lo=_format_effect(ci[0]), hi=_format_effect(ci[1]))
+            indirect_items.append(item)
         med_text = t("regression.report.med_intro", dv=dependent_column, mediator=mediator_column)
         med_text += t(
             "regression.report.med_b",
             mediator=mediator_column,
             dv=dependent_column,
             b=format_statistic_apa(b_path),
-            p=format_p_apa_full(model.pvalues[mediator_column]),
+            p=format_p_apa_prose(model.pvalues[mediator_column]),
         )
         if indirect_items:
             med_text += t("regression.report.med_indirect", items=smart_comma_join(indirect_items))
@@ -681,7 +795,7 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
                             a=f"a = {format_statistic_apa(a)}",
                             b=f"b = {format_statistic_apa(b)}",
                             c_direct=f"c′ = {format_statistic_apa(c_direct)}",
-                            indirect=f"a·b = {_format_effect(a * b)}",
+                            indirect=_mediation_indirect_label(a * b, indirect_ci.get(iv)),
                         )
                     ],
                     plot_title=t("regression.plot.mediation_title", dv=dependent_column),
@@ -698,7 +812,14 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
     # ----- Plot (only for a single independent variable) -----
     if cfg.plots:
         plot_result_element = _build_plot(
-            df, model, mediator_model, dependent_column, independent_columns, moderator_column, mediator_column
+            df,
+            model,
+            mediator_model,
+            dependent_column,
+            independent_columns,
+            moderator_column,
+            mediator_column,
+            predictor_shift,
         )
         if plot_result_element is not None:
             result.update_and_add_element(plot_result_element, "regression plot")
@@ -731,15 +852,25 @@ def _build_observed_vs_predicted(df, model, dependent_column):
     )
 
 
-def _build_plot(df, model, mediator_model, dependent_column, independent_columns, moderator_column, mediator_column):
+def _build_plot(
+    df,
+    model,
+    mediator_model,
+    dependent_column,
+    independent_columns,
+    moderator_column,
+    mediator_column,
+    predictor_shift,
+):
     """Regression plot for a single predictor: scatter + fitted line, plus moderator simple
     slopes or mediation direct/total effects when those are in play. With several predictors there
-    is no 2-D scatter, so an observed-vs-predicted plot is drawn instead."""
+    is no 2-D scatter, so an observed-vs-predicted plot is drawn instead. ``predictor_shift`` is the mean
+    that centering took off the predictor in ``df`` (moderation only)."""
     if len(independent_columns) != 1:
         return _build_observed_vs_predicted(df, model, dependent_column)
 
     predictor = independent_columns[0]
-    scatter = Scatter(x=df[predictor], y=df[dependent_column], label=t("regression.plot.data"))
+    scatter = Scatter(x=df[predictor] + predictor_shift, y=df[dependent_column], label=t("regression.plot.data"))
     items = [scatter]
 
     x_grid = np.linspace(df[predictor].min(), df[predictor].max(), 100)
@@ -756,7 +887,7 @@ def _build_plot(df, model, mediator_model, dependent_column, independent_columns
             label = t("regression.plot.line_sd", sd=number_of_sds)
             items.append(
                 Line(
-                    x=x_values[predictor],
+                    x=x_values[predictor] + predictor_shift,
                     y=model.predict(x_values),
                     label=label,
                     legend_string=label,
@@ -851,6 +982,25 @@ def _build_plot(df, model, mediator_model, dependent_column, independent_columns
 # ===================================================================================
 
 
+def _fit_logit(model, x):
+    """The fitted model, or None when it has no finite solution: predictors that separate the outcome groups
+    drive the coefficients and their standard errors to infinity."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fitted = model.fit(disp=0)
+            errors = np.asarray(fitted.bse, dtype=float).reshape(x.shape[1], -1)
+    except (np.linalg.LinAlgError, PerfectSeparationError):
+        return None
+    # Per standard deviation of the predictor, so that the units do not matter.
+    spread = np.array([1.0 if name == "const" else x[name].std() for name in x.columns])
+    is_usable = fitted.mle_retvals["converged"] and np.isfinite(errors).all()
+    predictors = x.columns != "const"
+    if not is_usable or (errors * spread[:, None])[predictors].max() > _MAX_LOGIT_SE:
+        return None
+    return fitted
+
+
 def _run_logistic(
     result, df, dependent_column, dependent_order, independent_columns, moderator_column, cfg, verbal, prose, update
 ):
@@ -858,14 +1008,9 @@ def _run_logistic(
     and (optional) diagnostics/plot. Moderation is supported via interaction terms;
     mediation is not (filtered out by the caller)."""
     # ----- Moderation: add the moderator and its product with each predictor -----
-    independent_cols = independent_columns.copy()
-    if moderator_column:
-        original_independent_cols = independent_cols.copy()
-        independent_cols.append(moderator_column)
-        for ind_col in original_independent_cols:
-            interaction_term = f"{ind_col}&nbsp;*&nbsp;{moderator_column}"
-            df[interaction_term] = df[ind_col] * df[moderator_column]
-            independent_cols.append(interaction_term)
+    # It centers the predictors; the plot shows them on their original scale.
+    predictor_shift = df[independent_columns[0]].mean() if moderator_column else 0.0
+    independent_cols = _add_moderation_terms(df, independent_columns, moderator_column)
 
     # ----- Binary outcome: map the two distinct values to 0/1 (positive = the later ordered one) -----
     distinct = [value for value in dependent_order if value in set(pd.unique(df[dependent_column]))]
@@ -879,7 +1024,9 @@ def _run_logistic(
         return _fail(result, t("regression.error.insufficient_data"))
 
     x = sm.add_constant(df[independent_cols])
-    model = sm.Logit(y, x).fit(disp=0)
+    model = _fit_logit(sm.Logit(y, x), x)
+    if model is None:
+        return _fail(result, t("regression.error.separation"))
     update(45)
 
     # ----- Model fit table (pseudo-R², likelihood-ratio test) -----
@@ -905,7 +1052,7 @@ def _run_logistic(
         Cell(format_r_apa(model.prsquared), center=True),
         Cell(format_statistic_apa(model.llr), center=True),
         Cell(str(int(model.df_model)), center=True),
-        Cell(format_p_apa_exact(model.llr_pvalue), center=True),
+        Cell(format_p_apa(model.llr_pvalue), center=True),
     ]
     if verbal:
         fit_row.append(Cell(significance_verbal(model.llr_pvalue), center=True))
@@ -918,7 +1065,7 @@ def _run_logistic(
         pseudo=format_r_apa(model.prsquared),
         chi2=format_statistic_apa(model.llr),
         df=int(model.df_model),
-        p=format_p_apa_full(model.llr_pvalue),
+        p=format_p_apa_prose(model.llr_pvalue),
     )
     report += t("regression.report.significant") if model.llr_pvalue < 0.05 else t("regression.report.not_significant")
     if prose:
@@ -959,7 +1106,7 @@ def _run_logistic(
             Cell(format_statistic_apa(model.bse[param]), center=True),
             Cell(format_statistic_apa(np.exp(model.params[param])), center=True),
             Cell(format_statistic_apa(model.tvalues[param]), center=True),
-            Cell(format_p_apa_exact(p), center=True),
+            Cell(format_p_apa(p), center=True),
         ]
         if verbal:
             cells.append(Cell(significance_verbal(p), center=True))
@@ -989,7 +1136,7 @@ def _run_logistic(
     # ----- Plot (single predictor: fitted probability curve over the observed 0/1 outcome) -----
     if cfg.plots:
         plot_element = _build_logistic_plot(
-            df, model, y, dependent_column, independent_columns, moderator_column, positive_label
+            df, model, y, dependent_column, independent_columns, moderator_column, positive_label, predictor_shift
         )
         if plot_element is not None:
             result.update_and_add_element(plot_element, "regression plot")
@@ -1019,7 +1166,7 @@ def _logistic_coefficient_prose(model, dependent_column, positive_label, detail)
         direction = t("regression.dir.increase") if model.params[param] >= 0 else t("regression.dir.decrease")
         items.append(
             ReportItem(
-                label=f"&laquo;{param}&raquo;",
+                label=t("common.quoted", name=param),
                 significant=p < 0.05,
                 apa=_logit_coefficient_apa(model, param),
                 magnitude=abs(model.tvalues[param]) if np.isfinite(model.tvalues[param]) else 0.0,
@@ -1030,8 +1177,7 @@ def _logistic_coefficient_prose(model, dependent_column, positive_label, detail)
     findings = summarize(
         items,
         detail,
-        noun_nom=t("verbal.noun.predictors.nom"),
-        noun_gen=t("verbal.noun.predictors.gen"),
+        noun="predictors",
         notable_one_key="regression.compact.most_notable_one",
         notable_key="regression.compact.most_notable",
     )
@@ -1055,14 +1201,7 @@ def _run_multinomial(
     with 3+ categories. Coefficients are reported as a block per non-reference category (vs the
     first category as the baseline). Moderation is supported via interaction terms; mediation
     is not (filtered out by the caller)."""
-    independent_cols = independent_columns.copy()
-    if moderator_column:
-        original_independent_cols = independent_cols.copy()
-        independent_cols.append(moderator_column)
-        for ind_col in original_independent_cols:
-            interaction_term = f"{ind_col}&nbsp;*&nbsp;{moderator_column}"
-            df[interaction_term] = df[ind_col] * df[moderator_column]
-            independent_cols.append(interaction_term)
+    independent_cols = _add_moderation_terms(df, independent_columns, moderator_column)
 
     # Encode the outcome to 0..K-1; the first category (code 0) is the reference/baseline.
     categories = [value for value in dependent_order if value in set(pd.unique(df[dependent_column]))]
@@ -1076,7 +1215,12 @@ def _run_multinomial(
         return _fail(result, t("regression.error.insufficient_data"))
 
     x = sm.add_constant(df[independent_cols])
-    model = sm.MNLogit(codes, x).fit(disp=0)
+    model = _fit_logit(sm.MNLogit(codes, x), x)
+    if model is None:
+        return _fail(result, t("regression.error.separation"))
+    # The intercept-only model predicts the observed shares; statsmodels would search for them (seconds).
+    counts = np.bincount(codes)
+    model.set_null_options(llnull=float((counts * np.log(counts / n)).sum()))
     base = categories[0]
     update(45)
 
@@ -1103,7 +1247,7 @@ def _run_multinomial(
         Cell(format_r_apa(model.prsquared), center=True),
         Cell(format_statistic_apa(model.llr), center=True),
         Cell(str(int(model.df_model)), center=True),
-        Cell(format_p_apa_exact(model.llr_pvalue), center=True),
+        Cell(format_p_apa(model.llr_pvalue), center=True),
     ]
     if verbal:
         fit_row.append(Cell(significance_verbal(model.llr_pvalue), center=True))
@@ -1116,7 +1260,7 @@ def _run_multinomial(
         pseudo=format_r_apa(model.prsquared),
         chi2=format_statistic_apa(model.llr),
         df=int(model.df_model),
-        p=format_p_apa_full(model.llr_pvalue),
+        p=format_p_apa_prose(model.llr_pvalue),
     )
     report += t("regression.report.significant") if model.llr_pvalue < 0.05 else t("regression.report.not_significant")
     if prose:
@@ -1178,7 +1322,7 @@ def _run_multinomial(
                 Cell(format_statistic_apa(bse_col.loc[param]), center=True),
                 Cell(format_statistic_apa(np.exp(params_col.loc[param])), center=True),
                 Cell(format_statistic_apa(tv_col.loc[param]), center=True),
-                Cell(format_p_apa_exact(pv), center=True),
+                Cell(format_p_apa(pv), center=True),
             ]
             if verbal:
                 cells.append(Cell(significance_verbal(pv), center=True))
@@ -1224,7 +1368,7 @@ def _multinomial_coefficient_prose(model, dependent_column, categories) -> str:
             if param == "const" or pv_col.loc[param] >= 0.05:
                 continue
             direction = t("regression.dir.increase") if params_col.loc[param] >= 0 else t("regression.dir.decrease")
-            significant.append(f"{param} ({direction})")
+            significant.append(f"{t('common.quoted', name=param)} ({direction})")
         if significant:
             parts.append(
                 t(
@@ -1238,14 +1382,17 @@ def _multinomial_coefficient_prose(model, dependent_column, categories) -> str:
     return text
 
 
-def _build_logistic_plot(df, model, y, dependent_column, independent_columns, moderator_column, positive_label):
+def _build_logistic_plot(
+    df, model, y, dependent_column, independent_columns, moderator_column, positive_label, predictor_shift
+):
     """Logistic plot for a single predictor: the observed 0/1 outcome as points plus the
-    fitted probability curve (simple slopes at ±1 SD of the moderator when present)."""
+    fitted probability curve (simple slopes at ±1 SD of the moderator when present). ``predictor_shift`` is
+    the mean that centering took off the predictor in ``df`` (moderation only)."""
     if len(independent_columns) != 1:
         return None
 
     predictor = independent_columns[0]
-    items = [Scatter(x=df[predictor], y=y, label=t("regression.plot.data"))]
+    items = [Scatter(x=df[predictor] + predictor_shift, y=y, label=t("regression.plot.data"))]
 
     x_grid = np.linspace(df[predictor].min(), df[predictor].max(), 100)
     x_values_original = pd.DataFrame({"const": 1, predictor: x_grid})
@@ -1261,7 +1408,7 @@ def _build_logistic_plot(df, model, y, dependent_column, independent_columns, mo
             label = t("regression.plot.line_sd", sd=number_of_sds)
             items.append(
                 Line(
-                    x=x_values[predictor],
+                    x=x_values[predictor] + predictor_shift,
                     y=model.predict(x_values),
                     label=label,
                     legend_string=label,

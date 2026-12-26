@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -62,5 +62,5 @@ class SplitMultiSelectResult(BaseResult):
         selected = cfg.column_selector[0] if cfg.column_selector else []
         column = selected[0] if selected else "(none)"
         delimiter = (cfg.delimiter or ",").strip() or ","
-        parts = [f"Column: {column}", f"Delimiter: '{delimiter}'"]
+        parts = [f"Column: {column}", f"Separator: '{delimiter}'"]
         self.description = "<br>".join(parts)

@@ -19,6 +19,7 @@
 from src.common.decorators import log_function
 from src.common.rename_rules import evaluate_names, pattern_error
 from src.data.data_manager import DATA_MANAGER
+from src.side_area_panel.modules.common.utility import list_error
 from src.side_area_panel.modules.dp_rename.dp_rename_result import RenameResult
 from src.side_area_panel.modules.dp_rename.dp_rename_ui import Elements
 
@@ -41,7 +42,7 @@ def dp_rename_main(elements: Elements, result: RenameResult, update):
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select at least one column."
+        result.set_incomplete("Select at least one column.")
         return result
 
     valid = [c for c in selected if c in new_data.column_names()]
@@ -67,10 +68,10 @@ def dp_rename_main(elements: Elements, result: RenameResult, update):
     clashing = [old_name for old_name, is_bad in zip(valid, bad) if is_bad]
     if clashing:
         # No selector alert here: the offending names are reddened per-column in the preview list.
-        result.error_message = (
-            "Rename would create blank, duplicate, or clashing names for: "
-            + ", ".join(clashing)
-            + ". Nothing was changed."
+        result.error_message = list_error(
+            "Rename would create blank, duplicate, or clashing names for:",
+            clashing,
+            "Nothing was changed.",
         )
         return result
 

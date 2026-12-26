@@ -23,8 +23,7 @@ Numeric / Nominal / Ordinal
   ordered categories. See {doc}`importing-data`.
 
 Missing data
-: Cells with no answer. In numeric columns these stay genuinely missing; in text columns a
-  blank is read as the literal `nan`. Handle with **Impute Missing** or **Filter**.
+: Cells with no answer. In text columns they are shown as `—`. Handle with **Impute Missing** or **Filter**.
 
 Parametric vs non-parametric
 : Parametric tests (t-test, ANOVA, Pearson) assume things like normality; non-parametric
@@ -67,7 +66,7 @@ Standardized coefficient (β)
   scales can be compared.
 
 One-hot / indicator column
-: A 0/1 column marking whether a category applies. Created by **One-hot encoding** (from a
+: A 0/1 column marking whether a category applies. Created by **One-Hot Encoding** (from a
   single-select column) or **Split Multi-Select** (from a checkbox question).
 
 APA style

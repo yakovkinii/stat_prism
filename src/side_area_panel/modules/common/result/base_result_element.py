@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -15,6 +15,8 @@
 #  You should have received a copy of the GNU General Public License along with
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
+from src.savefile.versioning import name_series_settings
+
 
 class BaseResultElement:
     # Raw numeric data behind this element, attached where the element is populated so a benchmark
@@ -26,6 +28,25 @@ class BaseResultElement:
 
     def get_html(self):
         return ...
+
+    def named_settings(self) -> dict:
+        """The settings the user can change, by the name they are stored under in a project file."""
+        return {}
+
+    def apply_stored_settings(self, values: dict):
+        """Give the element the settings a project file has for it."""
+        settings = self.named_settings()
+        for name, value in name_series_settings(values, self.series_class_names()).items():
+            if name in settings:  # a setting that no longer exists is dropped
+                settings[name].set_current_value(value)
+
+    def series_class_names(self) -> list:
+        """What a plot is made of, e.g. ["Line", "Bar"]. Needed to read plot settings of old projects."""
+        return []
+
+    def settings_sections(self) -> list:
+        """The settings panel's content: (section title, rows) pairs."""
+        return []
 
     def add_numeric_supplement(self, supplement):
         """Attach a dict of the raw numbers behind this element (tagged with a "kind")."""

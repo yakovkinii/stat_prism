@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -26,6 +26,7 @@ from src.common.decorators import log_function
 from src.common.translations import t
 from src.data.data import OrdinalCastError
 from src.data.data_manager import DATA_MANAGER
+from src.side_area_panel.iispwac.iispwac_path_builder import resolve_factor_labels
 from src.side_area_panel.modules.common.column_numbering import ColumnNumbering
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_at_least, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
@@ -37,8 +38,8 @@ from src.side_area_panel.modules.common.result.plot_result import (
     factor_diagram_font_defaults,
 )
 from src.side_area_panel.modules.common.utility import (
-    format_p_apa_exact,
-    format_p_apa_full,
+    format_p_apa,
+    format_p_apa_prose,
     format_r_apa,
     format_statistic_apa,
     get_stars,
@@ -85,7 +86,7 @@ def _fit_cfa(cfg, structure, values, columns):
 
 
 def _is_nan(value) -> bool:
-    return value is None or (isinstance(value, float) and np.isnan(value))
+    return value is None or (isinstance(value, float) and not np.isfinite(value))
 
 
 def _supp_float(value):
@@ -93,7 +94,7 @@ def _supp_float(value):
     return None if _is_nan(value) else float(value)
 
 
-def _fmt(value, decimals: int = 3) -> str:
+def _fmt(value, decimals: int = 2) -> str:
     return "—" if _is_nan(value) else format_statistic_apa(value, decimals)
 
 
@@ -159,27 +160,34 @@ def _fit_prose(fit: dict, converged: bool, detail, estimator: str) -> str:
     if not converged:
         parts.append(t("cfa.report.not_converged"))
     cfi, rmsea = fit["CFI"], fit["RMSEA"]
-    if not _is_nan(cfi) and not _is_nan(rmsea):
+    if fit["df"] == 0:
+        parts.append(t("cfa.report.just_identified"))
+    elif not _is_nan(cfi) and not _is_nan(rmsea):
         parts.append(
-            t("cfa.report.headline", verdict=t(f"cfa.verdict.{_fit_verdict(fit)}"), cfi=_fmt(cfi), rmsea=_fmt(rmsea))
+            t(
+                "cfa.report.headline",
+                verdict=t(f"cfa.verdict.{_fit_verdict(fit)}"),
+                cfi=format_r_apa(cfi, 3),
+                rmsea=format_r_apa(rmsea, 3),
+            )
         )
     else:
         parts.append(t("cfa.report.headline_plain"))
-    if prose_at_least(detail, ProseDetail.SIGNIFICANT):
+    if prose_at_least(detail, ProseDetail.SIGNIFICANT) and fit["df"] != 0:
         chi2, df, p = fit["Chi-square"], fit["df"], fit["p-value"]
         if not _is_nan(p):
             key = "cfa.report.chi2_good" if p >= 0.05 else "cfa.report.chi2_poor"
-            parts.append(t(key, df=_fmt_df(df), chi2=_fmt(chi2, 2), p=format_p_apa_full(p)))
+            parts.append(t(key, df=_fmt_df(df), chi2=_fmt(chi2), p=format_p_apa_prose(p)))
         parts.append(
             t(
                 "cfa.report.indices",
-                rmsea=_fmt(fit["RMSEA"]),
+                rmsea=format_r_apa(fit["RMSEA"], 3),
                 rmsea_label=_label("RMSEA", fit["RMSEA"]),
-                cfi=_fmt(fit["CFI"]),
+                cfi=format_r_apa(fit["CFI"], 3),
                 cfi_label=_label("CFI", fit["CFI"]),
-                tli=_fmt(fit["TLI"]),
+                tli=format_r_apa(fit["TLI"], 3),
                 tli_label=_label("TLI", fit["TLI"]),
-                srmr=_fmt(fit["SRMR"]),
+                srmr=format_r_apa(fit["SRMR"], 3),
                 srmr_label=_label("SRMR", fit["SRMR"]),
             )
         )
@@ -188,7 +196,7 @@ def _fit_prose(fit: dict, converged: bool, detail, estimator: str) -> str:
     return "".join(parts)
 
 
-def _structure_prose(cfg, base_structure, phi, n_factors: int, detail) -> str:
+def _structure_prose(cfg, base_structure, phi, n_factors: int, detail, has_second_order: bool) -> str:
     """Describe the factor structure, layered by level: whether the structure is clean or has
     cross-loadings (*Key findings* up), the model spec and inter-factor correlation (*Significant
     only* up), and how evenly the factors are filled plus any applied modifications (*Full*)."""
@@ -206,7 +214,7 @@ def _structure_prose(cfg, base_structure, phi, n_factors: int, detail) -> str:
         parts.append(t("verbal.structure.spec", k=n_factors, n=n_items))
     if prose_at_least(detail, ProseDetail.KEY):
         parts.append(
-            t("verbal.structure.cross", items=smart_comma_join([f"&laquo;{item}&raquo;" for item in cross_items]))
+            t("verbal.structure.cross", items=smart_comma_join([t("common.quoted", name=item) for item in cross_items]))
             if cross_items
             else t("verbal.structure.simple")
         )
@@ -225,7 +233,7 @@ def _structure_prose(cfg, base_structure, phi, n_factors: int, detail) -> str:
         if cfg.residual_correlations:
             parts.append(t("cfa.report.residuals_applied", n=len(cfg.residual_correlations)))
         if getattr(cfg, "second_order", False):
-            parts.append(t("cfa.report.second_order"))
+            parts.append(t("cfa.report.second_order" if has_second_order else "cfa.report.second_order_needs"))
     return "".join(parts)
 
 
@@ -236,8 +244,12 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     Unexpected exceptions are handled centrally by the panel's recalculate()."""
     cfg: CFAStudyConfig = result.config
     result.result_elements = []
+    result.reversed_items = []
 
     structure = cfg.column_selector or []
+    if not any(structure):
+        result.set_placeholder(t("cfa.error.min_per_factor"))
+        return result
     # Identification: every factor needs at least two assigned variables.
     if not structure or any(len(factor_vars) < 2 for factor_vars in structure):
         return _fail(result, t("cfa.error.min_per_factor"))
@@ -279,9 +291,13 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     if df.shape[1] < 2 or any(len([v for v in fv if v in df.columns]) < 2 for fv in structure):
         return _fail(result, t("cfa.error.min_per_factor"))
 
+    constant = [column for column in df.columns if df[column].nunique() < 2]
+    if len(df) and constant:
+        return _fail(result, t("efa.error.constant", columns=", ".join(constant)))
+
     verbal = bool(cfg.verbal_indicators)
     columns = list(df.columns)
-    factor_names = [f"F{i + 1}" for i in range(n_factors)]
+    factor_names = resolve_factor_labels(cfg.factor_names, n_factors)
     numbering = ColumnNumbering(columns, enabled=bool(cfg.number_columns))
 
     update(15)
@@ -292,8 +308,16 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     update(75)
 
     loadings = cfa_result.std_loadings_
+    result.reversed_items = [
+        [item for item in items if item in columns and loadings[columns.index(item), fi] < 0]
+        for fi, items in enumerate(structure)
+    ]
     phi = cfa_result.phi_
-    fit = cfa_result.fit_indices_
+    fit = dict(cfa_result.fit_indices_)
+    if fit["df"] < 0:
+        return _fail(result, t("cfa.error.not_identified"))
+    if fit["df"] == 0:  # perfect by construction, so there is nothing to judge
+        fit.update({"p-value": np.nan, "RMSEA": np.nan, "CFI": np.nan, "TLI": np.nan, "SRMR": np.nan})
 
     # ----- Model fit indices table + prose -----
     fit_table = HTMLTableV2(table_caption=t("cfa.caption.fit"))
@@ -303,13 +327,13 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     fit_table.add_title_row_apa(Row(fit_header))
 
     rows = [
-        ("χ²", _fmt(fit["Chi-square"], 2), None),
+        ("χ²", _fmt(fit["Chi-square"]), None),
         ("df", _fmt_df(fit["df"]), None),
-        (t("common.p_value"), format_p_apa_exact(fit["p-value"]), _interpretation_key("p", fit["p-value"])),
-        ("RMSEA", _fmt(fit["RMSEA"]), _interpretation_key("RMSEA", fit["RMSEA"])),
-        ("CFI", _fmt(fit["CFI"]), _interpretation_key("CFI", fit["CFI"])),
-        ("TLI", _fmt(fit["TLI"]), _interpretation_key("TLI", fit["TLI"])),
-        ("SRMR", _fmt(fit["SRMR"]), _interpretation_key("SRMR", fit["SRMR"])),
+        (t("common.p_value"), format_p_apa(fit["p-value"]), _interpretation_key("p", fit["p-value"])),
+        ("RMSEA", format_r_apa(fit["RMSEA"], 3), _interpretation_key("RMSEA", fit["RMSEA"])),
+        ("CFI", format_r_apa(fit["CFI"], 3), _interpretation_key("CFI", fit["CFI"])),
+        ("TLI", format_r_apa(fit["TLI"], 3), _interpretation_key("TLI", fit["TLI"])),
+        ("SRMR", format_r_apa(fit["SRMR"], 3), _interpretation_key("SRMR", fit["SRMR"])),
     ]
     for label, value_str, interp_key in rows:
         cells = [Cell(label, push_to_left=True), Cell(value_str, center=True)]
@@ -345,6 +369,9 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     for idx, var in enumerate(columns):
         cells = [Cell(numbering.label(var), push_to_left=True)]
         for j in range(n_factors):
+            if var not in structure[j]:  # not part of the model: fixed to zero, not estimated
+                cells.append(Cell("—", center=True))
+                continue
             text = format_r_apa(loadings[idx, j])
             if verbal and loading_se is not None:
                 se = loading_se[idx, j]
@@ -358,7 +385,14 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     if verbal and any_stars:
         load_table.add_text(t("cfa.loadings_sig_note"))
     if prose_enabled(cfg.interpretation):
-        structure_text = _structure_prose(cfg, cfg.column_selector or [], phi, n_factors, cfg.interpretation)
+        structure_text = _structure_prose(
+            cfg,
+            cfg.column_selector or [],
+            phi,
+            n_factors,
+            cfg.interpretation,
+            has_second_order=bool(cfa_result.second_order_loadings_),
+        )
         structure_text and load_table.add_text(structure_text)
     load_table.table_note = numbering.append_to_note(load_table.table_note or "")
     load_table.add_numeric_supplement(
@@ -374,6 +408,8 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     # ----- Loadings heatmap + factor-structure path diagram -----
     if cfg.plots:
         loadings_df = pd.DataFrame(loadings, index=columns, columns=factor_names)
+        for fi, items in enumerate(structure):  # a dash and no color where nothing is estimated
+            loadings_df.iloc[~loadings_df.index.isin(items), fi] = np.nan
         result.update_and_add_element(
             PlotV2(
                 items=[Heatmap(df=loadings_df, p=None, label=t("cfa.plot.loadings"))],
@@ -462,7 +498,10 @@ def recalculate_cfa_study(elements, result: CFAResult, update) -> CFAResult:
     if getattr(cfg, "second_order", False) and cfa_result.second_order_loadings_:
         so_table = HTMLTableV2(table_caption=t("cfa.caption.second_order"))
         so_table.add_title_row_apa(Row([Cell(t("cfa.col.first_order")), Cell(t("cfa.col.loading"), center=True)]))
-        for factor_name, loading in cfa_result.second_order_loadings_:
+        second_order_loadings = [
+            (factor_names[int(token[1:]) - 1], loading) for token, loading in cfa_result.second_order_loadings_
+        ]
+        for factor_name, loading in second_order_loadings:
             so_table.add_single_row_apa(
                 Row([Cell(factor_name, push_to_left=True), Cell(format_r_apa(loading), center=True)])
             )

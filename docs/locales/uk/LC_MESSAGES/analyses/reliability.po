@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 13:45+0100\n"
+"POT-Creation-Date: 2026-12-25 21:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,62 +19,64 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/reliability.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:1
 msgid "Reliability"
 msgstr "Надійність"
 
-#: ../../analyses/reliability.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:3
 msgid "Estimates the internal consistency of a multi-item scale."
 msgstr "Оцінює внутрішню узгодженість шкали з кількох пунктів."
 
-#: ../../analyses/reliability.md:5
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:5
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../analyses/reliability.md:7
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:7
 msgid ""
 "After designing or administering a survey scale, to check whether its "
 "items are internally consistent and whether removing an item would "
 "improve consistency."
 msgstr ""
-"Після розробки або проведення шкали опитування, щоб перевірити, чи є "
-"її пункти внутрішньо узгодженими та чи покращило б видалення пункту "
+"Після розробки або проведення шкали опитування, щоб перевірити, чи є її "
+"пункти внутрішньо узгодженими та чи покращило б видалення пункту "
 "узгодженість."
 
-#: ../../analyses/reliability.md:10
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:10
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/reliability.md:12
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:12
 #, python-brace-format
 msgid ""
 "**Items**: two or more numeric (or ordinal) columns that make up one "
-"scale. Reverse-keyed items should be corrected first with **Invert "
-"Scale** (see {doc}`../data-processing/invert-scale`)."
+"scale. Reverse-keyed items should be corrected first with {doc}`../data-"
+"processing/preprocess` (**Invert**), or inverted within {doc}`../data-"
+"processing/calculate-scale`."
 msgstr ""
 "**Пункти**: дві або більше числових (або порядкових) колонок, що "
-"складають одну шкалу. Перевернуті пункти слід спершу скоригувати за "
-"допомогою **Invert Scale** (див. {doc}`../data-processing/invert-scale`)."
+"складають одну шкалу. Перевернуті пункти слід спершу інвертувати за "
+"допомогою {doc}`../data-processing/preprocess` (**Invert**) або всередині"
+" кроку {doc}`../data-processing/calculate-scale`."
 
-#: ../../analyses/reliability.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:16
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/reliability.md:17
-msgid "**Coefficient type**: the inter-item correlation used (e.g. Pearson)."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:18
+msgid "**Correlation type**: the inter-item correlation used (e.g. Pearson)."
 msgstr ""
-"**Тип коефіцієнта**: використовувана кореляція між пунктами (наприклад, "
+"**Correlation type**: використовувана кореляція між пунктами (наприклад, "
 "Пірсона)."
 
-#: ../../analyses/reliability.md:18
-msgid "**McDonald's omega**: reports ω in addition to Cronbach's α."
-msgstr "**Омега Макдональда**: повідомляє ω на додаток до α Кронбаха."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:19
+msgid "**McDonald's ω**: reports ω in addition to Cronbach's α."
+msgstr "**McDonald's ω**: повідомляє ω на додаток до α Кронбаха."
 
-#: ../../analyses/reliability.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:20
 msgid "**Scale name**: a label for the output."
 msgstr "**Назва шкали**: підпис для результату."
 
-#: ../../analyses/reliability.md:20
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:21
 msgid ""
 "**Verbal report**: dropdown for how much plain-language interpretation to"
 " add (None / Headline / Key findings / Significant only / Full). "
@@ -83,32 +84,40 @@ msgid ""
 "findings** adds ω and flags any item whose removal would raise the "
 "coefficient; **Full** also reassures when no item would and flags items "
 "that correlate weakly with the scale total (the item-level discussion "
-"needs the *if item removed* table switched on)."
+"needs the **'If item removed' table** switched on)."
 msgstr ""
-"**Словесний звіт**: dropdown для вибору обсягу інтерпретації простою "
-"мовою (None / Headline / Key findings / Significant only / Full). "
-"**Headline** дає однорядковий висновок щодо шкали (α та її рівень); **Key"
-" findings** додають ω та позначають будь-який пункт, видалення якого "
+"**Verbal report**: випадний список для вибору обсягу інтерпретації "
+"простою мовою (None / Headline / Key findings / Significant only / Full)."
+" **Headline** дає однорядковий висновок щодо шкали (α та її рівень); "
+"**Key findings** додає ω та позначає будь-який пункт, видалення якого "
 "підвищило б коефіцієнт; **Full** також підтверджує, коли жоден пункт "
 "цього не зробив би, і позначає пункти, що слабко корелюють із загальним "
-"балом шкали (обговорення на рівні пунктів потребує ввімкненої таблиці "
-"*якщо пункт видалено*)."
+"балом шкали (обговорення на рівні пунктів потребує ввімкненої **'If item "
+"removed' table**)."
 
-#: ../../analyses/reliability.md:25
-msgid "**Verbal indicators** and **Number columns**."
-msgstr "**Verbal indicators** та **Number columns**."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:26
+msgid "**Verbal indicators in tables** and **Number items in tables**."
+msgstr "**Verbal indicators in tables** та **Number items in tables**."
 
-#: ../../analyses/reliability.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:28
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/reliability.md:29
-msgid ""
-"**Cronbach's α** (and **McDonald's ω** if requested) with an "
-"interpretation."
-msgstr "**α Кронбаха** (та **ω Макдональда**, якщо запитано) з інтерпретацією."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:30
+msgid "The **sample size N** (complete cases) the coefficients are based on."
+msgstr ""
+"**Обсяг вибірки N** (повні спостереження), на якому ґрунтуються "
+"коефіцієнти."
 
-#: ../../analyses/reliability.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:31
+msgid ""
+"**Standardized Cronbach's α** (and **McDonald's ω** if requested) with an"
+" interpretation."
+msgstr ""
+"**Стандартизована α Кронбаха** (та **ω Макдональда**, якщо запитано) з "
+"інтерпретацією."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:32
 msgid ""
 "An **item statistics** table including item–total correlations and **α if"
 " the item is removed** (plus **ω if removed** when McDonald's omega is "
@@ -124,62 +133,40 @@ msgstr ""
 "мовою, а таблиця пунктів показує окремий висновок \"Improves α?\" / "
 "\"Improves ω?\" для кожного коефіцієнта."
 
-#: ../../analyses/reliability.md:35
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:37
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/reliability.md:37
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:39
 msgid "At least two items are required."
 msgstr "Потрібно щонайменше два пункти."
 
-#: ../../analyses/reliability.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:40
+msgid ""
+"Rows with any missing item are dropped **list-wise**, so every "
+"coefficient (α, ω, item–total, α-if-removed) rests on the same complete-"
+"case sample; that sample size is reported as N."
+msgstr ""
+"Рядки з будь-яким пропущеним пунктом вилучаються **списково (list-"
+"wise)**, тож кожен коефіцієнт (α, ω, кореляція пункт–сума, α за "
+"вилучення) ґрунтується на тій самій вибірці повних спостережень; цей "
+"обсяг вибірки повідомляється як N."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:42
+msgid ""
+"The α reported is **standardized** Cronbach's α — computed from the item "
+"correlation matrix, so it can differ slightly from the unstandardized α "
+"that some packages report by default."
+msgstr ""
+"Наведена α — це **стандартизована** α Кронбаха, обчислена з матриці "
+"кореляцій пунктів, тож вона може трохи відрізнятися від "
+"нестандартизованої α, яку деякі пакети показують за замовчуванням."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/reliability.md:44
 msgid ""
 "A high \"alpha if removed\" relative to the overall alpha suggests an "
 "item may not belong on the scale."
 msgstr ""
 "Високе \"alpha if removed\" порівняно із загальною альфою свідчить, що "
 "пункт, можливо, не належить до шкали."
-
-#~ msgid ""
-#~ "After designing or administering a "
-#~ "questionnaire scale, to check that its"
-#~ " items hang together — and to "
-#~ "see whether dropping an item would "
-#~ "help."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Items** — two or more numeric "
-#~ "(or ordinal) columns that make up "
-#~ "one scale. Reverse-keyed items should"
-#~ " be corrected first with **Invert "
-#~ "Scale** (see {doc}`../data-processing/invert-"
-#~ "scale`)."
-#~ msgstr ""
-
-#~ msgid "**Coefficient type** — the inter-item correlation used (e.g. Pearson)."
-#~ msgstr ""
-
-#~ msgid "**McDonald's omega** — reports ω in addition to Cronbach's α."
-#~ msgstr ""
-
-#~ msgid "**Scale name** — a label for the output."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Verbal report** — dropdown for how "
-#~ "much plain-language interpretation to "
-#~ "add (None / Headline / Key "
-#~ "findings / Significant only / Full). "
-#~ "**Headline** gives the one-line scale"
-#~ " verdict (α and its level); **Key "
-#~ "findings** adds ω and flags any "
-#~ "item whose removal would raise the "
-#~ "coefficient; **Full** also reassures when "
-#~ "no item would and flags items that"
-#~ " correlate weakly with the scale "
-#~ "total (the item-level discussion needs"
-#~ " the *if item removed* table switched"
-#~ " on)."
-#~ msgstr ""
 

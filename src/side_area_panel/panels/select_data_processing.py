@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -30,7 +30,7 @@ class SelectDataProcessing(BasePanel):
     def setup_ui(self):
         self.elements = {}
         for module in ModuleRegistry:
-            if module.value.module_type == ModuleType.DATA_PROCESSING:
+            if module.value.module_type == ModuleType.DATA_PROCESSING and module.value.creatable:
                 self.elements[module.name] = LargeButton(
                     label_text=module.value.display_name,
                     icon_path=module.value.icon_path,
@@ -59,7 +59,7 @@ class SelectDataProcessing(BasePanel):
         )
         DATA_MANAGER.add_data_to_chain(result_id=result_id)
 
-        self.root_class.main_area_panel.add_data_processing(result_id=result_id)
+        self.root_class.main_area_panel.add_data_processing(result_id=result_id, expanded=True)
         self.root_class.main_area_panel.update_focus(result_id=result_id)
 
         module.ui_instance.configure(result_id=result_id)

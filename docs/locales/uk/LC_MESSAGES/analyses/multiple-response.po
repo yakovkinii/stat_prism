@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-25 21:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,121 +20,115 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/multiple-response.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:1
 msgid "Multiple response"
 msgstr "Множинні відповіді"
 
-#: ../../analyses/multiple-response.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:3
 msgid ""
 "Summarizes a \"select all that apply\" (checkbox) question whose options "
 "have been split into 0/1 indicator columns."
-msgstr "Узагальнює запитання типу \"виберіть усі підхожі варіанти\" (checkbox), варіанти якого було розділено на індикаторні колонки 0/1."
+msgstr ""
+"Узагальнює запитання типу \"виберіть усі підхожі варіанти\" (checkbox), "
+"варіанти якого було розділено на індикаторні колонки 0/1."
 
-#: ../../analyses/multiple-response.md:6
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:6
 msgid "When to use it"
 msgstr "Коли використовувати"
 
-#: ../../analyses/multiple-response.md:8
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:8
 msgid ""
 "For a multi-select question where respondents could pick several options,"
 " and you want a table of how often each option was chosen."
-msgstr "Для запитання з множинним вибором, де респонденти могли обрати кілька варіантів, і ви хочете отримати таблицю того, як часто обирали кожен варіант."
+msgstr ""
+"Для запитання з множинним вибором, де респонденти могли обрати кілька "
+"варіантів, і ви хочете отримати таблицю того, як часто обирали кожен "
+"варіант."
 
-#: ../../analyses/multiple-response.md:11
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:11
 msgid "Before you start"
 msgstr "Перш ніж почати"
 
-#: ../../analyses/multiple-response.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:13
 #, python-brace-format
 msgid ""
 "Run **Split Multi-Select** first (see {doc}`../data-processing/split-"
 "multiselect`) to turn the raw comma-separated answers into one 0/1 "
 "indicator column per option. Multiple Response then summarizes those "
 "indicator columns."
-msgstr "Спочатку запустіть **Split Multi-Select** (див. {doc}`../data-processing/split-multiselect`), щоб перетворити вихідні відповіді, розділені комами, на одну індикаторну колонку 0/1 на кожен варіант. Після цього Multiple Response узагальнює ці індикаторні колонки."
+msgstr ""
+"Спочатку запустіть **Split Multi-Select** (див. {doc}`../data-processing"
+"/split-multiselect`), щоб перетворити вихідні відповіді, розділені "
+"комами, на одну індикаторну колонку 0/1 на кожен варіант. Після цього "
+"Multiple Response узагальнює ці індикаторні колонки."
 
-#: ../../analyses/multiple-response.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:17
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/multiple-response.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:19
 msgid ""
 "**Indicator columns (0/1)**: select all the indicator columns that came "
 "from one question."
-msgstr "**Індикаторні колонки (0/1)**: виберіть усі індикаторні колонки, що походять від одного запитання."
+msgstr ""
+"**Індикаторні колонки (0/1)**: виберіть усі індикаторні колонки, що "
+"походять від одного запитання."
 
-#: ../../analyses/multiple-response.md:22
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:22
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/multiple-response.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:24
 msgid "**Bar chart of counts**: a figure of selections per option."
 msgstr "**Bar chart of counts**: графік кількості виборів на кожен варіант."
 
-#: ../../analyses/multiple-response.md:26
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:26
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/multiple-response.md:28
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:28
 msgid "A table with, per option:"
 msgstr "Таблиця, що для кожного варіанту містить:"
 
-#: ../../analyses/multiple-response.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:30
 msgid "**Selected**: how many respondents chose it."
 msgstr "**Selected**: скільки респондентів його обрали."
 
-#: ../../analyses/multiple-response.md:31
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:31
 #, python-format
 msgid "**% of responses**: its share of all selections (these sum to 100%)."
 msgstr "**% of responses**: його частка серед усіх виборів (у сумі дають 100%)."
 
-#: ../../analyses/multiple-response.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:32
 #, python-format
 msgid ""
 "**% of cases**: its share of respondents who chose at least one option "
-"(these sum to more than 100%, since a respondent can pick several)."
-msgstr "**% of cases**: його частка серед респондентів, які обрали принаймні один варіант (у сумі дають понад 100%, оскільки респондент може обрати кілька)."
+"(these add up to more than 100% when respondents pick several)."
+msgstr ""
+"**% of cases**: його частка серед респондентів, які обрали принаймні один"
+" варіант (у сумі понад 100%, коли респонденти обирають кілька варіантів)."
 
-#: ../../analyses/multiple-response.md:35
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:35
 msgid ""
 "Plus a total row, an optional explanatory note (via the **Verbal report**"
 " dropdown), and the optional bar chart."
-msgstr "Плюс підсумковий рядок, необов'язкова пояснювальна примітка (через dropdown **Словесний звіт**) і необов'язкова bar-діаграма."
+msgstr ""
+"Плюс підсумковий рядок, необов'язкова пояснювальна примітка (через "
+"dropdown **Словесний звіт**) і необов'язкова bar-діаграма."
 
-#: ../../analyses/multiple-response.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:38
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/multiple-response.md:40
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:40
 msgid "\"Cases\" excludes respondents who selected nothing."
 msgstr "\"Cases\" не враховують респондентів, які нічого не обрали."
 
-#: ../../analyses/multiple-response.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/multiple-response.md:41
 msgid ""
 "Any non-zero, non-missing value in an indicator column counts as "
 "\"selected\"."
-msgstr "Будь-яке ненульове, непропущене значення в індикаторній колонці зараховується як \"обрано\"."
-
-#~ msgid ""
-#~ "**Indicator columns (0/1)** — select all"
-#~ " the indicator columns that came from"
-#~ " one question."
-#~ msgstr ""
-
-#~ msgid "**Bar chart of counts** — a figure of selections per option."
-#~ msgstr ""
-
-#~ msgid "**Selected** — how many respondents chose it."
-#~ msgstr ""
-
-#~ msgid "**% of responses** — its share of all selections (these sum to 100%)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**% of cases** — its share of "
-#~ "respondents who chose at least one "
-#~ "option (these sum to more than "
-#~ "100%, since a respondent can pick "
-#~ "several)."
-#~ msgstr ""
+msgstr ""
+"Будь-яке ненульове, непропущене значення в індикаторній колонці "
+"зараховується як \"обрано\"."
 

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,8 +17,9 @@
 
 
 from PySide6 import QtCore
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QTextBrowser, QWidget
 
+from src.pyside_ext.controls import EscapeClosesMixin, popup_close_button
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -28,7 +29,29 @@ def view_widget_in_popup(parent, widget, handler_on_close):
     return WidgetPopup(parent, widget, handler_on_close)
 
 
-class WidgetPopup(QWidget):
+def view_text_in_popup(parent, html, handler_on_close, width=560):
+    """Show formatted text in a popup just tall enough for it (scrolling when it outgrows the window)."""
+    browser = QTextBrowser()
+    browser.setOpenExternalLinks(True)
+    set_stylesheet(
+        browser,
+        css(
+            background_color=Style.Color.BackgroundPanel,
+            color=Style.Color.Text,
+            border=f"1px solid {Style.Color.BorderElevated}",
+            border_radius="8px",
+            padding="16px",
+        ),
+    )
+    browser.setHtml(html)
+    padding = 2 * 17
+    measure = browser.document().clone()
+    measure.setTextWidth(width - padding)
+    browser.setFixedSize(width, min(int(measure.size().height()) + padding + 2, parent.height() - 80))
+    return WidgetPopup(parent, browser, handler_on_close)
+
+
+class WidgetPopup(EscapeClosesMixin, QWidget):
     def __init__(self, parent, widget, handler_on_close):
         super().__init__(parent, QtCore.Qt.FramelessWindowHint)
         self.handler_on_close = handler_on_close
@@ -42,16 +65,7 @@ class WidgetPopup(QWidget):
         set_stylesheet(self._overlay, css(background_color=Style.Color.Overlay))
         self._overlay.show()
 
-        self._close_mark = QLabel("×", self)
-        self._close_mark.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
-        self._close_mark.setAlignment(QtCore.Qt.AlignCenter)
-        self._close_mark.setFixedSize(48, 48)
-        self._close_mark.move(self.width() - 64, 16)
-        set_stylesheet(
-            self._close_mark,
-            css(color=Style.Color.Text, font_size=32, background="transparent", border="none"),
-        )
-        self._close_mark.show()
+        self._close_mark = popup_close_button(self, self._close_with_handler)
 
         self.content = widget
         self.content.setParent(self)
@@ -73,6 +87,9 @@ class WidgetPopup(QWidget):
             max(0, (self.width() - self.content.width()) // 2),
             max(0, (self.height() - self.content.height()) // 2),
         )
+        # On the content's corner, so it reads as belonging to it.
+        corner = self.content.geometry().topRight()
+        self._close_mark.move(min(corner.x() - 16, self.width() - 40), max(corner.y() - 16, 8))
 
     def mousePressEvent(self, event):
         if not self.content.geometry().contains(event.position().toPoint()):

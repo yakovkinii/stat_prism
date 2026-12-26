@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -80,7 +80,7 @@ class SettingsPanelClass:
             ],
         )
 
-        menu_bar = QMenuBar(self.widget)
+        self.menu_bar = menu_bar = QMenuBar(self.widget)
         self.widget_layout.setMenuBar(menu_bar)
         set_stylesheet(
             menu_bar,
@@ -151,7 +151,7 @@ class SettingsPanelClass:
             ui_theme_menu.addAction(ui_action)
             self.ui_theme_actions[ui_name] = ui_action
 
-        # UI scale (zoom): scales the whole interface, on top of Windows' display scaling. Persisted
+        # UI scale (zoom): scales the whole interface, on top of the system's display scaling. Persisted
         # to statprism.ini and applied on the next start (it's a startup-only Qt scale factor).
         current_scale = read_ui_scale()
         self.ui_scale_actions = {}
@@ -183,6 +183,44 @@ class SettingsPanelClass:
         settings_menu.addSeparator()
         settings_menu.addAction(self.auto_recalculate_action)
 
+        # Inline data-table reveal behavior. Two radio groups, persisted to statprism.ini and
+        # applied live (the main-area panel reads these attributes when a card is created/opened).
+        tables_menu = QMenu("Tables", self.widget)
+        autoopen_menu = QMenu("Auto-open table on create", self.widget)
+        autocollapse_menu = QMenu("Auto-collapse other tables", self.widget)
+        main_area = self.root_class.main_area_panel
+
+        self.table_autoopen_actions = {}
+        for value, label in (
+            ("both", "Raw data and processing steps"),
+            ("raw", "Raw data only"),
+            ("none", "Never"),
+        ):
+            action = QAction(label, self.widget)
+            action.setCheckable(True)
+            action.setChecked(value == main_area.table_autoopen)
+            action.triggered.connect(lambda _checked=False, v=value: self.set_table_autoopen(v))
+            autoopen_menu.addAction(action)
+            self.table_autoopen_actions[value] = action
+
+        self.table_autocollapse_actions = {}
+        for value, label in (
+            ("open", "When any table opens"),
+            ("auto", "Only when a table auto-opens"),
+            ("none", "Never"),
+        ):
+            action = QAction(label, self.widget)
+            action.setCheckable(True)
+            action.setChecked(value == main_area.table_autocollapse)
+            action.triggered.connect(lambda _checked=False, v=value: self.set_table_autocollapse(v))
+            autocollapse_menu.addAction(action)
+            self.table_autocollapse_actions[value] = action
+
+        tables_menu.addMenu(autoopen_menu)
+        tables_menu.addMenu(autocollapse_menu)
+        settings_menu.addSeparator()
+        settings_menu.addMenu(tables_menu)
+
         # ----- Help menu -----
         self.about_action = QAction("About", self.widget)
         self.user_guide_action = QAction("User Guide", self.widget)
@@ -209,14 +247,25 @@ class SettingsPanelClass:
         self.user_guide_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(USER_GUIDE_URL)))
 
         # File menu: panels now exist, so resolve their handlers at trigger time via lambdas.
-        self.open_action.triggered.connect(lambda: PanelRegistry.HOME_INITIAL.value.ui_instance.open_handler())
+        self.open_action.triggered.connect(
+            self.root_class.unless_popup(lambda: PanelRegistry.HOME_INITIAL.value.ui_instance.open_handler())
+        )
         self.save_action.triggered.connect(lambda: PanelRegistry.HOME.value.ui_instance.save_handler())
         self.save_as_action.triggered.connect(lambda: PanelRegistry.HOME.value.ui_instance.save_as_handler())
         self.copy_all_action.triggered.connect(lambda: self.root_class.main_area_panel.copy_all_results())
         self.export_report_action.triggered.connect(lambda: self.root_class.main_area_panel.export_report_html())
         self.collapse_all_action.triggered.connect(lambda: self.root_class.main_area_panel.collapse_all())
-        self.recalculate_all_action.triggered.connect(lambda: self.root_class.main_area_panel.recompute_all())
+        self.recalculate_all_action.triggered.connect(
+            self.root_class.unless_popup(lambda: self.root_class.main_area_panel.recompute_all())
+        )
         self.exit_action.triggered.connect(lambda: self.root_class.close())
+
+        # macOS shows the menus at the top of the screen, outside the window, so there they can be used
+        # while a popup edits a study or a file is loading. Its application menu gets About and Quit.
+        settings_menu.aboutToShow.connect(lambda: self._enable_actions(settings_menu, not self._is_editing()))
+        settings_menu.aboutToHide.connect(lambda: self._enable_actions(settings_menu, True))
+        self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
+        self.exit_action.setMenuRole(QAction.MenuRole.QuitRole)
 
         # Show the matching keyboard shortcut next to each menu item. These are display hints only:
         # the actual global bindings live in App._setup_shortcuts, so a WidgetShortcut context keeps
@@ -230,6 +279,22 @@ class SettingsPanelClass:
         ):
             action.setShortcut(key_sequence)
             action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+
+    def set_busy(self, busy: bool):
+        """Lock the side panel (panels and menus) while a file is loading."""
+        self.stacked_widget.setEnabled(not busy)
+        self.menu_bar.setEnabled(not busy)
+
+    def _is_editing(self) -> bool:
+        return self.is_busy() or self.root_class.popup_is_open()
+
+    @staticmethod
+    def _enable_actions(menu, enabled: bool):
+        for action in menu.actions():
+            action.setEnabled(enabled)
+
+    def is_busy(self) -> bool:
+        return not self.stacked_widget.isEnabled()
 
     def set_language_EN(self):
         LANGUAGE.set_language(Languages.EN)
@@ -272,6 +337,18 @@ class SettingsPanelClass:
     def set_auto_recalculate(self, enabled: bool):
         self.root_class.main_area_panel.auto_recalculate = enabled
         write_ui_value("auto_recalculate", "true" if enabled else "false")
+
+    def set_table_autoopen(self, value: str):
+        self.root_class.main_area_panel.table_autoopen = value
+        write_ui_value("table_autoopen", value)
+        for candidate, action in self.table_autoopen_actions.items():
+            action.setChecked(candidate == value)
+
+    def set_table_autocollapse(self, value: str):
+        self.root_class.main_area_panel.table_autocollapse = value
+        write_ui_value("table_autocollapse", value)
+        for candidate, action in self.table_autocollapse_actions.items():
+            action.setChecked(candidate == value)
 
     def set_theme(self, theme: Themes):
         THEME.set_theme(theme)

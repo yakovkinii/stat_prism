@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,13 +22,11 @@ from typing import List
 from src.common.constant import TABLE_OR_PLOT_ID_PLACEHOLDER
 from src.common.decorators import log_method_noarg
 from src.common.translations import t
+from src.common.ui_theme import PRINT_RULE
 from src.pyside_ext.elements.base import BasePanelElement
-from src.pyside_ext.styling import Style
+from src.pyside_ext.markup import escape_stray_less_than
 from src.side_area_panel.modules.common.result.base_result import BaseResultElement
-from src.side_area_panel.panels.result_item_settings_classes import (
-    ContainerResultItemSetting,
-    SingleLineTextResultItemSetting,
-)
+from src.side_area_panel.panels.result_item_settings_classes import SingleLineTextResultItemSetting
 
 
 class Cell:
@@ -93,18 +91,16 @@ class HTMLTableV2(BaseResultElement):
         self.table_note: str = table_note
         self.texts: List[str] = texts if texts is not None else []
 
-        self.table_caption = SingleLineTextResultItemSetting(label="Title:", current_value=table_caption)
+        self.table_caption = SingleLineTextResultItemSetting(label="Title", current_value=table_caption)
 
-        self.display_settings = {
-            "General": ContainerResultItemSetting(
-                items=[self.table_caption],
-                add_stretch=True,
-            ),
-        }
+    def named_settings(self):
+        return {"caption": self.table_caption}
+
+    def settings_sections(self):
+        return [("Text", [self.table_caption])]
 
     def __getstate__(self):
         state = self.__dict__.copy()
-        state.pop("display_settings", None)
         state.pop("class_id", None)
         state.pop("_gc_ignore", None)
         state.pop("numeric_supplement", None)  # transient benchmark-only raw numbers; never persist
@@ -180,15 +176,15 @@ class HTMLTableV2(BaseResultElement):
                             cell_style += " padding-left: 0;"
 
                     if r_idx == 0 and self.border_top:
-                        cell_style += f" border-top: 2px solid {Style.Color.TableRule};"
+                        cell_style += f" border-top: 2px solid {PRINT_RULE};"
                     elif cell.border_top:
-                        cell_style += f" border-top: 1px solid {Style.Color.TableRule};"
+                        cell_style += f" border-top: 1px solid {PRINT_RULE};"
                     # Bottom border -- a cell reaches the last row at r_idx + row_span - 1,
                     # so row-spanning labels (e.g. multi-row APA tables) get it too.
                     if (r_idx + cell.row_span - 1) == total_rows - 1 and self.border_bottom:
-                        cell_style += f" border-bottom: 2px solid {Style.Color.TableRule};"
+                        cell_style += f" border-bottom: 2px solid {PRINT_RULE};"
                     elif cell.border_bottom:
-                        cell_style += f" border-bottom: 1px solid {Style.Color.TableRule};"
+                        cell_style += f" border-bottom: 1px solid {PRINT_RULE};"
 
                     attrs = ""
                     if cell.col_span > 1:
@@ -208,7 +204,7 @@ class HTMLTableV2(BaseResultElement):
         for text in self.texts:
             html += "<br>\n"
             html += f'<div class="font">{text.replace(TABLE_OR_PLOT_ID_PLACEHOLDER, id_suffix)}</div>\n'
-        return html
+        return escape_stray_less_than(html)
 
     def add_title_row_apa(self, row: Row):
         for cell in row.cells:

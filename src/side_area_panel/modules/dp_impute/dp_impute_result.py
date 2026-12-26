@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -65,7 +65,7 @@ class ImputeResult(BaseResult):
         selected = cfg.column_selector[0] if cfg.column_selector else []
         method = cfg.method or "Mean"
         parts = [
-            f"Columns ({len(selected)}): " + (", ".join(selected) if selected else "none"),
+            f"Columns: {len(selected)}",
             f"Method: {method}",
         ]
         if method == "Remove rows":

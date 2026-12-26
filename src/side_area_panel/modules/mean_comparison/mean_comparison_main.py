@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -18,6 +18,7 @@
 
 import logging
 
+from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.common.translations import t
 from src.data.data_manager import DATA_MANAGER
@@ -39,6 +40,26 @@ def _fail(result: MeanComparisonResult, message: str) -> MeanComparisonResult:
     return result
 
 
+def _sparse_columns(data, cfg, df, grouping_column):
+    """Value columns with too few answers in some group for the tests that will run on them, and the
+    number needed: 3 for the Shapiro-Wilk check, 2 for a parametric test, 1 for a rank test."""
+    parametric = cfg.method in (MeanComparisonMethod.HOMOGENEOUS.value, MeanComparisonMethod.INHOMOGENEOUS.value)
+    checked = (
+        cfg.method == MeanComparisonMethod.AUTO.value
+        or cfg.assumption_checks == AssumptionChecksInGrouping.ALWAYS.value
+    )
+    numeric_types = (ColumnType.NUMERIC, ColumnType.ORDINAL) if parametric else (ColumnType.NUMERIC,)
+    sparse, required = [], 0
+    for column in cfg.column_selector[0]:
+        needed = 2 if parametric else 1
+        if checked and data[column].column_type in numeric_types:
+            needed = _MIN_GROUP_SIZE
+        if df.groupby(grouping_column, sort=False)[column].count().min() < needed:
+            sparse.append(column)
+            required = max(required, needed)
+    return sparse, required
+
+
 @log_function
 def recalculate_mean_comparison_study(elements: Elements, result: MeanComparisonResult, update) -> MeanComparisonResult:
     """Validate the inputs, then route to the t-test family (two groups) or the
@@ -50,7 +71,8 @@ def recalculate_mean_comparison_study(elements: Elements, result: MeanComparison
 
     grouping_columns = cfg.column_selector[1]
     if len(grouping_columns) != 1:
-        return _fail(result, t("ttest.error.one_grouping"))
+        result.set_placeholder(t("ttest.error.one_grouping"))
+        return result
     grouping_column = grouping_columns[0]
 
     if cfg.assumption_checks == AssumptionChecksInGrouping.NEVER.value and (
@@ -73,6 +95,12 @@ def recalculate_mean_comparison_study(elements: Elements, result: MeanComparison
         return _fail(result, t("ttest.error.insufficient_population", groups=str(group_sizes.to_dict())))
 
     selected_columns = cfg.column_selector[0]
+    sparse, required = _sparse_columns(data, cfg, df, grouping_column)
+    if sparse:
+        return _fail(result, t("ttest.error.sparse_columns", columns=", ".join(sparse), n=required))
+    constant = [column for column in selected_columns if df[column].nunique() < 2]
+    if constant:
+        result.set_warning(t("ttest.warning.constant", columns=", ".join(constant)))
     result.title_context = ", ".join(col[:16] for col in selected_columns)
     if grouping_column:
         result.title_context += "\n" + str(grouping_column)[:16]

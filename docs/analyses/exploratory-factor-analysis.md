@@ -20,10 +20,11 @@ which factor.
   items), the latter estimated in-house and better suited to ordinal Likert items. The chosen
   matrix drives the KMO/Bartlett checks, the eigenvalues, and the extraction.
 - **Extraction method**: Minimum Residual (MINRES), Maximum Likelihood (ML), or Principal
-  Axis (PAF).
-- **Rotation**: none, varimax, promax, oblimin, quartimax, and others (oblique rotations
-  allow correlated factors).
-- **Number of factors**: how many to extract.
+  Axis (PAF, iterated until the communalities settle).
+- **Rotation**: oblimin (default), varimax, promax, quartimax, none, and others (oblique rotations
+  such as oblimin allow correlated factors).
+- **Factors from**: **Manual** (you type the **Number of factors**), **Kaiser-Guttman** (eigenvalues
+  greater than 1), or **Parallel analysis**. The last two set the number from the data.
 - **Factor names**: optional comma-separated labels for the factors (e.g. `Anxiety, Mood`).
   They replace the default `F1`, `F2` … in every table and the loadings heatmap; blank or
   missing entries keep the default for that factor.
@@ -34,10 +35,15 @@ which factor.
 - **Sort by factor loadings** sorts the loading table and loading heatmap by each item's strongest
   loading. It is off by default.
 - **Show per-item MSA** and **Show eigenvalues table** – both off by default, since these tables
-  get long with many items. The overall KMO/Bartlett row and the scree plot are always shown.
+  get long with many items. The overall KMO/Bartlett row is always shown; the scree plot appears with **Plots**.
 
 ## Output
 
+- **Suggested number of factors**: a short table with two retention criteria – **Kaiser's
+  rule** (the count of eigenvalues greater than 1) and **parallel analysis** (how many observed
+  eigenvalues exceed the 95th percentile of the eigenvalues from random, uncorrelated data of the
+  same size). Kaiser tends to over-extract, so parallel analysis and the scree plot are usually the
+  better guide. Both are always listed, whichever way you set the number of factors.
 - **Sampling adequacy**: the overall KMO and Bartlett's test (plus per-item MSA when **Show
   per-item MSA** is on), with plain-language adequacy labels when verbal indicators are on.
 - A **scree plot**, and the **eigenvalues** table when **Show eigenvalues table** is on.
@@ -52,7 +58,8 @@ and number of factors, each item assigned to the factor it loads on most strongl
 correlation enabled when the rotation was oblique, and the **Unweighted LS (polychoric)** estimator
 when the EFA used polychoric correlations (ML otherwise). Run the EFA first so its loadings are
 available, then
-adjust the generated CFA as needed. The two studies are independent.
+adjust the generated CFA as needed. The button is unavailable while a factor has fewer than two
+items that load on it most strongly; the text below it names that factor. The two studies are independent.
 
 ## Notes
 

@@ -10,24 +10,32 @@ of them on or off.
 - **Data source.** Like analyses, each step reads from a source. **Auto** means "the output
   of the previous step", so a chain flows naturally from one step to the next.
 - **Most steps add a new column** and leave the source column in place (for example, *Group
-  Values*, *One-hot encoding*). A few replace a column **in place** (*Transform Column*, *Rename Column(s)*) or
-  remove rows (*Filter*, the outlier steps, *Response Quality*, *Impute ▸ Remove rows*).
-- **Toggleable steps.** *Filter*, the outlier steps, and *Response Quality* have an
+  Values*, *One-Hot Encoding*). *Preprocess* changes columns **in place**; *Filter*, *Outliers*,
+  *Response Quality* and *Impute Missing ▸ Remove rows* remove rows; *Add Rows* and *Monte Carlo*
+  create them.
+- **Toggleable steps.** *Filter*, *Outliers*, and *Response Quality* have an
   enable/disable switch on their card, so you can compare results with and without them without
   deleting the step.
-- **Previewing** a step shows its output; row-removing steps display removed rows in red.
+- **The step's card** says what the step did. **Not set up yet** means that a choice is still
+  missing, **Note** is a harmless remark, and **Warning** and **Error** need your attention; click
+  the word to read the details.
 
-The pages below describe each step.
+## Seeing the data
+
+A step's card contains its **data table**. It opens when you create the step; double-click the card
+or use its arrow to fold it, and drag the handle below the table to change its height. Removed rows
+are shown in red. **Open full view** shows the table in a larger pop-up, and **Export to Excel**
+saves it. Which tables open and close by themselves is set under **Settings ▸ Tables** (see
+{doc}`../projects-and-settings`).
+
+The pages below describe each step, in the order of the menu.
 
 ```{toctree}
 :maxdepth: 1
 
 preprocess
-transform
-rename
 calculate-scale
 arrange
-invert-scale
 formula
 group
 onehot
@@ -35,10 +43,10 @@ split-multiselect
 filter
 impute
 outliers
-grouped-outliers
-nd-outliers
 response-quality
-select-id
-bootstrap
+monte-carlo
+add-rows
 random-subsamples
+select-id
+retired-steps
 ```

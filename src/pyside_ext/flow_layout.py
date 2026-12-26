@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -37,7 +37,12 @@ class FlowLayout(QLayout):
         return self.itemList[index] if 0 <= index < len(self.itemList) else None
 
     def takeAt(self, index):
-        return self.itemList.pop(index) if 0 <= index < len(self.itemList) else None
+        if not 0 <= index < len(self.itemList):
+            return None
+        item = self.itemList.pop(index)
+        if self.parentWidget() is not None:
+            self.parentWidget().updateGeometry()  # or the emptied area keeps its old height
+        return item
 
     def expandingDirections(self):
         return Qt.Orientations(Qt.Orientation(0))  # Doesn't expand in any direction

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -27,8 +27,7 @@ from src.side_area_panel.modules.dp_response_quality.dp_response_quality_ui impo
 @log_function
 def dp_response_quality_main(elements: Elements, result: ResponseQualityResult, update):
     """Flag low-quality respondents (duplicates, straightlining, missingness, low variability)
-    and drop the ones still ticked in the Remove list, recording removed rows for the red
-    preview."""
+    and drop the ones ticked in the Remove list, recording removed rows for the red preview."""
     cfg = result.config
     data = DATA_MANAGER.get_data_from_data_label(
         data_label=cfg.data_source,
@@ -41,9 +40,12 @@ def dp_response_quality_main(elements: Elements, result: ResponseQualityResult, 
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        return clear_removal(result, data, "Select at least one question.")
+        return clear_removal(result, data, "Select at least one question.", incomplete=True)
 
     check = cfg.check or CHECKS[0]
     threshold = cfg.threshold if cfg.threshold is not None else 50
     candidates = detect_response_quality(data, check, selected, threshold)
-    return finalize_removal(result, data, candidates, cfg.remove_list)
+    result.flagged_count = len(candidates)
+    exceptions = set(cfg.remove_list or [])
+    kept = exceptions if cfg.remove_by_default else [i for i in candidates if i not in exceptions]
+    return finalize_removal(result, data, candidates, kept)

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -42,7 +42,7 @@ class LargeCheckbox(BasePanelElement):
         set_stylesheet(
             self.widget,
             css(
-                font_family=Style.FontFamily.SegoeUI,
+                font_family=Style.FontFamily.Interface,
                 font_size=Style.FontSize.regular,
             ),
             css(

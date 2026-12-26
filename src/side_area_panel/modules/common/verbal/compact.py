@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -96,23 +96,27 @@ def summarize(
     items,
     detail,
     *,
-    noun_nom,
-    noun_gen,
+    noun,
     notable_one_key="verbal.compact.most_notable_one",
     notable_key="verbal.compact.most_notable",
 ) -> str:
     """Compacted findings prose for ``items`` at the chosen ``detail`` level.
 
-    ``noun_nom`` / ``noun_gen`` are the already-translated nominative and genitive plural forms of
-    the domain noun (e.g. "correlations" / "коефіцієнтів кореляції"); templates pick the form they
-    need so the grammar stays correct. ``notable_one_key`` / ``notable_key`` let a module supply its
-    own "the most notable ..." phrasing. Returns ``""`` when there is nothing to say at this level.
+    ``noun`` is what the items are: "correlations", "comparisons", "pairs" or "predictors" (see the
+    ``verbal.noun`` and ``verbal.single`` texts). ``notable_one_key`` / ``notable_key`` let a module
+    supply its own "the most notable ..." phrasing. A single item gets a plain sentence at every
+    level ("all" / "none" would be odd). Returns ``""`` when there is nothing to say at this level.
     """
     level = prose_detail_from(detail)
     if level == ProseDetail.NONE or not items:
         return ""
 
     n = len(items)
+    if n == 1:
+        outcome = "significant" if items[0].significant else "not_significant"
+        return t(f"verbal.single.{noun}.{outcome}", item=_render(items[0]))
+
+    noun_nom, noun_gen = t(f"verbal.noun.{noun}.nom"), t(f"verbal.noun.{noun}.gen")
     sig = [it for it in items if it.significant]
     nonsig = [it for it in items if not it.significant]
     notable = [it for it in sig if it.notable]
@@ -126,20 +130,27 @@ def summarize(
             return t("verbal.compact.none", noun=noun_gen)
         return t(notable_one_key, items=_render(_top(pool, 1)[0]))
 
-    # KEY: the outstanding (notable) subset only.
+    # KEY: the outstanding few (notable first, else the strongest significant).
     if level == ProseDetail.KEY:
-        if not notable:
-            return t("verbal.compact.key_none_notable", noun=noun_gen)
-        return _notable_clause(notable, notable_one_key, notable_key)
+        if not sig:
+            return t("verbal.compact.none", noun=noun_gen)
+        return _notable_clause(notable or sig, notable_one_key, notable_key)
 
-    # SIGNIFICANT / FULL share the significant-results summary; FULL then appends the rest.
-    text = _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable_one_key, notable_key)
-    if level == ProseDetail.FULL and nonsig and k != 0 and k != n:
+    # SIGNIFICANT / FULL share the significant-results summary; FULL then appends the rest, unless
+    # "all ... except X" has already named them (there X gets its statistics instead).
+    full = level == ProseDetail.FULL
+    text = _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable_one_key, notable_key, full)
+    if full and nonsig and k != 0 and not _named_as_exceptions(nonsig, k, n):
         text += t("verbal.compact.remaining_nonsig", noun=noun_gen, items=_render_many(nonsig))
     return text
 
 
-def _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable_one_key, notable_key) -> str:
+def _named_as_exceptions(nonsig, k, n) -> bool:
+    """Whether the non-significant results fit into "all ... except X, Y" (a couple, and a minority)."""
+    return len(nonsig) <= _EXCEPT_MAX and k > n / 2
+
+
+def _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable_one_key, notable_key, full) -> str:
     """The compacted summary of which results were significant (used by SIGNIFICANT and FULL)."""
     if k == 0:
         return t("verbal.compact.none", noun=noun_gen)
@@ -150,9 +161,8 @@ def _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable
     if k == n:
         return t("verbal.compact.all", noun=noun_nom) + notable_clause()
 
-    # All but a couple -> "all ... except X, Y" (only when the significant ones are the majority).
-    if len(nonsig) <= _EXCEPT_MAX and k > n / 2:
-        exceptions = smart_comma_join([it.label for it in nonsig])
+    if _named_as_exceptions(nonsig, k, n):
+        exceptions = _render_many(nonsig) if full else smart_comma_join([it.label for it in nonsig])
         return t("verbal.compact.all_except", noun=noun_nom, exceptions=exceptions) + notable_clause()
 
     # Few significant -> list them individually (APA in full), no separate "most notable" tail.

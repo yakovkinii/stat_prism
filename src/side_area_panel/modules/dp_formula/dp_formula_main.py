@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,17 +16,55 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import ast
 import logging
+import re
 
 import numpy as np
 import pandas as pd
+from pandas.api.types import is_numeric_dtype
+from pandas.errors import UndefinedVariableError
 
+from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import DataColumn
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.utility import unique_name
 from src.side_area_panel.modules.dp_formula.dp_formula_result import FormulaResult
 from src.side_area_panel.modules.dp_formula.dp_formula_ui import Elements
+
+# What a formula may call on a column. A project file can come from someone else and its formulas run
+# when it is opened, so anything outside calculations (writing files, running code) is refused.
+_COLUMN_METHODS = frozenset(
+    """abs add all any astype between ceil clip contains count cummax cummin cumprod cumsum date day dayofweek
+    dayofyear days diff div dt endswith eq extract fillna find floor floordiv ge get gt hour isin isna isnull
+    kurt le len lower lstrip lt mask max mean median min minute mod month mul ne notna notnull nunique
+    pad pct_change pow prod quantile quarter rank replace round rstrip second sem shift skew slice
+    startswith std str strip sub sum title total_seconds upper var weekday where year zfill""".split()
+)
+
+
+def formula_problem(formula: str, column_names) -> str:
+    """Why a formula cannot run, or "" when it only calculates with columns."""
+    without_text = re.sub(r"'[^'`]*'|\"[^\"`]*\"", " ", formula)
+    for name in re.findall(r"`([^`]+)`", without_text):
+        if name not in column_names:
+            return f"There is no column named '{name}'."
+    bare = re.sub(r"'[^']*'|\"[^\"]*\"|`[^`]*`", " name ", formula)
+    if "@" in bare:
+        return "The @ sign is not allowed in a formula."
+    if "`" in bare:
+        return "A backtick (`) is missing: put one before and one after the column name."
+    try:
+        statements = ast.parse(bare.strip()).body
+    except SyntaxError:
+        return "The formula is not complete or has a typing mistake. Check the brackets, signs and column names."
+    if len(statements) != 1 or not isinstance(statements[0], ast.Expr):
+        return "Enter one expression without an equals sign, e.g. price * 2. To compare values use ==."
+    for node in ast.walk(statements[0]):
+        if isinstance(node, ast.Attribute) and node.attr not in _COLUMN_METHODS:
+            return f"'.{node.attr}' cannot be used in a formula."
+    return ""
 
 
 @log_function
@@ -41,25 +79,52 @@ def dp_formula_main(elements: Elements, result: FormulaResult, update):
     result.data = new_data
     result.error_message = ""
     result.warnings = []
+    result.notes = []
 
     # The formula field is multiline (for readability); flatten newlines to spaces before eval.
     formula = (cfg.formula or "").replace("\r", " ").replace("\n", " ").strip()
     new_name_raw = (cfg.new_name or "").strip()
     if not new_name_raw:
         elements.new_name.set_alert()
-        result.error_message = "Enter a name for the new column."
+        result.set_incomplete("Enter a name for the new column.")
         return result
     if not formula:
         elements.formula.set_alert()
-        result.error_message = "Enter a formula."
+        result.set_incomplete("Enter a formula.")
+        return result
+
+    problem = formula_problem(formula, new_data.column_names())
+    if problem:
+        elements.formula.set_alert()
+        result.error_message = problem
         return result
 
     df = new_data.get_dataframe()
     try:
         evaluated = df.eval(formula)
+    except UndefinedVariableError as error:
+        elements.formula.set_alert()
+        name = str(error).split("'")[1]
+        result.error_message = (
+            f"There is no column named '{name}'. Put names with spaces or symbols in backticks, e.g. `my column`."
+        )
+        return result
+    except TypeError as error:
+        logging.info("Formula: %s", error)
+        elements.formula.set_alert()
+        used = set(re.findall(r"`([^`]+)`", formula)) | set(re.findall(r"\w+", formula))
+        text_columns = [f"'{name}'" for name in df.columns if name in used and not is_numeric_dtype(df[name])]
+        result.error_message = "The formula cannot calculate with text." + (
+            f" Set these columns to Numeric in Preprocess first: {', '.join(text_columns)}." if text_columns else ""
+        )
+        return result
     except Exception as e:
         elements.formula.set_alert()
         result.error_message = f"Could not evaluate the formula: {e}"
+        return result
+    if hasattr(evaluated, "__len__") and not isinstance(evaluated, str) and len(evaluated) != len(df):
+        elements.formula.set_alert()
+        result.error_message = "The formula must give one value per row, or a single value for all rows."
         return result
 
     # eval may return a scalar (e.g. a constant expression); broadcast it to a full column.
@@ -82,6 +147,10 @@ def dp_formula_main(elements: Elements, result: FormulaResult, update):
     else:
         new_data.add_column_first(new_column)
 
+    if "+" in formula and new_column.column_type == ColumnType.NOMINAL:
+        result.set_note(
+            "The result is text: + joins text values. To add numbers, set the columns to Numeric in Preprocess first."
+        )
     result.data = new_data
     logging.info("Formula column %s added", new_name)
     return result

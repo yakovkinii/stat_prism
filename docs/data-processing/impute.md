@@ -7,4 +7,6 @@ Fills missing cells in the selected columns, or removes rows that have missing v
 - **Constant value**: a value you supply.
 - **Remove rows**: drops rows missing any selected column.
 
-"Missing" captures both blank strings and true `NaN`.
+Both blank text and missing numbers count as missing. **Mean** and **Median** need numbers: a column
+with other answers in it is left as it is, and the step shows a note. In a numeric column the constant
+must be a number too.

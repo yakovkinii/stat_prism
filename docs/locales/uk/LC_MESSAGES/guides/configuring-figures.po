@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-26 15:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,118 +19,156 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../guides/configuring-figures.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:1
 msgid "Adjusting figures"
 msgstr "Налаштування графіків"
 
-#: ../../guides/configuring-figures.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:3
 msgid ""
 "Every figure in StatPrism is adjustable; the default appearance can be "
 "changed. This guide shows where the controls are and how to correct the "
 "most common problem: text that overlaps."
 msgstr ""
-"Кожен графік у StatPrism можна налаштувати; вигляд за замовчуванням можна "
-"змінити. Цей гайд показує, де розташовані елементи керування і як "
+"Кожен графік у StatPrism можна налаштувати; вигляд за замовчуванням можна"
+" змінити. Цей гайд показує, де розташовані елементи керування і як "
 "виправити найпоширенішу проблему: текст, що перекривається."
 
-#: ../../guides/configuring-figures.md:6
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:6
 msgid "Where the settings are"
 msgstr "Де розташовані налаштування"
 
-#: ../../guides/configuring-figures.md:8
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:8
 msgid ""
-"Click a **figure** (or select its tab on a result card). Its **settings**"
-" appear in the panel on the right. There is no code; the controls are "
-"sliders, dropdowns, checkboxes, and color pickers. Each change redraws "
-"the figure immediately."
+"Click a **figure** on a result card. Its **settings** appear in the panel"
+" on the right, on one page of sections that fold (click a section's "
+"name). Drag a slider for a rough value or type an exact one in the field "
+"next to it. Each change redraws the figure immediately, and a changed "
+"setting shows a small button that restores its default."
 msgstr ""
-"Натисніть на **графік** (або виберіть його вкладку на картці результату). "
-"Його **налаштування** з'являться на панелі праворуч. Коду немає; елементи "
-"керування – це повзунки, dropdown-и, checkbox-и та палітри кольорів. Кожна "
-"зміна одразу перемальовує графік."
+"Натисніть на **рисунок** на картці результату. Його **налаштування** "
+"з'являться на панелі праворуч, на одній сторінці з розділами, що "
+"згортаються (натисніть на назву розділу). Перетягніть повзунок для "
+"приблизного значення або введіть точне в поле поруч. Кожна зміна одразу "
+"перемальовує рисунок, а біля зміненого налаштування з'являється маленька "
+"кнопка, що повертає значення за замовчуванням."
 
-#: ../../guides/configuring-figures.md:12
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:13
 msgid "What you can change"
 msgstr "Що можна змінити"
 
-#: ../../guides/configuring-figures.md:14
-msgid "The exact controls depend on the figure, but you will usually find:"
-msgstr "Конкретні елементи керування залежать від графіка, але зазвичай ви знайдете:"
-
-#: ../../guides/configuring-figures.md:16
-msgid ""
-"**Colors**: line, bar, and point colors, the frame/text color, and the "
-"background."
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:15
+msgid "Only the controls that affect the figure are shown. You will usually find:"
 msgstr ""
-"**Кольори**: кольори ліній, стовпців та точок, колір рамки/тексту і тло."
+"Показано лише ті елементи керування, що впливають на цей рисунок. "
+"Зазвичай це:"
 
-#: ../../guides/configuring-figures.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:17
 msgid ""
-"**Font sizes**: separate sliders for the title, axis titles, tick labels,"
-" and legend."
+"**Style**: ready-made looks (*Default*, *Strict*, *Dark*, and *Grayscale*"
+" for black-and-white print)."
 msgstr ""
-"**Розміри шрифту**: окремі повзунки для заголовка, назв осей, підписів "
-"поділок та легенди."
+"**Style**: готові варіанти вигляду (*Default*, *Strict*, *Dark* і "
+"*Grayscale* для чорно-білого друку)."
 
-#: ../../guides/configuring-figures.md:18
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:18
 msgid ""
-"**Axis titles and labels**: type your own axis titles; rotate the x-axis "
-"labels; number the categories instead of naming them."
+"**Colors and lines**: one row per group. Click its color to change it, or"
+" the row to set line width, line style, opacity, and point size."
 msgstr ""
-"**Назви та підписи осей**: впишіть власні назви осей; поверніть підписи осі "
-"x; пронумеруйте категорії замість того, щоб називати їх."
+"**Colors and lines**: по одному рядку на групу. Натисніть на колір, щоб "
+"змінити його, або на рядок, щоб задати товщину та стиль лінії, "
+"непрозорість і розмір точок."
 
-#: ../../guides/configuring-figures.md:20
-msgid "**Line thickness, point size, transparency**: for scatter/line/box plots."
-msgstr "**Товщина ліній, розмір точок, прозорість**: для діаграм розсіювання, лінійних графіків та box-плотів."
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:20
+msgid "**Text**: the titles, their font sizes, and the text color."
+msgstr "**Text**: назви, розміри їхніх шрифтів і колір тексту."
 
-#: ../../guides/configuring-figures.md:21
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:21
 msgid ""
-"**Overall size and shape**: a **Plot Size** slider (bigger for a report, "
-"smaller to fit) and an **Aspect** slider (taller vs. wider)."
+"**Axes**: minimum, maximum, and tick step for X and Y (blank means "
+"automatic), label rotation, numbers instead of category names, and grid "
+"lines."
 msgstr ""
-"**Загальний розмір і форма**: повзунок **Plot Size** (більший для звіту, "
-"менший, щоб вмістити) та повзунок **Aspect** (вищий чи ширший)."
+"**Axes**: мінімум, максимум і крок поділок для X та Y (порожнє поле "
+"означає автоматичний вибір), поворот підписів, числа замість назв "
+"категорій і лінії сітки."
 
-#: ../../guides/configuring-figures.md:23
-msgid "**Gridlines, frame, margins** and more."
-msgstr "**Лінії сітки, рамка, поля** та інше."
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:23
+msgid ""
+"**Size**: the **Width**, the **Height / width** ratio (taller vs. wider),"
+" and the margin."
+msgstr ""
+"**Size**: ширина **Width**, співвідношення **Height / width** (вищий чи "
+"ширший рисунок) і поле навколо нього."
 
-#: ../../guides/configuring-figures.md:25
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:24
+msgid "**Frame and background**."
+msgstr "**Frame and background**: рамка й тло."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:26
+msgid ""
+"Heatmaps, pie charts, and rose plots also have a **color scale**. The "
+"scales marked with an eye stay readable for people with color-vision "
+"deficiency."
+msgstr ""
+"Heatmap, pie-діаграми та rose-плоти мають також **колірну шкалу**. Шкали,"
+" позначені оком, залишаються розбірливими для людей із порушеннями "
+"сприйняття кольору."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:29
+msgid "Making all figures look the same"
+msgstr "Однаковий вигляд усіх рисунків"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:31
+msgid ""
+"Set up one figure, then click **Apply to all plots...** in its **Style** "
+"section and choose this study or the whole project. Colors, fonts, sizes,"
+" and lines are copied; titles and axis limits are not. **Undo** next to "
+"the button gives the other figures their previous look back until you "
+"leave the figure."
+msgstr ""
+"Налаштуйте один рисунок, а потім натисніть **Apply to all plots...** у "
+"його розділі **Style** і виберіть це дослідження або весь проєкт. "
+"Копіюються кольори, шрифти, розміри та лінії; назви й межі осей – ні. "
+"**Undo** поруч із кнопкою повертає іншим рисункам попередній вигляд, доки"
+" ви не залишите цей рисунок."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:35
 msgid "Fixing overlapping or cut-off text"
 msgstr "Виправлення тексту, що перекривається або обрізається"
 
-#: ../../guides/configuring-figures.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:37
 msgid ""
 "If labels overlap or run off the edge – usually because you have many "
 "columns or long column names –  this can usually be corrected by "
 "adjusting one or two settings:"
 msgstr ""
 "Якщо підписи перекриваються або виходять за край – зазвичай через велику "
-"кількість колонок чи довгі назви колонок – це здебільшого можна виправити, "
-"змінивши одне-два налаштування:"
+"кількість колонок чи довгі назви колонок – це здебільшого можна "
+"виправити, змінивши одне-два налаштування:"
 
-#: ../../guides/configuring-figures.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:40
 msgid ""
 "**Rotate the x-axis labels** (upright labels take far less width). "
 "Heatmaps and contingency tables already do this by default."
 msgstr ""
 "**Поверніть підписи осі x** (вертикальні підписи займають значно менше "
-"ширини). Heatmap-и та таблиці спряженості вже роблять це за замовчуванням."
+"ширини). Heatmap-и та таблиці спряженості вже роблять це за "
+"замовчуванням."
 
-#: ../../guides/configuring-figures.md:32
-msgid "**Shrink the tick-label font** with its slider."
-msgstr "**Зменшіть шрифт підписів поділок** за допомогою відповідного повзунка."
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:42
+msgid "**Reduce the Axis label size**."
+msgstr "**Зменшіть Axis label size**."
 
-#: ../../guides/configuring-figures.md:33
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:43
 msgid ""
-"**Make the figure bigger** with **Plot Size**, or change its **Aspect** "
-"to give the labels room."
+"**Make the figure wider** with **Width**, or change **Height / width** to"
+" give the labels room."
 msgstr ""
-"**Збільшіть графік** за допомогою **Plot Size** або змініть його "
-"**Aspect**, щоб дати підписам простір."
+"**Зробіть рисунок ширшим** за допомогою **Width** або змініть **Height / "
+"width**, щоб дати підписам простір."
 
-#: ../../guides/configuring-figures.md:34
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:44
 #, python-brace-format
 msgid ""
 "**Shorten long names**: either turn on **Trim long labels** (on "
@@ -142,17 +179,27 @@ msgstr ""
 "heatmap-ах), спершу перейменуйте колонки (див. {doc}`organizing-data`), "
 "або пронумеруйте категорії та читайте ключ під графіком."
 
-#: ../../guides/configuring-figures.md:38
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:46
+msgid ""
+"**Line up the names on a heatmap**: with long questions, **Left-align row"
+" labels** starts them all at the same position, which is easier to read "
+"when only some of them are trimmed."
+msgstr ""
+"**Вирівняйте назви на heatmap-і**: якщо запитання довгі, **Left-align row"
+" labels** починає всі назви з однієї позиції; так їх легше читати, коли "
+"скорочено лише деякі."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:50
 msgid ""
 "Nothing you change here affects your data or your numbers, only how the "
-"figure is drawn. Each setting has a reset button that restores its "
-"default."
+"figure is drawn. The button at the top of the panel restores all defaults"
+" at once."
 msgstr ""
-"Ніщо з того, що ви тут змінюєте, не впливає на ваші дані чи числа – лише на "
-"те, як намальовано графік. Кожне налаштування має кнопку скидання, що "
-"відновлює його значення за замовчуванням."
+"Ніщо з того, що ви тут змінюєте, не впливає на ваші дані чи числа – лише "
+"на те, як намальовано рисунок. Кнопка вгорі панелі повертає всі значення "
+"за замовчуванням одразу."
 
-#: ../../guides/configuring-figures.md:42
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/configuring-figures.md:54
 #, python-brace-format
 msgid ""
 "Adjust the figure until it looks right, then copy or export it (see {doc"
@@ -160,87 +207,4 @@ msgid ""
 msgstr ""
 "Налаштовуйте графік, доки він не матиме потрібного вигляду, а потім "
 "скопіюйте або експортуйте його (див. {doc}`exporting-results`)."
-
-#~ msgid "Making your figures look right"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Every figure in StatPrism is adjustable"
-#~ " — you don't have to accept the"
-#~ " default look. This guide shows where"
-#~ " the controls are and how to "
-#~ "fix the most common problem: text "
-#~ "that overlaps."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Click a **figure** (or select its "
-#~ "tab on a result card). Its "
-#~ "**settings** appear in the panel on "
-#~ "the right. There's no code — just"
-#~ " sliders, dropdowns, checkboxes, and color"
-#~ " pickers. Change one and the figure"
-#~ " redraws immediately, so it's safe to"
-#~ " experiment."
-#~ msgstr ""
-
-#~ msgid "The exact controls depend on the figure, but you'll usually find:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Colors** — line, bar, and point "
-#~ "colors, the frame/text color, and the"
-#~ " background."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Font sizes** — separate sliders for"
-#~ " the title, axis titles, tick labels,"
-#~ " and legend."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Axis titles and labels** — type "
-#~ "your own axis titles; rotate the "
-#~ "x-axis labels; number the categories "
-#~ "instead of naming them."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Line thickness, point size, transparency**"
-#~ " — for scatter/line/box plots."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Overall size and shape** — a "
-#~ "**Plot Size** slider (bigger for a "
-#~ "report, smaller to fit) and an "
-#~ "**Aspect** slider (taller vs. wider)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "If labels overlap or run off the"
-#~ " edge — usually because you have "
-#~ "many columns or long column names "
-#~ "— you can almost always fix it "
-#~ "by tweaking a setting or two:"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Shorten long names** — either turn "
-#~ "on **Trim long labels** (on heatmaps),"
-#~ " rename the columns first (see {doc"
-#~ "}`organizing-data`), or number the "
-#~ "categories and read the key beneath "
-#~ "the figure."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Nothing you change here affects your "
-#~ "data or your numbers — only how"
-#~ " the figure is drawn. If you "
-#~ "make a mess, the reset button on"
-#~ " a setting puts it back to its"
-#~ " default."
-#~ msgstr ""
 

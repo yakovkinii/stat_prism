@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -17,6 +17,7 @@
 
 
 import configparser
+import json
 import os
 from pathlib import Path
 
@@ -121,6 +122,29 @@ def read_plot_theme(fallback: str = "Default") -> str:
     return read_ui_value("plot_theme", fallback)
 
 
+_MAX_RECENT_FILES = 8
+
+
+def read_recent_files() -> list:
+    """Recently opened or saved files that still exist, latest first."""
+    try:
+        paths = json.loads(read_ui_value("recent_files", "[]"))
+    except ValueError:  # edited by hand
+        return []
+    return [path for path in paths if os.path.exists(path)]
+
+
+def write_recent_files(paths) -> None:
+    # "%" starts a reference to another setting in the ini format, so it is stored doubled.
+    write_ui_value("recent_files", json.dumps(paths).replace("%", "%%"))
+
+
+def add_recent_file(path: str) -> None:
+    path = os.path.abspath(path)
+    others = [p for p in read_recent_files() if os.path.normcase(p) != os.path.normcase(path)]
+    write_recent_files([path, *others][:_MAX_RECENT_FILES])
+
+
 def read_ui_scale(default: float = 1.0) -> float:
     """The user's UI zoom factor (applied via QT_SCALE_FACTOR at startup). Clamped to a sane range;
     an unreadable/garbage value falls back to the default."""
@@ -138,3 +162,24 @@ def read_auto_recalculate(default: bool = False) -> bool:
     if value == "false":
         return False
     return default  # unrecognized value in the ini -> fall back to the default
+
+
+# Inline data-table reveal behavior. When a raw-data card (file import / new project) or a
+# data-processing step is created, its table can auto-open so the data is visible at once, and
+# the other table cards can auto-collapse so only the relevant one stays open.
+_TABLE_AUTOOPEN_VALUES = ("both", "raw", "none")  # new DP + raw / only raw / never
+_TABLE_AUTOCOLLAPSE_VALUES = ("open", "auto", "none")  # on any open / on auto-open only / never
+
+
+def read_table_autoopen(default: str = "both") -> str:
+    """Which newly-created table cards auto-open: 'both' (raw data + data-processing),
+    'raw' (only raw-data imports), or 'none'."""
+    value = read_ui_value("table_autoopen", default).strip().lower()
+    return value if value in _TABLE_AUTOOPEN_VALUES else default
+
+
+def read_table_autocollapse(default: str = "auto") -> str:
+    """When other table cards collapse: 'open' (whenever any card is opened, manual included),
+    'auto' (only when a card is auto-opened on creation), or 'none'."""
+    value = read_ui_value("table_autocollapse", default).strip().lower()
+    return value if value in _TABLE_AUTOCOLLAPSE_VALUES else default

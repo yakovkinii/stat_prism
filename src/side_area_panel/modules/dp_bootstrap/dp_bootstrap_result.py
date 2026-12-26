@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -24,38 +24,41 @@ from src.side_area_panel.modules.common.result.registry import BaseResult
 _METHODOLOGY = (
     "<b>Bootstrap sensitivity</b><br>"
     "Appends synthetic ('bootstrap') rows to the dataset so you can probe how sensitive a "
-    "downstream analysis is to extra observations. The original rows are kept unchanged. For "
-    "each selected column you choose the pool of possible values (the existing rows, or a "
+    "downstream analysis is to extra observations. The original rows are kept unchanged. Tick the "
+    "columns to bootstrap; for each, choose the pool of possible values (the existing rows, or a "
     "custom comma-separated list) and how new values are drawn from that pool: "
     "<i>Empirical</i> (resamples the existing values, matching their frequencies), "
     "<i>Uniform</i> (each possible value equally likely), or <i>Normal</i> with a given μ and σ "
     "(ordinal/numeric only; μ and σ default to the column's own mean and SD when left blank). "
-    "Columns that are not selected receive empty/NA values in the new rows, and the ID column "
+    "Columns that are not ticked receive empty/NA values in the new rows, and the ID column "
     "gets fresh unique identifiers. Column names, types and colours are never changed; an "
     "ordinal column's category order is rebuilt only when a custom list introduces new values. "
     "Use a fixed random seed to make the generated rows reproducible."
     "<br><br>"
-    "<b>Correlated bootstrapping.</b> An optional <i>reference</i> (anchor) column is sampled "
-    "first and independently. <i>Drivers</i> are then sampled to correlate with the reference, "
-    "and the remaining <i>columns</i> to correlate with either the reference or a chosen driver "
-    "(each with one target and one coefficient ρ; leave ρ blank or 0, or pick "
-    "&lsquo;(independent)&rsquo;, for no correlation). Correlation is induced by a "
-    "Gaussian-copula / rank-matching scheme: each column's values are drawn from its own "
-    "marginal exactly as above, then reordered to follow a latent normal that is blended toward "
-    "the target's latent by ρ. This preserves each column's marginal distribution while inducing "
-    "an approximate <i>rank</i> (Spearman-like) correlation that works across numeric, ordinal "
-    "and nominal columns. The achieved correlation is therefore approximate, not the exact "
-    "Pearson value &mdash; the realized correlations measured on the new rows are reported below."
+    "<b>Correlated bootstrapping.</b> Each bootstrapped column may optionally be set to correlate "
+    "with another bootstrapped column (one target and one coefficient ρ; leave ρ blank or 0, or "
+    "pick &lsquo;(independent)&rsquo;, for no correlation). Targets may chain (A correlates with B, "
+    "B with C); the columns are sampled in an order that builds each target before the columns that "
+    "depend on it, and a chain that would form a loop has the offending link dropped. Correlation "
+    "is induced by a Gaussian-copula / rank-matching scheme: each column's values are drawn from "
+    "its own marginal exactly as above, then reordered to follow a latent normal that is blended "
+    "toward the target's latent. This preserves each column's marginal distribution while inducing "
+    "a <i>rank</i> (Spearman-like) correlation that works across numeric, ordinal and nominal "
+    "columns. ρ is read as the target on the <i>realized</i> rank correlation: because snapping to "
+    "a few discrete categories shrinks a correlation, the latent blend is calibrated upward so the "
+    "achieved value matches ρ. When the columns are too coarse to reach the requested ρ (e.g. a "
+    "strong correlation between two two-category columns), the achievable maximum is used instead. "
+    "The realized correlations measured on the new rows are reported below (with a warning when one "
+    "falls well short of the request)."
 )
 
 
 @attrs.define
 class BootstrapStudyConfig:
     data_source = attrs.field(default=None)
-    column_selector = attrs.field(default=None)
     n_rows = attrs.field(default=None)
     seed = attrs.field(default=None)
-    column_configs = attrs.field(default=None)
+    column_configs = attrs.field(default=None)  # per-column specs: include, value pool, draw, correlation
 
 
 class BootstrapResult(BaseResult):
@@ -79,18 +82,13 @@ class BootstrapResult(BaseResult):
 
     def update_description(self):
         cfg = self.config
-        selector = cfg.column_selector or []
-        regular = list(selector[0]) if len(selector) > 0 and selector[0] else []
-        drivers = list(selector[1]) if len(selector) > 1 and selector[1] else []
-        reference_list = list(selector[2]) if len(selector) > 2 and selector[2] else []
-        reference = reference_list[0] if reference_list else None
+        configs = cfg.column_configs or []
+        included = [s["column"] for s in configs if isinstance(s, dict) and s.get("include") and s.get("column")]
         n_rows = cfg.n_rows if cfg.n_rows is not None else 0
         lines = [
             f"Rows to add: {n_rows}",
             f"Seed: {cfg.seed if cfg.seed is not None else 0}",
-            f"Reference: {reference if reference else '(none)'}",
-            f"Drivers: {', '.join(drivers) if drivers else '(none)'}",
-            f"Columns: {', '.join(regular) if regular else '(none)'}",
+            f"Bootstrapped columns: {', '.join(included) if included else '(none)'}",
         ]
         lines.extend(getattr(self, "realized_lines", []) or [])
         self.description = "<br>".join(lines)

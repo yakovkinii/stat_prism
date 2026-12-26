@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 00:10+0100\n"
+"POT-Creation-Date: 2026-12-25 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,27 +19,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../data-processing/response-quality.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:1
 msgid "Response quality"
 msgstr "Якість відповідей"
 
-#: ../../data-processing/response-quality.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:3
 msgid ""
 "Screens respondents for **careless or low-quality answering** on the "
-"selected questions and flags them for removal – the survey-data "
-"equivalent of the outlier steps, but aimed at *how* someone answered "
-"rather than at extreme values."
+"selected questions and flags them for review – the survey-data equivalent"
+" of the outlier steps, but aimed at *how* someone answered rather than at"
+" extreme values."
 msgstr ""
 "Перевіряє респондентів на **недбале відповідання чи відповіді низької "
-"якості** за вибраними запитаннями і позначає їх для видалення – аналог "
-"кроків видалення викидів для даних опитування, але націлений на те, *як* "
-"людина відповідала, а не на екстремальні значення."
+"якості** за вибраними запитаннями і позначає їх для перегляду – аналог "
+"кроку *Outliers* для даних опитування, але націлений на те, *як* людина "
+"відповідала, а не на екстремальні значення."
 
-#: ../../data-processing/response-quality.md:7
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:7
 msgid "Pick the questions to inspect and a **Check**:"
 msgstr "Виберіть запитання для перевірки та **Check**:"
 
-#: ../../data-processing/response-quality.md:9
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:9
 #, python-format
 msgid ""
 "**Long string** *(default)*: the longest run of identical *consecutive* "
@@ -48,110 +47,68 @@ msgid ""
 "straightlining down a grid)."
 msgstr ""
 "**Long string** *(за замовчуванням)*: найдовша послідовність однакових "
-"*підряд* розташованих відповідей охоплює щонайменше **Flag at % of items** "
-"запитань (класичний long-string (послідовність однакових відповідей) вздовж "
-"сітки)."
+"*підряд* розташованих відповідей охоплює щонайменше **Flag at % of "
+"items** запитань (класичний long-string (послідовність однакових "
+"відповідей) вздовж сітки)."
 
-#: ../../data-processing/response-quality.md:11
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:11
 msgid ""
 "**Duplicate entries**: rows that repeat an earlier row across the "
 "selected questions (the first occurrence is kept). Ignores the threshold "
 "below."
 msgstr ""
-"**Duplicate entries**: рядки, що повторюють попередній рядок за вибраними "
-"запитаннями (перше входження зберігається). Ігнорує поріг нижче."
+"**Duplicate entries**: рядки, що повторюють попередній рядок за вибраними"
+" запитаннями (перше входження зберігається). Ігнорує поріг нижче."
 
-#: ../../data-processing/response-quality.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:13
 msgid ""
 "**High missingness**: the respondent left at least that share of the "
 "selected items blank."
 msgstr ""
-"**High missingness**: респондент залишив порожньою щонайменше вказану частку "
-"вибраних пунктів."
+"**High missingness**: респондент залишив порожньою щонайменше вказану "
+"частку вибраних пунктів."
 
-#: ../../data-processing/response-quality.md:14
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:14
 msgid ""
 "**Low variability**: the respondent's single most-common answer covers at"
 " least that share of the items (little variation across questions, even "
 "if not consecutive)."
 msgstr ""
 "**Low variability**: єдина найчастіша відповідь респондента охоплює "
-"щонайменше вказану частку пунктів (мала варіація між запитаннями, навіть якщо "
-"вони не підряд)."
+"щонайменше вказану частку пунктів (мала варіація між запитаннями, навіть "
+"якщо вони не підряд)."
 
-#: ../../data-processing/response-quality.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:17
 #, python-format
 msgid ""
 "The **Flag at % of items** control is shared by the three percentage-"
 "based checks (for example, `50` flags a respondent when half the items "
 "are involved); it does not affect *Duplicate entries*."
 msgstr ""
-"Елемент керування **Flag at % of items** є спільним для трьох перевірок на "
-"основі відсотків (наприклад, `50` позначає респондента, коли задіяна "
+"Елемент керування **Flag at % of items** є спільним для трьох перевірок "
+"на основі відсотків (наприклад, `50` позначає респондента, коли задіяна "
 "половина пунктів); він не впливає на *Duplicate entries*."
 
-#: ../../data-processing/response-quality.md:21
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:21
 msgid ""
-"Flagged rows are listed as checkboxes under **Remove:** (all ticked by "
-"default). Untick any to **keep** that respondent. Previewing the data "
-"shows the rows that will be removed in **red**, and the step is "
-"toggleable from the card – so you can compare results with and without "
-"the cleaning."
+"Flagged respondents are listed with the reason, for example *12 of 17 "
+"identical in a row*. **Nobody is removed until you tick them**; **All** "
+"ticks the whole list. Previewing the data shows the rows that will be "
+"removed in **red**, and the step is toggleable from the card – so you can"
+" compare results with and without the cleaning."
 msgstr ""
-"Позначені рядки перелічені як checkbox під **Remove:** (усі позначені за "
-"замовчуванням). Зніміть позначку з будь-якого, щоб **залишити** того "
-"респондента. Попередній перегляд даних показує рядки, які буде видалено, "
-"**червоним**, а крок можна вмикати й вимикати з картки – тож ви можете "
-"порівняти результати з очищенням і без нього."
+"Позначених респондентів перелічено разом із причиною, наприклад *12 of 17"
+" identical in a row*. **Нікого не вилучають, доки ви не поставите "
+"позначку**; **All** позначає весь список. Попередній перегляд даних "
+"показує рядки, які буде вилучено, **червоним**, а крок можна вмикати й "
+"вимикати з картки – тож ви можете порівняти результати з очищенням і без "
+"нього."
 
-#~ msgid ""
-#~ "Screens respondents for **careless or "
-#~ "low-quality answering** on the selected "
-#~ "questions and flags them for removal "
-#~ "— the survey-data equivalent of "
-#~ "the outlier steps, but aimed at "
-#~ "*how* someone answered rather than at"
-#~ " extreme values."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Long string** *(default)* — the "
-#~ "longest run of identical *consecutive* "
-#~ "answers covers at least **Flag at "
-#~ "% of items** of the questions "
-#~ "(classic straightlining down a grid)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Duplicate entries** — rows that repeat"
-#~ " an earlier row across the selected"
-#~ " questions (the first occurrence is "
-#~ "kept). Ignores the threshold below."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**High missingness** — the respondent "
-#~ "left at least that share of the"
-#~ " selected items blank."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Low variability** — the respondent's "
-#~ "single most-common answer covers at "
-#~ "least that share of the items "
-#~ "(little variation across questions, even "
-#~ "if not consecutive)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Flagged rows are listed as checkboxes"
-#~ " under **Remove:** (all ticked by "
-#~ "default). Untick any to **keep** that"
-#~ " respondent. Previewing the data shows "
-#~ "the rows that will be removed in"
-#~ " **red**, and the step is toggleable"
-#~ " from the card — so you can "
-#~ "compare results with and without the "
-#~ "cleaning."
-#~ msgstr ""
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/response-quality.md:26
+msgid ""
+"Projects saved before version 1.4.0 keep their old behavior: there every "
+"flagged respondent is removed except the unticked ones."
+msgstr ""
+"Проєкти, збережені до версії 1.4.0, зберігають стару поведінку: у них "
+"вилучаються всі позначені респонденти, крім тих, з яких знято позначку."
 

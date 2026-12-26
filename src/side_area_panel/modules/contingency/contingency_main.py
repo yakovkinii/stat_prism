@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,14 +22,20 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from src.common.constant import MDASH
 from src.common.decorators import log_function
 from src.common.translations import t
 from src.data.data import category_display_series
 from src.data.data_manager import DATA_MANAGER
-from src.side_area_panel.modules.common.prose import prose_enabled, prose_includes
+from src.side_area_panel.modules.common.prose import prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.result.plot_result import ContingencyPlot, PlotV2
-from src.side_area_panel.modules.common.utility import format_p_apa, format_p_apa_full, format_statistic_apa
+from src.side_area_panel.modules.common.utility import (
+    format_p_apa,
+    format_p_apa_prose,
+    format_r_apa,
+    format_statistic_apa,
+)
 from src.side_area_panel.modules.common.verbal.significance import significance_verbal
 from src.side_area_panel.modules.contingency.constant import PCT_COLUMN, PCT_NONE, PCT_ROW, PCT_TOTAL
 from src.side_area_panel.modules.contingency.contingency_result import ContingencyResult
@@ -61,9 +67,14 @@ def _build_counts_table(contingency_table: pd.DataFrame, col1: str, col2: str) -
     )
     table.add_title_row_apa(Row([Cell(col1)] + [Cell(c) for c in contingency_table.columns] + [Cell(total_str)]))
     for index, row in contingency_table.iterrows():
-        table.add_single_row_apa(Row([Cell(str(index))] + [Cell(c) for c in row] + [Cell(row.sum())]))
+        cells = [Cell(str(index), push_to_left=True)] + [Cell(c) for c in row] + [Cell(row.sum())]
+        table.add_single_row_apa(Row(cells))
     table.add_single_row_apa(
-        Row([Cell(total_str)] + [Cell(c) for c in contingency_table.sum()] + [Cell(contingency_table.sum().sum())])
+        Row(
+            [Cell(total_str, push_to_left=True)]
+            + [Cell(c) for c in contingency_table.sum()]
+            + [Cell(contingency_table.sum().sum())]
+        )
     )
     table.add_numeric_supplement(
         {
@@ -120,9 +131,11 @@ def _build_percent_table(contingency_table: pd.DataFrame, col1: str, col2: str, 
     )
     table.add_title_row_apa(Row([Cell(col1)] + [Cell(c) for c in ct.columns] + [Cell(total_str)]))
     for index, row in inner.iterrows():
-        cells = [Cell(str(index))] + [Cell(pct(v)) for v in row] + [Cell(pct(right_margin.loc[index]))]
+        cells = [Cell(str(index), push_to_left=True)] + [Cell(pct(v)) for v in row]
+        cells.append(Cell(pct(right_margin.loc[index])))
         table.add_single_row_apa(Row(cells))
-    bottom = [Cell(total_str)] + [Cell(pct(bottom_margin.loc[c])) for c in ct.columns] + [Cell(pct(100.0))]
+    bottom = [Cell(total_str, push_to_left=True)] + [Cell(pct(bottom_margin.loc[c])) for c in ct.columns]
+    bottom.append(Cell(pct(100.0)))
     table.add_single_row_apa(Row(bottom))
     table.add_numeric_supplement(
         {
@@ -136,10 +149,13 @@ def _build_percent_table(contingency_table: pd.DataFrame, col1: str, col2: str, 
     return table
 
 
-def _build_residuals_table(contingency_table: pd.DataFrame, expected, col1: str, col2: str) -> HTMLTableV2:
-    """Adjusted standardized residuals (Agresti/Haberman) for each cell. Cells whose
-    |residual| exceeds ~1.96 (bold) drive the significant association — a simple post-hoc
-    locating *where* the two variables depart from independence."""
+def _build_residuals_table(
+    contingency_table: pd.DataFrame, expected, col1: str, col2: str, threshold: float = _RESIDUAL_THRESHOLD
+) -> HTMLTableV2:
+    """Adjusted standardized residuals (Agresti/Haberman) for each cell. Cells whose |residual|
+    exceeds the flag threshold (bold) drive the significant association -- a simple post-hoc locating
+    *where* the two variables depart from independence. The threshold defaults to ~1.96 but can be
+    raised to a Bonferroni-adjusted critical value so that, across all cells, chance flags are rare."""
     ct = contingency_table
     observed = ct.to_numpy(dtype=float)
     expected = np.asarray(expected, dtype=float)
@@ -152,15 +168,15 @@ def _build_residuals_table(contingency_table: pd.DataFrame, expected, col1: str,
 
     table = HTMLTableV2(
         table_caption=t("contingency.residuals.caption", col1=col1, col2=col2),
-        table_note=t("contingency.residuals.note", z=f"{_RESIDUAL_THRESHOLD:.2f}"),
+        table_note=t("contingency.residuals.note", z=f"{threshold:.2f}"),
     )
     table.add_single_row_apa(Row([Cell(), Cell(col2, col_span=len(ct.columns), border_bottom=True, center=True)]))
     table.add_title_row_apa(Row([Cell(col1)] + [Cell(c) for c in ct.columns]))
     for i, index in enumerate(ct.index):
-        cells = [Cell(str(index))]
+        cells = [Cell(str(index), push_to_left=True)]
         for j in range(len(ct.columns)):
             value = adjusted[i, j]
-            flagged = abs(value) > _RESIDUAL_THRESHOLD
+            flagged = abs(value) > threshold
             cells.append(Cell(format_statistic_apa(value), is_bold=flagged))
         table.add_single_row_apa(Row(cells))
     table.add_numeric_supplement(
@@ -192,20 +208,28 @@ def _add_mcnemar_table(result, contingency_table, correction, prose_detail):
     arr = contingency_table.to_numpy()
     if contingency_table.shape == (2, 2):
         n_discordant = int(arr[0, 1] + arr[1, 0])
-        res = mcnemar(arr, exact=(n_discordant < 25), correction=correction)
+        exact = n_discordant < 25
+        res = mcnemar(arr, exact=exact, correction=correction)
         stat, p, dof = float(res.statistic), float(res.pvalue), 1
         name = t("contingency.mcnemar.name")
     else:
         res = SquareTable(arr).symmetry()
         stat, p, dof = float(res.statistic), float(res.pvalue), int(res.df)
+        exact = False
         name = t("contingency.mcnemar.name_bowker")
 
     table.add_title_row_apa(Row([Cell("&chi;<sup>2</sup>"), Cell("df"), Cell(t("contingency.col_pvalue"))]))
-    table.add_single_row_apa(Row([Cell(format_statistic_apa(stat)), Cell(str(dof)), Cell(format_p_apa(p))]))
+    # The exact test has no chi-square: its "statistic" is the smaller number of changed answers.
+    statistic = [MDASH, MDASH] if exact else [format_statistic_apa(stat), str(dof)]
+    table.add_single_row_apa(Row([Cell(value) for value in [*statistic, format_p_apa(p)]]))
+    if exact:
+        table.table_note = t("contingency.mcnemar.exact_note")
     table.add_numeric_supplement({"kind": "contingency_mcnemar", "stat": float(stat), "df": int(dof), "p": float(p)})
-    if prose_includes(prose_detail, p < 0.05, p < 0.05):
+    if prose_enabled(prose_detail):
         key = "contingency.mcnemar.significant" if p < 0.05 else "contingency.mcnemar.not_significant"
-        table.add_text(t(key, name=name, stats=f"χ²({dof}) = {format_statistic_apa(stat)}, {format_p_apa_full(p)}"))
+        chi2_text = f"χ²({dof}) = {format_statistic_apa(stat)}, {format_p_apa_prose(p)}"
+        exact_text = t("contingency.mcnemar.exact", p=format_p_apa_prose(p))
+        table.add_text(t(key, name=name, stats=exact_text if exact else chi2_text))
     result.update_and_add_element(table, "contingency mcnemar")
 
 
@@ -220,7 +244,8 @@ def recalculate_contingency_study(elements, result: ContingencyResult, update) -
     cols1 = cfg.column_selector[0]
     cols2 = cfg.column_selector[1]
     if not cols1 or not cols2:
-        return _fail(result, t("contingency.error.select_two"))
+        result.set_placeholder(t("contingency.error.select_two"))
+        return result
     col1, col2 = cols1[0], cols2[0]
     if col1 == col2:
         return _fail(result, t("contingency.error.distinct"))
@@ -315,47 +340,46 @@ def recalculate_contingency_study(elements, result: ContingencyResult, update) -
         values.append(Cell(significance_verbal(p)))
     if show_effect:
         header.append(Cell("&phi;" if is_2x2 else t("contingency.col_cramer")))
-        values.append(Cell(format_statistic_apa(cramer_v)))
+        values.append(Cell(format_r_apa(cramer_v)))
         if show_verbal:
             header.append(Cell(t("effect.col.magnitude")))
             values.append(Cell(cramer_interpretation))
     chi2_table.add_title_row_apa(Row(header))
     chi2_table.add_single_row_apa(Row(values))
 
-    # Written interpretation follows the "Verbal report" dropdown: at Full it is always shown,
-    # at the compact levels only when the association is significant.
-    if prose_includes(cfg.interpretation, p < 0.05, p < 0.05):
-        stats_str = f"&chi;<sup>2</sup>({dof}, N = {n}) = {format_statistic_apa(chi2)}, {format_p_apa_full(p)}"
+    # One test is one conclusion, so the text is the same at every report level.
+    if prose_enabled(cfg.interpretation):
+        stats_str = f"&chi;<sup>2</sup>({dof}, N = {n}) = {format_statistic_apa(chi2)}, {format_p_apa_prose(p)}"
+        effect_name = "&phi;" if is_2x2 else t("contingency.col_cramer")
+        effect_text = format_r_apa(cramer_v)
         if p < 0.05:
             chi2_text = t("contingency.significant", col1=col1, col2=col2, stats=stats_str)
         else:
+            # The effect size is only stated: calling a relationship "weak" would contradict the test.
+            stats_str += f", {effect_name} = {effect_text}" * show_effect
             chi2_text = t("contingency.not_significant", col1=col1, col2=col2, stats=stats_str)
 
-        if show_effect:
-            effect_name = "&phi;" if is_2x2 else t("contingency.col_cramer")
+        if show_effect and p < 0.05:
             chi2_text += " " + t(
                 "contingency.cramer_text",
                 name=effect_name,
-                v=f"{cramer_v:.2f}",
+                v=effect_text,
                 interpretation=cramer_interpretation,
                 col1=col1,
                 col2=col2,
             )
         chi2_table.add_text(chi2_text)
 
-    # For 2x2 tables that violate the expected-count assumption, report Fisher's exact
-    # test instead (the assumption itself is documented in the method's fine-print).
+    # For 2x2 tables that violate the expected-count assumption, report Fisher's exact test (the
+    # correct test when expected counts are low). The computation and its numeric supplement run
+    # whenever the assumption is violated, whatever the verbal report.
     low_expected_count = int((expected < 5).sum())
-    if is_2x2 and low_expected_count > 0 and prose_enabled(cfg.interpretation):
+    if is_2x2 and low_expected_count > 0:
         odds_ratio, fisher_p = stats.fisher_exact(contingency_table.to_numpy())
         chi2_supplement["fisher_odds"] = float(odds_ratio)
         chi2_supplement["fisher_p"] = float(fisher_p)
         chi2_table.add_text(
-            t(
-                "contingency.fisher_text",
-                odds=format_statistic_apa(odds_ratio),
-                p=format_p_apa_full(fisher_p),
-            )
+            t("contingency.fisher_text", odds=format_statistic_apa(odds_ratio), p=format_p_apa_prose(fisher_p))
         )
 
     chi2_table.add_numeric_supplement(chi2_supplement)
@@ -364,8 +388,15 @@ def recalculate_contingency_study(elements, result: ContingencyResult, update) -
     # ----- Post-hoc adjusted standardized residuals (only when the omnibus is significant) -----
     if cfg.post_hoc:
         if p < 0.05:
+            # Optional Bonferroni correction: raise the flag threshold to the critical value for
+            # alpha / (number of cells), so that across all cells a chance flag is rare.
+            threshold = _RESIDUAL_THRESHOLD
+            if getattr(cfg, "bonferroni_residuals", False):
+                n_cells = contingency_table.shape[0] * contingency_table.shape[1]
+                threshold = float(stats.norm.ppf(1 - (0.05 / n_cells) / 2)) if n_cells > 0 else _RESIDUAL_THRESHOLD
             result.update_and_add_element(
-                _build_residuals_table(contingency_table, expected, col1, col2), "contingency residuals"
+                _build_residuals_table(contingency_table, expected, col1, col2, threshold),
+                "contingency residuals",
             )
         else:
             chi2_table.add_text(t("contingency.residuals.not_significant"))

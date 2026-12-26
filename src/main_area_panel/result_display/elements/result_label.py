@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -39,12 +39,14 @@ class EditableTitle(QLineEdit):
     # exports/copy use it and it survives a refresh. The `suffix_fn` part (e.g. " [Data 3]") is
     # shown but dropped while editing and re-appended after. Frameless so it reads as plain text.
 
-    def __init__(self, parent, result_id, suffix_fn=None):
+    def __init__(self, parent, result_id, suffix_fn=None, on_rename=None):
         super().__init__(parent)
         self._result_id = result_id
         self._suffix_fn = suffix_fn or (lambda: "")
+        self._on_rename = on_rename or (lambda: None)
         self.setFont(Style.font_study_title)
         self.setFrame(False)
+        self.setTextMargins(-2, 0, 0, 0)  # undo QLineEdit's own inset, to line up with plain labels
         self.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.NoContextMenu)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         set_stylesheet(self, css(color=Style.Color.TitleBrand, background="transparent", border="none", padding="0"))
@@ -54,7 +56,7 @@ class EditableTitle(QLineEdit):
 
     def sizeHint(self):
         base = super().sizeHint()
-        return QtCore.QSize(self.fontMetrics().horizontalAdvance(self.text() or "") + 12, base.height())
+        return QtCore.QSize(self.fontMetrics().horizontalAdvance(self.text() or "") + 4, base.height())
 
     def _title(self) -> str:
         # .get: the card can be torn down (result removed) while the field still has focus.
@@ -74,11 +76,18 @@ class EditableTitle(QLineEdit):
     def focusOutEvent(self, event):
         result = RESULTS.get(self._result_id)
         text = self.text().strip()
-        if result is not None and text:
+        if result is not None and text and text != result.title:
             result.title = text
+            self._on_rename()
         super().focusOutEvent(event)
         self.setText(self._title() + self._suffix_fn())
         self.home(False)
+
+    def event(self, event):
+        if event.type() == QtCore.QEvent.Type.ShortcutOverride and event.key() == QtCore.Qt.Key.Key_Escape:
+            event.accept()  # cancels the edit here, instead of leaving the study (the window's Escape shortcut)
+            return True
+        return super().event(event)
 
     def keyPressEvent(self, event):
         key = event.key()

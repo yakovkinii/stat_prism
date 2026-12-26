@@ -2,31 +2,38 @@
 
 **A column I want is not offered in a selector.**
 : Selectors only show columns of a compatible type. Check the column's **type** in the data
-  viewer – for example, a numeric summary will not list a text column. Use **Transform Column**
-  to change a column's type (see {doc}`data-processing/transform`).
+  table – for example, a numeric summary will not list a text column. Use **Preprocess**
+  to change a column's type (see {doc}`data-processing/preprocess`).
 
 **My nominal variable will not go into a regression.**
 : Regression accepts only numeric/ordinal predictors. Convert the nominal column with
-  **One-hot encoding** first; then select the resulting 0/1 indicator columns. See
+  **One-Hot Encoding** first; then select the resulting 0/1 indicator columns. See
   {doc}`analyses/regression`.
 
-**A blank answer shows up as `nan`.**
-: Blank cells in **text** columns are read as the literal value `nan`; blanks in **numeric**
-  columns stay genuinely missing. Handle them with **Impute Missing** or remove them with
+**A category is called `—`.**
+: These are the blank answers of a text column. Fill them with **Impute Missing** or remove them with
   **Filter**. See {doc}`importing-data`.
 
-**A correlation cell is empty.**
+**A correlation cell shows a dash or is empty.**
 : If a variable has **no variance** (one repeated value), its correlation is undefined and
-  shown blank – a note explains this. Also, confidence intervals are only shown for Pearson
+  shown as a dash (—) – a note explains this. Also, confidence intervals are only shown for Pearson
   and Spearman; other coefficients legitimately show none.
 
 **My results did not change after I edited a cleaning step.**
 : Results read from a **data source**. With **Auto** they follow your latest step
   automatically; if you set a specific source, make sure it points where you intend.
 
+**A step I used before is not in the menu.**
+: Version 1.4.0 merged several steps into others; see {doc}`data-processing/retired-steps`. Projects
+  that contain the old steps still open.
+
+**A calculation takes too long.**
+: Click **Cancel** in the window that appears. The previous result stays, and its card shows that it
+  needs recalculating.
+
 **A group comparison says there are not enough groups / cases.**
 : The grouping column must define at least two groups, each with enough cases. Check the
-  grouping column's values (watch for a stray `nan` category from blank answers).
+  grouping column's values (blank answers appear as `—`).
 
 **Tables/figures pasted into Word look wrong.**
 : Use **File ▸ Copy All Results**, then paste into Word. A **regular paste** (Ctrl+V) works

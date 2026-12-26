@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -33,7 +33,9 @@ from src.side_area_panel.modules.common.result.plot_result import PIE_COLORMAPS,
 from src.side_area_panel.modules.common.utility import format_value_apa, smart_comma_join
 from src.side_area_panel.modules.descriptive.descriptive_result import DescriptiveResult
 from src.side_area_panel.modules.descriptive.plot import (
+    MAX_HISTOGRAM_BARS,
     _outliers,
+    histogram_bar_count,
     make_box_plot,
     make_distribution_plot,
     make_frequency_bar_plot,
@@ -220,7 +222,8 @@ def recalculate_descriptive_study(elements, result: DescriptiveResult, update) -
 
     selected_columns = cfg.column_selector[0]
     if not selected_columns:
-        return _fail(result, t("descriptive.error.no_variables"))
+        result.set_placeholder(t("descriptive.error.no_variables"))
+        return result
 
     grouping = cfg.column_selector[1]
     grouping_column = grouping[0] if grouping else None
@@ -465,7 +468,10 @@ def recalculate_descriptive_study(elements, result: DescriptiveResult, update) -
     for idx, col in enumerate(selected_columns):
         if col in numeric_columns:
             axis_tick_labels = ordinal_axis_tick_labels(data, col, df[col])
-            if cfg.show_distribution:
+            bars = histogram_bar_count(df[col], bin_width) if cfg.show_distribution else 0
+            if bars > MAX_HISTOGRAM_BARS:
+                result.set_warning(t("common.too_many_bars", column=col, bars=bars))
+            elif cfg.show_distribution:
                 plot = make_distribution_plot(
                     df,
                     col,

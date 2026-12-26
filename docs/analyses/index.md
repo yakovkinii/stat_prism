@@ -1,9 +1,9 @@
 # Analyzing data
 
 Each analysis is a module you configure in the settings panel on the right; its results
-appear as a card in the large area on the left. Every analysis lets you choose a **data
-source** (default **Auto** = your latest
-data) and the **columns** to analyze.
+appear as a card in the large area on the left. You choose a **data source**
+(default **Auto** = your latest data) and the **columns** to analyze. Only Power Analysis needs no
+data.
 
 Pick the analysis that matches your question:
 
@@ -64,16 +64,16 @@ Most analyses share several common options:
   sampling-adequacy and fit diagnostics, and, at **Full**, a methods note stating the choices that
   shaped the numbers (the coefficient type, estimator, rotation and extraction, clustering
   algorithm and linkage, and any applied modifications). (Power analysis is the exception: its
-  single solved value carries the same short interpretation at every setting.)
+  single solved value carries the same short interpretation at every setting.) When only one test
+  was made – two variables, one predictor – the report simply states its result.
 - **Number columns**: replaces long variable names with numbered references in big tables
   and adds a legend, keeping wide tables readable.
 - **Plots**: optional figures (histograms, box plots, heatmaps, scatter plots, …). Plots
   embed directly in copied/exported output. Where a plot can **number the variables** (a
-  categorical axis, pie slices, or a heatmap), the number→name mapping is spelt out as a
-  caption under the figure. Pie charts also expose separate sliders for the radial position
-  of the percentages and of the slice names (move either outside the pie).
+  categorical axis or a heatmap), the number→name mapping is spelt out as a
+  caption under the figure.
 - **Confidence intervals / effect sizes**: where applicable, reported alongside the test.
-- **Inline filters**: a per-analysis filter, added with the **Add filter** button in the analysis
+- **Inline filters**: a per-analysis filter, added with the **Add an inline filter** button in the analysis
   card's button row. It restricts the analysis to a subset of rows *without* adding a
   data-processing step to the chain, so it affects only this analysis. Each filter row (directly under
   the title) shows its **condition** and how many **additional** rows it removes beyond the earlier

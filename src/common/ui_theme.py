@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,6 +20,8 @@
 # to pick the window color scheme before creating the app). Every key here is consumed by
 # src/pyside_ext/styling.py (Scheme / Style.Color); the active theme is applied at import time, so
 # a change takes effect on the next start.
+
+import re
 
 from src.common.config import read_theme_name
 
@@ -102,3 +104,20 @@ _THEMES = {"light": LIGHT, "dark": DARK}
 # .get fallback: an unrecognized theme name (e.g. from a hand-edited ini) defaults to light.
 ACTIVE_THEME = _THEMES.get(read_theme_name(), LIGHT)
 IS_DARK_THEME = ACTIVE_THEME is DARK
+
+# Result tables are built in these colors, so what is copied or exported is the same in every theme.
+PRINT_RULE = LIGHT["table_rule"]
+PRINT_DANGER = LIGHT["danger"]
+
+WORD_JOINER = chr(0x2060)
+_LEADING_POINT = re.compile(r"(?<=[^\d.])\.(?=\d)")
+_STATISTIC = re.compile(r"(?<=[\w)\u00b2\u03c7;]) (=|&lt;|&gt;)(?: |&nbsp;)(?=[-.\d])")
+
+
+def result_html_for_screen(html: str) -> str:
+    """The HTML of a result table in the colors of the active theme."""
+    # Qt breaks lines inside "p < .001" and "-.23", after the point; the word joiner keeps the number together.
+    html = _LEADING_POINT.sub("." + WORD_JOINER, html)
+    html = _STATISTIC.sub(r"&nbsp;\1&nbsp;", html)
+    html = html.replace(f"px solid {PRINT_RULE};", f"px solid {ACTIVE_THEME['table_rule']};")
+    return html.replace(PRINT_DANGER, ACTIVE_THEME["danger"])

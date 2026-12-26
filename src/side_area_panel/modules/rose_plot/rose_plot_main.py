@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -21,6 +21,7 @@ import logging
 import pandas as pd
 
 from src.common.decorators import log_function
+from src.common.translations import t
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.result.plot_result import PlotV2, RosePlot, RosePlotConfig
 from src.side_area_panel.modules.rose_plot.rose_plot_result import RosePlotResult
@@ -80,7 +81,8 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
 
     columns = list(cfg.column_selector[0]) if cfg.column_selector and cfg.column_selector[0] else []
     if not columns:
-        return _fail(result, "Select one or more numeric / ordinal columns.")
+        result.set_placeholder(t("rose.hint"))
+        return result
 
     data = DATA_MANAGER.get_data_from_data_label(
         data_label=cfg.data_source,
@@ -88,7 +90,7 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
     )
     columns = [c for c in columns if c in data.column_names()]
     if not columns:
-        return _fail(result, "The selected columns are not available in this data source.")
+        return _fail(result, t("common.error.columns_unavailable"))
 
     df = data.get_dataframe(columns=columns)
     aggregator = cfg.aggregator or "Mean"
@@ -108,7 +110,7 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
         kept.append(column)
 
     if not kept:
-        return _fail(result, "The selected columns have no numeric values to aggregate.")
+        return _fail(result, t("rose.error.no_values"))
 
     update(50)
 
@@ -127,7 +129,7 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
                 config=RosePlotConfig(decimals=_default_decimals(df, kept)),
             )
         ],
-        title="Rose plot",
+        title=t("rose.plot.title"),
         plot_title="",
     )
     result.update_and_add_element(plot, "rose plot")

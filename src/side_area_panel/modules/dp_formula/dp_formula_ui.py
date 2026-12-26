@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,7 +19,6 @@
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfigHolder
 from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_formula_edit import IISPWACFormulaEdit
-from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
 from src.side_area_panel.iispwac.iispwac_text_edit import IISPWACLongTextEdit
 from src.side_area_panel.modules.base.base import BaseModulePanel
 
@@ -27,9 +26,8 @@ from src.side_area_panel.modules.base.base import BaseModulePanel
 class Elements(ItemInSidePanelWithAutoConfigHolder):
     # No column selector: the formula references columns by name.
     data_source = IISPWACDataSource()
-    spacer = IISPWACSpacer()
     new_name = IISPWACLongTextEdit(label_text="New column name:")
-    formula = IISPWACFormulaEdit(label_text="Formula (pandas eval. E.g. colA+colB; `col A`/`col B`).")
+    formula = IISPWACFormulaEdit(label_text="Formula, e.g. `col A` + `col B`:")
 
 
 class Formula(BaseModulePanel):

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -29,7 +29,7 @@ class SelectDataAnalysis(BasePanel):
     def setup_ui(self):
         self.elements = {}
         for module in ModuleRegistry:
-            if module.value.module_type == ModuleType.DATA_ANALYSIS:
+            if module.value.module_type == ModuleType.DATA_ANALYSIS and module.value.creatable:
                 self.elements[module.name] = LargeButton(
                     label_text=module.value.display_name,
                     icon_path=module.value.icon_path,
@@ -52,8 +52,10 @@ class SelectDataAnalysis(BasePanel):
             config=module.config_class(),
         )
 
-        self.root_class.main_area_panel.add_data_analysis(result_id=result_id)
+        self.root_class.main_area_panel.add_data_analysis(result_id=result_id, collapse_tables=True)
         self.root_class.main_area_panel.update_focus(result_id=result_id)
 
         module.ui_instance.configure(result_id=result_id)
         self.root_class.action_activate_panel_by_index(module.settings_stacked_widget_index)
+        if module.ui_instance.recalculate_on_create:
+            module.ui_instance.recalculate()

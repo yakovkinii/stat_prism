@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,31 +19,38 @@
 import json
 import logging
 import shutil
+import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QLockFile, QTimer
 
 from src.about import version
 from src.common.languages import LANGUAGE
 from src.common.paths import user_data_dir
 from src.common.theme import THEME
 from src.data.data_manager import DATA_MANAGER
-from src.savefile.json_store import build_project_dict, write_project_files, write_raw_files
+from src.savefile.json_store import build_project_dict, write_meta, write_project_files, write_raw_files
 from src.side_area_panel.blueprint.registry import PanelRegistry
 from src.side_area_panel.modules.common.result.registry import RESULTS
 
 
-def autosave_dir() -> Path:
-    # A single rolling snapshot of the current session, in the per-user app-data folder (the same
-    # place the launcher writes its log). The user never sees it; it exists only so a crash can be
-    # recovered. One slot, not per-project -- it is always "the last session".
+def autosave_root() -> Path:
+    """Holds one folder per running copy of the program, in the per-user app-data folder. StatPrism 1.3.x
+    had a single snapshot, directly in this folder."""
     return user_data_dir() / "autosave"
+
+
+def _lock_for(directory) -> QLockFile:
+    """The lock a running copy keeps on its folder. It ends with the process, also when that crashes."""
+    lock = QLockFile(str(directory / "lock"))
+    lock.setStaleLockTime(0)
+    return lock
 
 
 # Owns two things built on the same compact snapshots (chain + configs in project.json, the raw
 # dataset in a shared parquet):
 #   * crash recovery -- the newest snapshot is left on disk; a clean exit clears it, so a snapshot
-#     present at the next start means the previous session crashed;
+#     that no running copy holds means that its session crashed;
 #   * undo / redo -- an in-memory ring of snapshots. Any change schedules a snapshot after a short
 #     debounce (extended while the user keeps editing, so a burst becomes one step). Undo/redo
 #     rewrites project.json to the chosen snapshot and reloads it. The raw dataset is one "epoch":
@@ -61,6 +68,11 @@ class AutoSaveManager:
         # Undo/redo ring: (project dict, comparison key) pairs, _index pointing at the shown state.
         self._history = []
         self._index = -1
+        # Analyses of this epoch by id, so that undo/redo shows their results again without computing.
+        self._computed = {}
+        # This copy's folder and the lock on it, created with the first snapshot.
+        self._directory = None
+        self._lock = None
         # True while a snapshot is being reloaded, so the reload's own edits don't push a snapshot.
         self._restoring = False
 
@@ -74,6 +86,23 @@ class AutoSaveManager:
         # Autosave / crash recovery is always on (there is no user switch); the periodic timer runs
         # until the window closes, and its active state doubles as "autosave is running".
         self._periodic.start()
+
+    def directory(self) -> Path:
+        """The folder of this copy's snapshot. Undo reads it back, so copies must not share it."""
+        if self._directory is None or not self._directory.is_dir():
+            autosave_root().mkdir(parents=True, exist_ok=True)
+            self._directory = Path(tempfile.mkdtemp(prefix="session-", dir=autosave_root()))
+            self._lock = _lock_for(self._directory)
+            self._lock.tryLock(0)
+        return self._directory
+
+    def source_path_changed(self):
+        """The project was saved under a (new) name: a recovered session has to save to that file."""
+        if self._directory is not None and (self._directory / "meta.json").is_file():
+            try:
+                write_meta(str(self._directory), self._meta())
+            except OSError:
+                logging.exception("Autosave failed")
 
     def notify_changed(self):
         # A change happened: (re)start the debounce so the snapshot fires ~DEBOUNCE_MS after the last
@@ -91,6 +120,7 @@ class AutoSaveManager:
     def reset_history(self):
         self._history = []
         self._index = -1
+        self._computed = {}
         self._debounce.stop()
         # Seed the baseline (index 0) synchronously so the first edit is undoable back to the loaded
         # state, and lay down this epoch's raw parquet so undo/redo can reload without it.
@@ -105,6 +135,12 @@ class AutoSaveManager:
             "source_path": self.root_class.current_file_path,
         }
 
+    @staticmethod
+    def _key(project) -> str:
+        # default=str keeps the key robust against non-JSON values (Path, numpy) that could appear in
+        # a config; it is only used to detect "did anything change", never persisted.
+        return json.dumps(project, sort_keys=True, default=str)
+
     def perform_autosave(self):
         self._debounce.stop()
         if self._restoring:
@@ -115,9 +151,7 @@ class AutoSaveManager:
             return  # nothing worth recovering / undoing yet
 
         project = build_project_dict(DATA_MANAGER, RESULTS)
-        # default=str keeps the key robust against non-JSON values (Path, numpy) that could appear in
-        # a config; it is only used to detect "did anything change", never persisted.
-        key = json.dumps(project, sort_keys=True, default=str)
+        key = self._key(project)
         if self._history and self._history[self._index][1] == key:
             return  # no real change since the last snapshot
 
@@ -131,9 +165,8 @@ class AutoSaveManager:
         self._write_disk(project, write_raw=self._raw_dirty)
 
     def _write_disk(self, project, write_raw):
-        directory = autosave_dir()
         try:
-            directory.mkdir(parents=True, exist_ok=True)
+            directory = self.directory()
             write_project_files(str(directory), project, self._meta())
             # Rewrite the raw parquet when it changed, and self-heal if the cached copy is missing.
             if write_raw or not (directory / "raw.parquet").is_file():
@@ -142,19 +175,32 @@ class AutoSaveManager:
         except Exception:
             logging.exception("Autosave failed")
 
+    def remember_result(self, result_id):
+        """Keep the output of an analysis that is about to be removed, in case that is undone."""
+        if result_id not in DATA_MANAGER.data_chain:
+            self._computed[result_id] = RESULTS[result_id]
+
     def can_undo(self) -> bool:
         return self._index > 0
 
     def can_redo(self) -> bool:
         return 0 <= self._index < len(self._history) - 1
 
+    def _store_pending_edit(self):
+        """An edit of the last moments is not in the history yet; without this, undo would skip and lose it."""
+        self.root_class.commit_typing()
+        if self._debounce.isActive():
+            self.perform_autosave()
+
     def undo(self):
+        self._store_pending_edit()
         if not self.can_undo():
             return
         self._index -= 1
         self._restore(self._history[self._index][0])
 
     def redo(self):
+        self._store_pending_edit()
         if not self.can_redo():
             return
         self._index += 1
@@ -165,21 +211,49 @@ class AutoSaveManager:
         # then reload the session from it. Guarded so the reload's mark_dirty calls don't snapshot.
         self._restoring = True
         try:
-            directory = autosave_dir()
-            directory.mkdir(parents=True, exist_ok=True)
+            directory = self.directory()
             write_project_files(str(directory), project, self._meta())
-            PanelRegistry.HOME_INITIAL.ui_instance.restore_snapshot_from_autosave()
+            for result_id in RESULTS:
+                self.remember_result(result_id)
+            PanelRegistry.HOME_INITIAL.ui_instance.restore_snapshot_from_autosave(directory, self._computed)
+            # What the reloaded project looks like now is this state, not a new edit (that would end the redo).
+            reloaded = build_project_dict(DATA_MANAGER, RESULTS)
+            self._history[self._index] = (project, self._key(reloaded))
         except Exception:
             logging.exception("Undo/redo restore failed")
         finally:
             self._restoring = False
             self._debounce.stop()  # cancel any snapshot the reload's edits scheduled
 
-    def has_recoverable(self) -> bool:
-        return (autosave_dir() / "project.json").is_file()
+    def crashed_session(self):
+        """The folder of the latest session that ended without closing, or None."""
+        found = []
+        for directory in (autosave_root(), *autosave_root().glob("session-*")):
+            snapshot = directory / "project.json"
+            if directory == self._directory or not snapshot.is_file():
+                continue
+            lock = _lock_for(directory)
+            if directory == autosave_root() or lock.tryLock(0):  # not held by a running copy
+                lock.unlock()
+                found.append((snapshot.stat().st_mtime, directory))
+        return max(found)[1] if found else None
+
+    def has_snapshot(self) -> bool:
+        return self._directory is not None and (self._directory / "project.json").is_file()
+
+    @staticmethod
+    def discard_session(directory):
+        if directory == autosave_root():  # from 1.3.x; the folders of other copies are inside it
+            for name in ("project.json", "meta.json", "raw.parquet", "raw_columns.json"):
+                (directory / name).unlink(missing_ok=True)
+        else:
+            shutil.rmtree(directory, ignore_errors=True)
 
     def clear_files(self):
-        shutil.rmtree(autosave_dir(), ignore_errors=True)
+        if self._directory is not None:
+            self._lock.unlock()
+            shutil.rmtree(self._directory, ignore_errors=True)
+            self._directory = None
 
     def stop(self):
         self._periodic.stop()

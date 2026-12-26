@@ -17,9 +17,9 @@ scores on one item go with higher scores on another.
 ## Inputs
 
 - **Variables**: two or more columns for the main matrix.
-- **Control variables (optional)**: turns the analysis into a **partial correlation**,
+- **Control for (optional)**: turns the analysis into a **partial correlation**,
   holding these constant (Pearson or Spearman only).
-- **Second variable set (optional)**: produces a rectangular **cross** matrix of the first
+- **Correlate with (optional)**: produces a rectangular **cross** matrix of the first
   set against the second, instead of a square matrix.
 
 ## Options
@@ -30,18 +30,20 @@ Coefficient
 
 Table
 : **Compact** vs full layout (full layout is the default); **Confidence intervals** (95%, via
-  the Fisher-z transform for Pearson and Spearman); **Number columns** for wide matrices.
+  the Fisher-z transform for Pearson and Spearman); **p-value correction** for the many pairwise
+  tests in the matrix – **None**, **Holm**, or **FDR (BH)** (Benjamini–Hochberg); **Number columns**
+  for wide matrices.
 
 Verbal report
 : How much plain-language interpretation to write, as a single dropdown – **None**,
-  **Key findings** (only strong correlations), **Significant only**, or **Full** (every pair).
+  **Headline**, **Key findings** (only strong correlations), **Significant only**, or **Full** (also names the non-significant pairs).
   The amount of prose scales with how much there is to say.
 
 Plots
 : **Heatmap** of the matrix, and pairwise **scatter plots** with a regression line and its
   standard-error band. **Plot only significant correlations** trims the pairwise plots. The
-  heatmap's **color scale** is selectable in its plot settings (a diverging map such as `bwr`
-  or `RdBu` by default, plus sequential options like `viridis` and `Blues`).
+  heatmap's **color scale** is selectable in its plot settings (blue-white-red by default, plus
+  other two-sided and one-sided scales, including colorblind-safe ones and grays).
 
 ## Output
 
@@ -53,10 +55,14 @@ Plots
 ## Notes
 
 - Confidence intervals are shown only for the coefficients where they are statistically
-  defensible: Pearson and Spearman. The others show none.
+  defensible: Pearson and Spearman (the Spearman interval uses the Bonett–Wright standard error).
+  The others show none.
+- A **p-value correction** is off by default. When set to Holm or FDR, all the pairwise
+  significance values in the matrix are adjusted together as one family, and a note records which
+  method was applied. This also covers the matrix of two sets (**Correlate with**).
 - A column with **no variance** (a single repeated value) has an undefined correlation; its
-  cells are left blank and a note explains why.
-- Choosing Pearson on ordinal data triggers a warning, since rank-based coefficients are
+  cells show a dash (—) and a note explains why.
+- Choosing Pearson on ordinal data shows a note, since rank-based coefficients are
   usually more appropriate there.
 - For the **tetrachoric** coefficient the significance p-value comes from a likelihood-ratio test
   (the G² test of independence, df = 1), which stays valid even at the boundary (for example, a

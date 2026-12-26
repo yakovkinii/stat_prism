@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -38,7 +38,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
             ),
         ],
     )
-    delimiter = IISPWACLongTextEdit(label_text="Delimiter (default , ):")
+    delimiter = IISPWACLongTextEdit(label_text="Separator between answers (comma if empty):")
     prefix = IISPWACLongTextEdit(label_text="New column name prefix (optional):")
 
 

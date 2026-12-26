@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -24,9 +24,9 @@ from src.side_area_panel.modules.common.result.registry import BaseResult
 _METHODOLOGY = (
     "<b>Transform column(s)</b><br>"
     "Reshapes one selected column <i>in place</i> (the column is replaced, not duplicated). "
-    "In order: <b>value mapping</b> (recode specific values); <b>target type</b> "
+    "In order: <b>recode</b> (replace specific values); <b>target type</b> "
     "(Nominal / Ordinal / Numeric); for Ordinal an explicit <b>category order</b>. Plain numeric "
-    "ordinal face values can be <b>flipped</b> as (reference - x) only when no custom order is "
+    "ordinal face values can be <b>inverted</b> as (reference - x) only when no custom order is "
     "defined; for Numeric a <b>normalisation</b> "
     "(Z-score, Stanine, Center, Min-max, Log, Rank); and a <b>colour tag</b>. The new name "
     "defaults to the column's current name."
@@ -65,5 +65,5 @@ class TransformResult(BaseResult):
         if spec.get("type") == "Numeric" and spec.get("normalize") not in (None, "None"):
             parts.append(f"Normalize: {spec.get('normalize')}")
         if spec.get("type") == "Ordinal" and spec.get("flip"):
-            parts.append("Flipped")
+            parts.append("Inverted")
         self.description = "<br>".join(parts)

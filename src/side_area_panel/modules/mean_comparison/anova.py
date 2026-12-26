@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -33,7 +33,7 @@ from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
-    format_p_apa_full,
+    format_p_apa_prose,
     format_r_apa,
     format_statistic_apa,
     format_value_apa,
@@ -149,6 +149,9 @@ def recalculate_mean_comparison_anova(
         )
         if (len(normal_columns) > 0) and (cfg.assumption_checks != AssumptionChecksInGrouping.NEVER.value):
             result.update_and_add_element(homogeneity_table, "anova homogeneity_table")
+        # The table may cover every numeric column; those that are not normal have their own test.
+        homogeneous_columns = [col for col in homogeneous_columns if col in normal_columns]
+        non_homogeneous_columns = [col for col in non_homogeneous_columns if col in normal_columns]
 
     if len(non_numeric_columns + non_normal_columns) > 0:
         items = process_non_normal_anova(
@@ -172,6 +175,7 @@ def recalculate_mean_comparison_anova(
     if len(non_homogeneous_columns) > 0:
         items = process_non_homogeneous_anova(
             df=df,
+            data=data,
             columns=non_homogeneous_columns,
             grouping_column=grouping_column,
             effect_size=cfg.effect_size,
@@ -185,6 +189,7 @@ def recalculate_mean_comparison_anova(
     if len(homogeneous_columns) > 0:
         items = process_homogeneous_anova(
             df=df,
+            data=data,
             columns=homogeneous_columns,
             grouping_column=grouping_column,
             effect_size=cfg.effect_size,
@@ -228,6 +233,13 @@ def recalculate_mean_comparison_anova(
     return result
 
 
+def _kruskal(groups):
+    """Kruskal-Wallis H and p; undefined (scipy raises) when every value is the same."""
+    if pd.concat(groups).nunique() < 2:
+        return np.nan, np.nan
+    return stats.kruskal(*groups)
+
+
 def _significant_anova_columns(
     df,
     rank_df,
@@ -241,15 +253,17 @@ def _significant_anova_columns(
     ordered = ordered_groups(data, grouping_column, rank_df)
     for col in non_normal_columns:
         groups = [rank_df.loc[rank_df[grouping_column] == name, col].dropna() for name in ordered]
-        if stats.kruskal(*groups).pvalue < 0.05:
+        if _kruskal(groups)[1] < 0.05:
             significant.append(col)
 
     for col in non_homogeneous_columns:
+        if _has_constant_group(df, col, grouping_column):
+            continue
         welch_result = pg.welch_anova(data=df, dv=col, between=grouping_column)
         if welch_result["p-unc"].values[0] < 0.05:
             significant.append(col)
 
-    groups = list(df[grouping_column].drop_duplicates())
+    groups = ordered_groups(data, grouping_column, df)
     for col in homogeneous_columns:
         group_data = [df.loc[df[grouping_column] == name, col].dropna() for name in groups]
         if stats.f_oneway(*group_data).pvalue < 0.05:
@@ -257,8 +271,24 @@ def _significant_anova_columns(
     return significant
 
 
+def _has_constant_group(df, column, grouping_column) -> bool:
+    """Whether a group has no variance: Welch's test divides by the variance of every group."""
+    return bool((df.groupby(grouping_column)[column].nunique() < 2).any())
+
+
+def _posthoc_text(test_name, column, group_names, significant, p_values) -> str:
+    """The sentence under a post-hoc table: the pairs of groups that differ, or that none do."""
+    if not significant:
+        return t("ttest.posthoc_none", name=test_name, col=column)
+    pairs = [
+        t("ttest.group_pair", a=group_names[i], b=group_names[j], p=format_p_apa_prose(p_values.iloc[i, j]))
+        for i, j in significant
+    ]
+    return t("ttest.posthoc_sentence", name=test_name, col=column, groups=smart_comma_join(pairs))
+
+
 def _posthoc_table_note(numbering, column):
-    note = f"Column: {numbering.label(column)}."
+    note = t("common.column_note", name=numbering.label(column))
     return numbering.append_to_note(note)
 
 
@@ -305,12 +335,14 @@ def process_non_normal_anova(
     for col in columns:
         groups = [df.loc[df[grouping_column] == name, col].dropna() for name in group_names]
 
-        h_stat, p_val = stats.kruskal(*groups)
+        h_stat, p_val = _kruskal(groups)
         supplement_rows.append({"variable": col, "h": float(h_stat), "p": float(p_val), "df": float(len(groups) - 1)})
 
         median_iqr = [median_iqr_display(data, col, group) for group in groups]
 
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(TestResult(variable=col, letter="H", statistic=h_stat, p=p_val))
         else:
             rejected_columns.append(TestResult(variable=col, letter="H", statistic=h_stat, p=p_val))
@@ -341,8 +373,7 @@ def process_non_normal_anova(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )
@@ -364,7 +395,9 @@ def process_non_normal_anova(
         )
         post_hoc_table.add_title_row_apa(Row([Cell()] + [Cell(name, center=True) for name in group_names]))
         df_val = df[[col, grouping_column]].dropna(subset=[col])
-        posthoc_results = posthoc_dunn(df_val, val_col=col, group_col=grouping_column)
+        # Holm-adjust the pairwise p-values, matching the paired module's parametric post-hoc and
+        # the family-wise control the parametric between-groups post-hocs (Tukey/Tamhane) have.
+        posthoc_results = posthoc_dunn(df_val, val_col=col, group_col=grouping_column, p_adjust="holm")
         posthoc_results = posthoc_results.reindex(index=group_names, columns=group_names)
         post_hoc_table.add_numeric_supplement(
             {
@@ -387,24 +420,9 @@ def process_non_normal_anova(
                         significant.append((i, j))
             post_hoc_table.add_single_row_apa(Row(row))
         prose_enabled(prose_detail) and post_hoc_table.add_text(
-            t(
-                "ttest.posthoc_sentence",
-                name=t("ttest.posthoc.dunn"),
-                col=col,
-                groups=smart_comma_join(
-                    [
-                        t(
-                            "ttest.group_pair",
-                            a=group_names[i],
-                            b=group_names[j],
-                            p=format_p_apa_full(posthoc_results.iloc[i, j]),
-                        )
-                        for i, j in significant
-                    ]
-                ),
-            )
+            _posthoc_text(t("ttest.posthoc.dunn"), col, group_names, significant, posthoc_results)
         )
-        post_hoc_table.table_note = _posthoc_table_note(numbering, col)
+        post_hoc_table.table_note = _posthoc_table_note(numbering, col) + t("ttest.posthoc.holm_note")
         post_hoc_items.append(post_hoc_table)
 
     return table, *post_hoc_items
@@ -412,6 +430,7 @@ def process_non_normal_anova(
 
 def process_non_homogeneous_anova(
     df: pd.DataFrame,
+    data: Data,
     columns,
     grouping_column,
     effect_size,
@@ -425,7 +444,7 @@ def process_non_homogeneous_anova(
     numbering = numbering if numbering is not None else ColumnNumbering([], False)
     table = HTMLTableV2(table_caption=t("ttest.caption.welch_anova"))
 
-    group_names = df[grouping_column].unique()
+    group_names = ordered_groups(data, grouping_column, df)
 
     table.add_single_row_apa(
         Row(
@@ -451,7 +470,7 @@ def process_non_homogeneous_anova(
                 Cell("df2", center=True),
                 *[Cell(t("common.mean"), center=True), Cell("SD", center=True)] * len(group_names),
             ]
-            + [Cell("&eta;&sup2;<sub>p</sub>", center=True)] * show_eff
+            + [Cell("&eta;&sup2;", center=True)] * show_eff
             + [Cell(t("effect.col.magnitude"), center=True)] * show_eff_verbal
         )
     )
@@ -459,6 +478,7 @@ def process_non_homogeneous_anova(
     accepted_columns = []
     rejected_columns = []
     significant_columns = []
+    undefined = []
     supplement_rows = []
 
     for col in columns:
@@ -471,6 +491,9 @@ def process_non_homogeneous_anova(
         df_within = f"{welch_result['ddof2'].values[0]:.1f}"
         # pingouin reports partial eta-squared (np2) for the Welch ANOVA.
         eta_sq = welch_result["np2"].values[0] if "np2" in welch_result.columns else np.nan
+        if _has_constant_group(df, col, grouping_column):  # pingouin reports F = 0, p = 1 then
+            undefined.append(col)
+            f_stat, p_val, df_within, eta_sq = np.nan, np.nan, MDASH, np.nan
         supplement_rows.append(
             {
                 "variable": col,
@@ -484,7 +507,9 @@ def process_non_homogeneous_anova(
 
         _eta_word = _eta_squared_magnitude(eta_sq) if np.isfinite(eta_sq) else ""
         _eta_eff = float(eta_sq) if np.isfinite(eta_sq) else None
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(
                 TestResult(
                     variable=col,
@@ -540,15 +565,15 @@ def process_non_homogeneous_anova(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )
     if prose:
         table.add_text(prose)
 
-    table.table_note = numbering.append_to_note(table.table_note or "")
+    names = smart_comma_join([t("common.quoted", name=name) for name in undefined])
+    table.table_note = numbering.append_to_note(t("ttest.welch.undefined", columns=names) if undefined else "")
     table.add_numeric_supplement({"kind": "anova_welch", "rows": supplement_rows})
     if not effect_size:
         return (table,)
@@ -588,22 +613,7 @@ def process_non_homogeneous_anova(
             post_hoc_table.add_single_row_apa(Row(row))
 
         prose_enabled(prose_detail) and post_hoc_table.add_text(
-            t(
-                "ttest.posthoc_sentence",
-                name=t("ttest.posthoc.tamhane"),
-                col=col,
-                groups=smart_comma_join(
-                    [
-                        t(
-                            "ttest.group_pair",
-                            a=group_names[i],
-                            b=group_names[j],
-                            p=format_p_apa_full(posthoc_results.iloc[i, j]),
-                        )
-                        for i, j in significant
-                    ]
-                ),
-            )
+            _posthoc_text(t("ttest.posthoc.tamhane"), col, group_names, significant, posthoc_results)
         )
         post_hoc_table.table_note = _posthoc_table_note(numbering, col)
         post_hoc_items.append(post_hoc_table)
@@ -613,6 +623,7 @@ def process_non_homogeneous_anova(
 
 def process_homogeneous_anova(
     df: pd.DataFrame,
+    data: Data,
     columns,
     grouping_column,
     effect_size,
@@ -626,7 +637,7 @@ def process_homogeneous_anova(
     numbering = numbering if numbering is not None else ColumnNumbering([], False)
     table = HTMLTableV2(table_caption=t("ttest.caption.one_way_anova"))
 
-    group_names = df[grouping_column].unique()
+    group_names = ordered_groups(data, grouping_column, df)
 
     # Adding header with group names and overall layout
     table.add_single_row_apa(
@@ -635,6 +646,7 @@ def process_homogeneous_anova(
             + [Cell(), Cell(), Cell(), Cell()]
             + [Cell()] * show_sig
             + [Cell(name, center=True, col_span=2, border_bottom=True) for name in group_names]
+            + [Cell()] * show_eff
             + [Cell()] * show_eff
             + [Cell()] * show_eff_verbal
         )
@@ -654,6 +666,7 @@ def process_homogeneous_anova(
                 *[Cell(t("common.mean"), center=True), Cell("SD", center=True)] * len(group_names),
             ]
             + [Cell("&eta;&sup2;", center=True)] * show_eff
+            + [Cell("&omega;&sup2;", center=True)] * show_eff
             + [Cell(t("effect.col.magnitude"), center=True)] * show_eff_verbal
         )
     )
@@ -672,10 +685,17 @@ def process_homogeneous_anova(
         df_between = n_groups - 1
         df_within = n_total - n_groups
 
-        # Eta-squared from the F ratio: eta2 = (df_b * F) / (df_b * F + df_w).
+        # Eta-squared from the F ratio: eta2 = (df_b * F) / (df_b * F + df_w). Omega-squared is the
+        # less upward-biased alternative: omega2 = df_b*(F - 1) / (df_b*(F - 1) + N). It can go
+        # slightly negative when F < 1; that is reported as-is rather than floored.
         eta_sq = (
             (df_between * f_stat) / (df_between * f_stat + df_within)
             if np.isfinite(f_stat) and (df_between * f_stat + df_within) > 0
+            else np.nan
+        )
+        omega_sq = (
+            (df_between * (f_stat - 1)) / (df_between * (f_stat - 1) + n_total)
+            if np.isfinite(f_stat) and (df_between * (f_stat - 1) + n_total) != 0
             else np.nan
         )
         supplement_rows.append(
@@ -686,12 +706,15 @@ def process_homogeneous_anova(
                 "df_between": float(df_between),
                 "df_within": float(df_within),
                 "eta2": float(eta_sq),
+                "omega2": float(omega_sq),
             }
         )
 
         _eta_word = _eta_squared_magnitude(eta_sq) if np.isfinite(eta_sq) else ""
         _eta_eff = float(eta_sq) if np.isfinite(eta_sq) else None
-        if p_val > 0.05:
+        if np.isnan(p_val):
+            pass  # no variation: undefined, neither significant nor not (the study says so)
+        elif p_val > 0.05:
             accepted_columns.append(
                 TestResult(
                     variable=col,
@@ -738,6 +761,7 @@ def process_homogeneous_anova(
                         for _ in (Cell(format_value_apa(mean), center=True), Cell(format_value_apa(std), center=True))
                     ],
                     *([Cell(format_r_apa(eta_sq), center=True)] * show_eff),
+                    *([Cell(format_r_apa(omega_sq), center=True)] * show_eff),
                     *([Cell(_eta_squared_magnitude(eta_sq), center=True)] * show_eff_verbal),
                 ]
             )
@@ -748,8 +772,7 @@ def process_homogeneous_anova(
         prose_detail,
         rejected_columns,
         accepted_columns,
-        noun_nom=t("verbal.noun.comparisons.nom"),
-        noun_gen=t("verbal.noun.comparisons.gen"),
+        noun="comparisons",
         notable_one_key="meancomp.compact.most_notable_one",
         notable_key="meancomp.compact.most_notable",
     )
@@ -795,22 +818,7 @@ def process_homogeneous_anova(
                         significant.append((i, j))
             posthoc_table.add_single_row_apa(Row(row))
         prose_enabled(prose_detail) and posthoc_table.add_text(
-            t(
-                "ttest.posthoc_sentence",
-                name=t("ttest.posthoc.tukey"),
-                col=col,
-                groups=smart_comma_join(
-                    [
-                        t(
-                            "ttest.group_pair",
-                            a=group_names[i],
-                            b=group_names[j],
-                            p=format_p_apa_full(posthoc_results.iloc[i, j]),
-                        )
-                        for i, j in significant
-                    ]
-                ),
-            )
+            _posthoc_text(t("ttest.posthoc.tukey"), col, group_names, significant, posthoc_results)
         )
         posthoc_table.table_note = _posthoc_table_note(numbering, col)
         post_hoc_items.append(posthoc_table)

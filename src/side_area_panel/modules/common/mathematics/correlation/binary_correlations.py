@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,6 +20,8 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
 from scipy.stats import chi2, chi2_contingency, multivariate_normal, norm
+
+from src.common.compute_cache import cached_compute
 
 
 def phi_coefficient(var1, var2):
@@ -51,6 +53,7 @@ def phi_correlation_table(df):
     return corr_matrix
 
 
+@cached_compute
 def tetrachoric_corr_2x2_table(table):
     """
     Estimate tetrachoric correlation from a 2x2 contingency table.

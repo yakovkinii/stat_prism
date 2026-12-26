@@ -16,8 +16,8 @@ or region A/B/C) and you want to know whether a measure differs between them.
 
 ## Inputs
 
-- **Dependent variable(s)**: the numeric measure(s) to compare. You can list several.
-- **Grouping**: exactly one categorical column defining the groups.
+- **Variable(s)**: the numeric measure(s) to compare. You can list several.
+- **Grouping Column**: exactly one categorical column defining the groups.
 
 ## Options
 
@@ -32,12 +32,15 @@ Assumption checks
   can be chosen.)
 
 Other
-: **Effect size** (Cohen's *d* for two groups; η² / partial η² for ANOVA), **Confidence
+: **Effect size** (Cohen's *d* for two groups; η² **and the less upward-biased ω²** for one-way
+  ANOVA), **Confidence
   intervals**, handling of **missing grouping values**, **Verbal indicators** (in-table
-  columns), **Verbal report** (dropdown for how much written interpretation: None / Key
+  columns), **Verbal report** (dropdown for how much written interpretation: None / Headline / Key
   findings / Significant only / Full), **Number columns**, and **Plots**. When plots are on,
   **Plot significant only** is on by default and limits distribution/box plots to variables
-  whose selected test is significant.
+  whose selected test is significant. **Manual bin width** sets the width of the histogram bars (chosen
+  from the data when it is off; use 1 for Likert-type answers), and **Bin reference** is the value one
+  of the bars is centered on.
 
 ## Output
 
@@ -51,5 +54,9 @@ Other
 ## Notes
 
 - Each group needs a minimum number of cases; very small groups are reported as insufficient.
+- The equal-variance check uses **Levene's test with median-centering** (Brown–Forsythe), which is
+  more robust to non-normal data.
+- Parametric and non-parametric tables order the groups the same way (by the grouping variable's
+  defined order), so the group columns line up across a study.
 - For comparing **conditions measured on the same people** (repeated measures), use
   {doc}`paired` instead.

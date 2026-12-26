@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,52 +22,48 @@ import attrs
 import qtawesome as qta
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QLabel, QListWidgetItem
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidgetItem
 
-from src.common.constant import COLUMN_TYPE_ICONS, ColumnType, SettingsPanelSize, column_text_color, column_type_icon
+from src.common.constant import COLUMN_TYPE_ICONS, ColumnType, column_text_color, column_type_icon
 from src.common.decorators import log_method, log_method_noarg
-from src.common.ui_constructor import create_tool_button_qta
-from src.data.data import DataColumn
+from src.data.data import DataColumn, column_tooltip
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import flat_button, style_frame, style_list
 from src.pyside_ext.elements.utility.layout_helpers import add_widget, clean_up_list_widget, widget_in_layout
 from src.pyside_ext.elements.utility.primitive_elements import QListWidgetClickable, QWidgetClickable
 from src.pyside_ext.layout import GridLayout, HBoxLayout, VBoxLayout
 from src.pyside_ext.markup import css
-from src.pyside_ext.styling import Style
+from src.pyside_ext.overlay_popup import OverlayPopup
 from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.value_popups import popup_content
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
 
 ITEM_HEIGHT = 20
+POPUP_ROWS = 20  # height of the popup's list of all columns
+POPUP_ITEM_HEIGHT = 24  # roomier in the popup, where items are clicked and dragged
 
 
-def _type_icon(column_type, color):
-    """The column-type icon suited to the (optional) color tag: dark icons on a light tag, light
-    icons on a dark tag, theme-tinted when untagged. Matches the data-viewer header."""
-    return column_type_icon(column_type, color)
-
-
-def _column_item(text, icon=None, color=None) -> QListWidgetItem:
-    """A list item for a column name. The full name is set as a tooltip so a name that is
-    truncated/elided in the narrow panel is still readable on hover. `color` (a pastel hex
-    tag) paints the item background; the text goes black or white to stay legible on it,
-    matching the data-viewer header."""
-    item = QListWidgetItem(text)
-    item.setToolTip(str(text))
-    item.setSizeHint(QtCore.QSize(0, ITEM_HEIGHT))
-    if icon is not None:
-        item.setIcon(icon)
+def _column_item(column, height=ITEM_HEIGHT) -> QListWidgetItem:
+    """A list item for a column: type icon (starred when the column is inverted) and name, with the full
+    name as a tooltip so one truncated in the narrow panel is still readable. The color tag paints the
+    background; the text goes black or white to stay legible on it, matching the data-viewer header."""
+    color = column.color
+    item = QListWidgetItem(column.column_name)
+    item.setToolTip(column_tooltip(column))
+    item.setSizeHint(QtCore.QSize(0, height))
+    item.setIcon(column_type_icon(column.column_type, color, column.inverted))
     if isinstance(color, str) and color:
         item.setBackground(QtGui.QColor(color))
         item.setForeground(QtGui.QColor(column_text_color(color)))
     return item
 
 
-def _broken_item(text) -> QListWidgetItem:
+def _broken_item(text, height=ITEM_HEIGHT) -> QListWidgetItem:
     """A selected column that is no longer valid (renamed/removed, or its type changed): shown
     bold red so the user sees exactly what broke. The study is stopped / no-oped separately."""
     item = QListWidgetItem(text)
     item.setToolTip(f"{text} — no longer available; re-select it")
-    item.setSizeHint(QtCore.QSize(0, ITEM_HEIGHT))
+    item.setSizeHint(QtCore.QSize(0, height))
     item.setIcon(qta.icon("mdi.alert", color="red"))
     item.setForeground(QtGui.QColor("red"))
     font = item.font()
@@ -102,19 +98,19 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
     def __init__(self, fields: List[Field]):
         super().__init__()
         self.fields = fields
+        self.fields_vary = False  # True once another setting (e.g. the number of factors) replaced them
         self.handler_changed = None
 
     def post_init(self, name, parent_widget):
-        self.popup = ColumnSelectorExPopup(None, self.fields, handler_popup_close=self.popup_closed)
-        self.popup.widget.hide()
+        self.popup = None  # built when it is opened
 
         self.name = name
         self.widget, self.layout = add_widget(
             parent=parent_widget,
             inner_layout_class=VBoxLayout,
             widget_class=QWidgetClickable,
-            css=css(border=Style.General.border_elevated),
         )
+        style_frame(self.widget)
         self.widget.clicked.connect(self.handler_open_popup)
 
         self.fields_panel, self.fields_panel_layout = add_widget(
@@ -170,14 +166,10 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
                 )
                 self.panel_list_icons.append(icon)
 
-            panel_list, panel_list_layout = add_widget(
+            panel_list, _ = add_widget(
                 parent=panel,
                 widget_class=QListWidgetClickable,
                 outer_layout=panel_layout,
-                css=css(
-                    border=Style.General.border,
-                    border_color=Style.Color.BorderElevated,
-                ),
             )
             panel_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection),
             panel_list.clicked.connect(self.handler_open_popup)
@@ -187,6 +179,10 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
             panel_list.setDropIndicatorShown(True),
             panel_list.setDefaultDropAction(QtCore.Qt.DropAction.MoveAction),
             panel_list.reasonable_number_of_columns = field.reasonable_number_of_columns
+            panel_list.placeholder = (
+                "Click to choose a column" if field.allow_only_single_column else "Click to choose columns"
+            )
+            panel_list.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
 
             self.panel_list_widgets.append(panel_list)
 
@@ -194,14 +190,14 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
         """Rebuild the field panels (and popup) for a new set of fields. Used by
         modules whose number of inputs depends on another control (e.g. CFA factors)."""
         self.fields = fields
+        self.fields_vary = True
         # Keep selected_columns_list length in sync with the new field count, preserving
         # selections for the fields that remain. Otherwise popup_closed (which iterates the
         # rebuilt panels) indexes past the old, shorter list -> IndexError.
         previous = getattr(self, "selected_columns_list", [])
         self.selected_columns_list = [previous[i] if i < len(previous) else [] for i in range(len(fields))]
 
-        self.popup = ColumnSelectorExPopup(None, self.fields, handler_popup_close=self.popup_closed)
-        self.popup.widget.hide()
+        self.popup = None  # built when it is opened
 
         self.fields_panel.deleteLater()
         self.fields_panel, self.fields_panel_layout = add_widget(
@@ -228,24 +224,16 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
                 if column not in main_list_names:
                     continue
                 main_list_names.remove(column)
-                item = _column_item(
-                    column,
-                    _type_icon(
-                        self.columns[self.column_names.index(column)].column_type,
-                        self.columns[self.column_names.index(column)].color,
-                    ),
-                    color=self.columns[self.column_names.index(column)].color,
-                )
-                panel_list.addItem(item)
+                panel_list.addItem(_column_item(self.columns[self.column_names.index(column)]))
 
     @log_method
     def set_alert(self, field_index: int):
-        set_stylesheet(self.panel_list_widgets[field_index], css(border="1px solid red"))
+        style_list(self.panel_list_widgets[field_index], alert=True)
 
     @log_method_noarg
     def clear_alert(self):
-        for i in range(len(self.panel_list_widgets)):
-            set_stylesheet(self.panel_list_widgets[i], css(border=Style.General.border_elevated))
+        for panel_list in self.panel_list_widgets:
+            style_list(panel_list)
 
     def configure(self, **kwargs):
         assert "data_source" in kwargs, "data_source element must be present to configure Column Selector."
@@ -288,15 +276,7 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
                     self._broken.append(column)
                     panel_list.addItem(_broken_item(column))
                     continue
-                item = _column_item(
-                    column,
-                    _type_icon(
-                        columns[self.column_names.index(column)].column_type,
-                        columns[self.column_names.index(column)].color,
-                    ),
-                    color=columns[self.column_names.index(column)].color,
-                )
-                panel_list.addItem(item)
+                panel_list.addItem(_column_item(columns[self.column_names.index(column)]))
 
     def _allowed_types_for_field(self, field):
         allowed = list(_allowed_types_for(field.column_type))
@@ -318,15 +298,30 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
 
     @log_method_noarg
     def handler_open_popup(self):
-        self.popup.configure(self.columns, self.selected_columns_list)
-        self.popup.widget.show()
+        self.popup = popup = ColumnSelectorExPopup(self.fields)
+        popup.configure(self.columns, self.selected_columns_list)
+        OverlayPopup(
+            self.widget,
+            popup.widget,
+            on_close=self.popup_closed,
+            near=self.widget,
+            dim=False,
+            with_buttons=True,
+            on_reset=lambda: popup.configure(self.columns, self.selected_columns_list),
+        )
 
     @log_method_noarg
     def popup_closed(self):
+        """OK in the popup: take over its lists (nothing to do when they are as they were)."""
+        chosen = [
+            [panel_list.item(i).text() for i in range(panel_list.count())]
+            for panel_list in self.popup.panel_list_widgets
+        ]
+        if chosen == [list(selected) for selected in self.selected_columns_list]:
+            return
         self._broken = []
-        for i, (panel_list, popup_panel_list) in enumerate(zip(self.panel_list_widgets, self.popup.panel_list_widgets)):
+        for i, (panel_list, selected_columns) in enumerate(zip(self.panel_list_widgets, chosen)):
             clean_up_list_widget(panel_list)
-            selected_columns = [popup_panel_list.item(j).text() for j in range(popup_panel_list.count())]
             self.selected_columns_list[i] = selected_columns
             field = self.fields[i]
             for column in selected_columns:
@@ -335,7 +330,7 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
                     panel_list.addItem(_broken_item(column))
                     continue
                 col = self.columns[self.column_names.index(column)]
-                panel_list.addItem(_column_item(column, _type_icon(col.column_type, col.color), color=col.color))
+                panel_list.addItem(_column_item(col))
             # tell layout to recalculate heights
             panel_list.updateGeometry()
 
@@ -351,34 +346,25 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
 
 
 class ColumnSelectorExPopup:
-    def __init__(self, parent_widget, fields: List[Field], handler_popup_close: callable):
+    """Picks columns for one or more fields: all columns on the left, the fields on the right. This is only
+    the content; the selector shows it in an OverlayPopup and reads the lists back when OK is pressed."""
+
+    def __init__(self, fields: List[Field]):
         self.fields = fields
         self.columns: List[DataColumn] = []
         self.column_names: List[str] = []
-        self.handler_popup_close = handler_popup_close
-        self.success = False
 
-        self.widget, self.layout = add_widget(
-            parent=parent_widget,
-            inner_layout_class=HBoxLayout,
-            widget_class=QDialog,
+        self.widget, layout = popup_content(
+            "Select columns", "Double-click or drag a column, or select several and press Add."
         )
-        self.widget.setWindowModality(Qt.WindowModality.ApplicationModal)
-        self.widget.setWindowTitle("Select Columns")
-        self.widget.setMinimumWidth(SettingsPanelSize.popup_minimum_width)
-        self.layout.setContentsMargins(10, 10, 10, 10)
-        self.layout.setSpacing(10)
-        self.widget.closeEvent = lambda event: self.handler_close()
+        self.widget.setFixedWidth(820)
+        body = QHBoxLayout()
+        body.setSpacing(12)
+        layout.addLayout(body)
 
-        self.main_list, _ = add_widget(
-            parent=self.widget,
-            widget_class=QListWidgetClickable,
-            outer_layout=self.layout,
-            css=css(
-                border=Style.General.border,
-                border_color=Style.Color.BorderElevated,
-            ),
-        )
+        self.main_list = QListWidgetClickable(self.widget)
+        style_list(self.main_list)
+        self.main_list.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
         self.main_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.main_list.clicked.connect(self.main_list_clicked)
         self.main_list.selectionModel().selectionChanged.connect(self.main_list_clicked)
@@ -387,16 +373,23 @@ class ColumnSelectorExPopup:
         self.main_list.setAcceptDrops(True)
         self.main_list.setDropIndicatorShown(True)
         self.main_list.setDefaultDropAction(QtCore.Qt.DropAction.MoveAction)
+        self.main_list.height = POPUP_ITEM_HEIGHT
+        self.main_list.reasonable_number_of_columns = POPUP_ROWS
+        body.addWidget(self.main_list, 1)
 
-        self.main_list.reasonable_number_of_columns = 16
-
-        self.fields_panel, self.fields_panel_layout = add_widget(
-            parent=self.widget,
-            inner_layout_class=VBoxLayout,
-            outer_layout=self.layout,
-        )
-        self.fields_panel_layout.setContentsMargins(2, 2, 2, 2)
-        self.fields_panel_layout.setSpacing(15)
+        # Many fields (e.g. one per factor) scroll instead of outgrowing the window.
+        self.fields_panel = QtWidgets.QWidget()
+        self.fields_panel_layout = VBoxLayout(self.fields_panel)
+        self.fields_panel_layout.setContentsMargins(0, 0, 8, 0)
+        self.fields_panel_layout.setSpacing(12)
+        fields_scroll = QtWidgets.QScrollArea(self.widget)
+        fields_scroll.setWidgetResizable(True)
+        fields_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Both see-through: their own background differs from the popup's in the dark theme.
+        set_stylesheet(fields_scroll, css(border="none", background_color="transparent"))
+        set_stylesheet(self.fields_panel, css(background_color="transparent"))
+        fields_scroll.setWidget(self.fields_panel)
+        body.addWidget(fields_scroll, 1)
 
         self.panel_list_widgets = []
         self.panel_list_buttons = []
@@ -451,15 +444,10 @@ class ColumnSelectorExPopup:
             button_stretch_layout.setContentsMargins(0, 0, 5, 0)
 
             panel_list_button, _ = add_widget(
-                widget=create_tool_button_qta(
-                    parent=button_stretch,
-                    button_geometry=None,
-                    icon_path="ph.arrow-bend-down-right",
-                    icon_size=QtCore.QSize(25, 25),
-                ),
+                widget=flat_button("Add", button_stretch),
                 outer_layout=button_stretch_layout,
             )
-            panel_list_button.setText("Add")
+            panel_list_button.setFixedWidth(66)
             panel_list_button.clicked.connect((lambda _: lambda: self.button_pressed(_))(index))
 
             button_stretch_layout.addStretch()
@@ -472,14 +460,12 @@ class ColumnSelectorExPopup:
                 outer_layout_grid_row=1,
             )
 
-            panel_list, panel_list_layout = add_widget(
+            panel_list, _ = add_widget(
                 widget=QListWidgetClickable(list_stretch),
                 outer_layout=list_stretch_layout,
-                css=css(
-                    border=Style.General.border,
-                    border_color=Style.Color.BorderElevated,
-                ),
             )
+            style_list(panel_list)
+            panel_list.height = POPUP_ITEM_HEIGHT
             panel_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection),
             panel_list.clicked.connect((lambda _: lambda: self.panel_list_clicked(_))(index)),
             panel_list.selectionModel().selectionChanged.connect((lambda _: lambda: self.panel_list_clicked(_))(index)),
@@ -488,7 +474,9 @@ class ColumnSelectorExPopup:
             panel_list.setAcceptDrops(True),
             panel_list.setDropIndicatorShown(True),
             panel_list.setDefaultDropAction(QtCore.Qt.DropAction.MoveAction),
-            panel_list.reasonable_number_of_columns = field.reasonable_number_of_columns
+            # Fields share the height of the main list, so that a few of them fit without scrolling.
+            fitting_rows = POPUP_ROWS // len(self.fields) - 2
+            panel_list.reasonable_number_of_columns = min(field.reasonable_number_of_columns, max(3, fitting_rows))
             list_stretch_layout.addStretch()
 
             self.panel_list_widgets.append(panel_list)
@@ -498,16 +486,7 @@ class ColumnSelectorExPopup:
 
         self.main_list.dropEvent = lambda event: self.dropEvent(event, -1)
 
-        button_box, button_box_layout = add_widget(
-            parent=self.fields_panel,
-            inner_layout_class=HBoxLayout,
-            outer_layout=self.fields_panel_layout,
-        )
-        button_box_layout.addStretch()
-
-        ok_button = QtWidgets.QPushButton("OK")
-        button_box_layout.addWidget(ok_button)
-        ok_button.clicked.connect(self.handler_close)
+        self.fields_panel_layout.addStretch()
 
         self.main_list.itemDoubleClicked.connect(self.handle_double_click)
         for panel_list in self.panel_list_widgets:
@@ -518,8 +497,8 @@ class ColumnSelectorExPopup:
         selection stays visible in the popup (the user drags it to the pool to drop it)."""
         if text in self.column_names:
             column = self.columns[self.column_names.index(text)]
-            return _column_item(text, _type_icon(column.column_type, column.color), color=column.color)
-        return _broken_item(text)
+            return _column_item(column, POPUP_ITEM_HEIGHT)
+        return _broken_item(text, POPUP_ITEM_HEIGHT)
 
     def configure(self, columns: List[DataColumn], selected_columns_list: List[List[str]]):
         clean_up_list_widget(self.main_list)
@@ -538,22 +517,19 @@ class ColumnSelectorExPopup:
 
         for column in main_list_names:
             self.main_list.addItem(self._popup_item(column))
-        self.success = False
+        self.main_list_clicked()
 
     def main_list_clicked(self):
         for button in self.panel_list_buttons:
-            button.setIcon(qta.icon("ph.arrow-bend-down-right"))
             button.setText("Add")
             button.setEnabled(True)
 
     def panel_list_clicked(self, panel_index):
         for button_index, button in enumerate(self.panel_list_buttons):
             if button_index == panel_index:
-                button.setIcon(qta.icon("ph.arrow-bend-left-up"))
                 button.setText("Remove")
                 button.setEnabled(True)
             else:
-                button.setIcon(qta.icon("ph.arrow-bend-left-up"))
                 button.setText("Remove")
                 button.setEnabled(False)
 
@@ -661,7 +637,7 @@ class ColumnSelectorExPopup:
                     icon = self.panel_list_icons[button_index]
                     old_pixmap = icon.pixmap()
                     icon.setPixmap(qta.icon("mdi.alert", color="red").pixmap(24, 24))
-                    QtCore.QTimer.singleShot(50, lambda _=old_pixmap: icon.setPixmap(_))
+                    QtCore.QTimer.singleShot(50, icon, lambda _=old_pixmap: icon.setPixmap(_))
                     return
 
                 for item in selected_main:
@@ -691,8 +667,3 @@ class ColumnSelectorExPopup:
                     self.main_list.addItem(self._popup_item(text))
         for panel_list in self.panel_list_widgets:
             panel_list.updateGeometry()
-
-    @log_method_noarg
-    def handler_close(self):
-        self.widget.hide()
-        self.handler_popup_close()

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -16,12 +16,14 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import numpy as np
 import pandas as pd
 
 from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import infer_ordinal_order
 from src.data.data_manager import DATA_MANAGER
+from src.side_area_panel.modules.common.utility import list_error
 from src.side_area_panel.modules.dp_impute.dp_impute_result import ImputeResult
 from src.side_area_panel.modules.dp_impute.dp_impute_ui import Elements
 
@@ -45,11 +47,12 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
     result.removed_count = 0
     result.error_message = ""
     result.warnings = []
+    result.notes = []
 
     selected = cfg.column_selector[0] if cfg.column_selector else None
     if not selected:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select at least one column."
+        result.set_incomplete("Select at least one column.")
         return result
 
     method = cfg.method or "Mean"
@@ -58,7 +61,7 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
         ordinal_selected = [c for c in selected if new_data[c].column_type == ColumnType.ORDINAL]
         if ordinal_selected:
             elements.column_selector.set_alert(0)
-            result.error_message = "Mean imputation does not accept ordinal columns: " + ", ".join(ordinal_selected)
+            result.error_message = list_error("Mean imputation does not accept ordinal columns:", ordinal_selected)
             return result
 
     if method == "Remove rows":
@@ -73,6 +76,7 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
         return result
 
     filled = 0
+    not_numeric = []
     for column_name in selected:
         column = new_data[column_name]
         series = column.data_series
@@ -94,10 +98,14 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
             # Mean is numeric-only (ordinals were rejected above). Median on numeric columns is
             # arithmetic; ordinal median uses the order-statistic branch above.
             numeric = pd.to_numeric(series, errors="coerce")
-            if numeric.notna().sum() == 0:
-                continue  # nothing to estimate from
+            if bool((numeric.isna() & ~missing).any()) or bool(missing.all()):
+                not_numeric.append(column_name)
+                continue
             fill_value = numeric.mean() if method == "Mean" else numeric.median()
-            column.data_series = numeric.where(~missing, fill_value)
+            if column.is_numeric:
+                column.data_series = numeric.where(~missing, fill_value)
+            else:
+                column.data_series = series.where(~missing, f"{fill_value:g}")
         elif method == "Mode":
             present = series[~missing]
             if present.empty:
@@ -108,21 +116,31 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
             constant = cfg.constant_value
             if constant in (None, ""):
                 elements.constant_value.set_alert()
-                result.error_message = "Enter a constant value to fill with."
+                result.set_incomplete("Enter a constant value to fill with.")
                 return result
-            # Use a numeric constant when the column is numeric and the value parses.
             fill_value = constant
             if column.is_numeric:
                 try:
-                    fill_value = float(constant)
-                except (TypeError, ValueError):
-                    fill_value = constant
+                    fill_value = float(str(constant).replace(",", "."))
+                except ValueError:
+                    fill_value = np.nan
+                if not np.isfinite(fill_value):
+                    not_numeric.append(column_name)
+                    continue
             column.data_series = series.where(~missing, fill_value)
         else:
             continue
 
+        column.automatically_update_order()  # the filled-in value may be a new category
         filled += n_missing
 
     result.filled_count = filled
+    if not_numeric and method == "Constant value":
+        elements.constant_value.set_alert()
+        result.error_message = list_error(
+            f"'{cfg.constant_value}' is not a number, so nothing was filled in:", not_numeric
+        )
+    elif not_numeric:
+        result.set_note(list_error(f"{method} needs numbers, so nothing was filled in:", not_numeric))
     result.data = new_data
     return result

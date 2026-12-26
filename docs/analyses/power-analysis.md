@@ -8,7 +8,7 @@
 
 Works out the relationship between significance level, statistical power, effect size, and
 sample size for a chosen test, fixing three of them to solve for the fourth. No dataset
-is needed.
+is needed. The analysis starts with typical values and shows a result at once.
 
 ## When to use it
 
@@ -18,11 +18,12 @@ is needed.
 
 ## Inputs (all numbers you type)
 
-- **Test type**: Two-sample t-test, Paired / one-sample t-test, One-way ANOVA, or
+- **Test**: Two-sample t-test, Paired / one-sample t-test, One-way ANOVA, or
   Correlation.
 - **Solve for**: Sample size, Power, or Effect size.
 - **Alpha** (e.g. 0.05), **Power** (e.g. 0.80), **Effect size**, **Sample size**: provide
-  the three you know.
+  the three you know. The sample size is per group for the two-sample t-test and ANOVA, the number
+  of pairs for the paired test, and the number of respondents for the one-sample test and correlation.
 - **Number of groups**: for ANOVA.
 - **Tails**: two-sided or one-sided.
 

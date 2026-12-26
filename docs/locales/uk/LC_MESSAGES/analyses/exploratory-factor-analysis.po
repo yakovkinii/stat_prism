@@ -3,12 +3,11 @@
 # This file is distributed under the same license as the StatPrism package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-15 18:32+0100\n"
+"POT-Creation-Date: 2026-12-26 16:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../analyses/exploratory-factor-analysis.md:1
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:1
 msgid "Exploratory factor analysis"
 msgstr "Експлораторний факторний аналіз"
 
-#: ../../analyses/exploratory-factor-analysis.md:3
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:3
 #, python-brace-format
 msgid ""
 "**Exploratory Factor Analysis (EFA)** uncovers the latent factors behind "
@@ -39,11 +38,11 @@ msgstr ""
 "його, коли ви ще *не* маєте гіпотетичної структури; щоб перевірити "
 "структуру, яку ви вже маєте, див. {doc}`confirmatory-factor-analysis`."
 
-#: ../../analyses/exploratory-factor-analysis.md:8
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:8
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../analyses/exploratory-factor-analysis.md:10
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:10
 msgid ""
 "To discover how many underlying factors a battery of items reflects, and "
 "which items load on which factor."
@@ -51,19 +50,19 @@ msgstr ""
 "Щоб з'ясувати, скільки прихованих факторів відображає батарея пунктів і "
 "які пункти навантажують який фактор."
 
-#: ../../analyses/exploratory-factor-analysis.md:13
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:13
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../analyses/exploratory-factor-analysis.md:15
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:15
 msgid "**Variables**: two or more numeric/ordinal items."
 msgstr "**Змінні**: два або більше числових/порядкових пунктів."
 
-#: ../../analyses/exploratory-factor-analysis.md:17
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:17
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../analyses/exploratory-factor-analysis.md:19
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:19
 msgid ""
 "**Correlation**: **Pearson** (from the raw data) or **Polychoric** "
 "(tetrachoric for binary items), the latter estimated in-house and better "
@@ -75,27 +74,34 @@ msgstr ""
 " й краще підходить для порядкових пунктів за шкалою Лайкерта. Обрана "
 "матриця визначає перевірки KMO/Бартлетта, власні значення та екстракцію."
 
-#: ../../analyses/exploratory-factor-analysis.md:22
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:22
 msgid ""
 "**Extraction method**: Minimum Residual (MINRES), Maximum Likelihood "
-"(ML), or Principal Axis (PAF)."
+"(ML), or Principal Axis (PAF, iterated until the communalities settle)."
 msgstr ""
 "**Метод екстракції**: Minimum Residual (MINRES), Maximum Likelihood (ML) "
-"або Principal Axis (PAF)."
+"або Principal Axis (PAF, з ітераціями до стабілізації комунальностей)."
 
-#: ../../analyses/exploratory-factor-analysis.md:24
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:24
 msgid ""
-"**Rotation**: none, varimax, promax, oblimin, quartimax, and others "
-"(oblique rotations allow correlated factors)."
+"**Rotation**: oblimin (default), varimax, promax, quartimax, none, and "
+"others (oblique rotations such as oblimin allow correlated factors)."
 msgstr ""
-"**Обертання**: немає, varimax, promax, oblimin, quartimax та інші "
-"(косокутні обертання допускають корельовані фактори)."
+"**Обертання**: oblimin (за замовчуванням), varimax, promax, quartimax, "
+"none та інші (косокутні обертання, як-от oblimin, допускають корельовані "
+"фактори)."
 
-#: ../../analyses/exploratory-factor-analysis.md:26
-msgid "**Number of factors**: how many to extract."
-msgstr "**Кількість факторів**: скільки видобути."
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:26
+msgid ""
+"**Factors from**: **Manual** (you type the **Number of factors**), "
+"**Kaiser-Guttman** (eigenvalues greater than 1), or **Parallel "
+"analysis**. The last two set the number from the data."
+msgstr ""
+"**Factors from**: **Manual** (ви вводите **Number of factors**), "
+"**Kaiser-Guttman** (власні значення, більші за 1) або **Parallel "
+"analysis**. В останніх двох випадках кількість визначається за даними."
 
-#: ../../analyses/exploratory-factor-analysis.md:27
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:28
 msgid ""
 "**Factor names**: optional comma-separated labels for the factors (e.g. "
 "`Anxiety, Mood`). They replace the default `F1`, `F2` … in every table "
@@ -107,7 +113,7 @@ msgstr ""
 "кожній таблиці та на heatmap навантажень; порожні або відсутні записи "
 "зберігають стандартну назву для цього фактора."
 
-#: ../../analyses/exploratory-factor-analysis.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:31
 msgid ""
 "**Kaiser normalization**, **Verbal indicators in tables** (adds a plain-"
 "language column to the sampling-adequacy table – a KMO/MSA adequacy word "
@@ -121,7 +127,7 @@ msgstr ""
 "**Number columns**, **Словесний звіт** (dropdown для вибору обсягу "
 "письмової інтерпретації) та **Plots**."
 
-#: ../../analyses/exploratory-factor-analysis.md:34
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:35
 msgid ""
 "**Sort by factor loadings** sorts the loading table and loading heatmap "
 "by each item's strongest loading. It is off by default."
@@ -130,21 +136,40 @@ msgstr ""
 "навантажень за найсильнішим навантаженням кожного пункту. За "
 "замовчуванням вимкнено."
 
-#: ../../analyses/exploratory-factor-analysis.md:36
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:37
 msgid ""
 "**Show per-item MSA** and **Show eigenvalues table** – both off by "
 "default, since these tables get long with many items. The overall "
-"KMO/Bartlett row and the scree plot are always shown."
+"KMO/Bartlett row is always shown; the scree plot appears with **Plots**."
 msgstr ""
 "**Show per-item MSA** та **Show eigenvalues table** – обидва за "
 "замовчуванням вимкнені, оскільки ці таблиці стають довгими за багатьох "
-"пунктів. Загальний рядок KMO/Бартлетта та scree-плот показуються завжди."
+"пунктів. Загальний рядок KMO/Бартлетта показується завжди; scree-плот "
+"з'являється, коли увімкнено **Plots**."
 
-#: ../../analyses/exploratory-factor-analysis.md:39
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:40
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../analyses/exploratory-factor-analysis.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:42
+msgid ""
+"**Suggested number of factors**: a short table with two retention "
+"criteria – **Kaiser's rule** (the count of eigenvalues greater than 1) "
+"and **parallel analysis** (how many observed eigenvalues exceed the 95th "
+"percentile of the eigenvalues from random, uncorrelated data of the same "
+"size). Kaiser tends to over-extract, so parallel analysis and the scree "
+"plot are usually the better guide. Both are always listed, whichever way "
+"you set the number of factors."
+msgstr ""
+"**Рекомендована кількість факторів**: коротка таблиця з двома критеріями "
+"утримання – **правило Кайзера** (кількість власних значень, більших за 1)"
+" та **паралельний аналіз** (скільки спостережених власних значень "
+"перевищують 95-й процентиль власних значень випадкових, некорельованих "
+"даних того самого розміру). Правило Кайзера схильне завищувати кількість,"
+" тож паралельний аналіз і scree-плот зазвичай надійніші. Обидва критерії "
+"наведено завжди, хоч би як ви задавали кількість факторів."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:47
 msgid ""
 "**Sampling adequacy**: the overall KMO and Bartlett's test (plus per-item"
 " MSA when **Show per-item MSA** is on), with plain-language adequacy "
@@ -154,7 +179,7 @@ msgstr ""
 "для кожного пункту, коли ввімкнено **Show per-item MSA**), зі словесними "
 "підписами адекватності, коли ввімкнено словесні індикатори."
 
-#: ../../analyses/exploratory-factor-analysis.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:49
 msgid ""
 "A **scree plot**, and the **eigenvalues** table when **Show eigenvalues "
 "table** is on."
@@ -162,7 +187,7 @@ msgstr ""
 "**Scree-плот** і таблиця **власних значень**, коли ввімкнено **Show "
 "eigenvalues table**."
 
-#: ../../analyses/exploratory-factor-analysis.md:44
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:50
 msgid ""
 "**Factor loadings** with communalities and uniquenesses, plus a loadings "
 "**heatmap**."
@@ -170,15 +195,15 @@ msgstr ""
 "**Факторні навантаження** з комунальностями та унікальностями, а також "
 "**heatmap** навантажень."
 
-#: ../../analyses/exploratory-factor-analysis.md:45
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:51
 msgid "**Factor correlations** and a structure matrix for oblique rotations."
 msgstr "**Кореляції факторів** і структурна матриця для косокутних обертань."
 
-#: ../../analyses/exploratory-factor-analysis.md:47
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:53
 msgid "Create a CFA from this solution"
 msgstr "Create a CFA from this solution"
 
-#: ../../analyses/exploratory-factor-analysis.md:49
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:55
 #, python-brace-format
 msgid ""
 "The **Create a CFA from this solution** button (at the bottom of the "
@@ -188,7 +213,9 @@ msgid ""
 "factor correlation enabled when the rotation was oblique, and the "
 "**Unweighted LS (polychoric)** estimator when the EFA used polychoric "
 "correlations (ML otherwise). Run the EFA first so its loadings are "
-"available, then adjust the generated CFA as needed. The two studies are "
+"available, then adjust the generated CFA as needed. The button is "
+"unavailable while a factor has fewer than two items that load on it most "
+"strongly; the text below it names that factor. The two studies are "
 "independent."
 msgstr ""
 "Кнопка **Create a CFA from this solution** (унизу налаштувань) створює "
@@ -198,14 +225,16 @@ msgstr ""
 " факторів увімкнено, коли обертання було косокутним, і метод оцінювання "
 "**Unweighted LS (polychoric)**, коли EFA використовував поліхоричні "
 "кореляції (інакше ML). Спершу запустіть EFA, щоб його навантаження були "
-"доступні, потім скоригуйте згенерований CFA за потреби. Два дослідження є"
+"доступні, потім скоригуйте згенерований CFA за потреби. Кнопка "
+"недоступна, доки якийсь фактор має менше ніж два пункти, що навантажують "
+"на нього найсильніше; текст під нею називає цей фактор. Два дослідження є"
 " незалежними."
 
-#: ../../analyses/exploratory-factor-analysis.md:57
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:64
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../analyses/exploratory-factor-analysis.md:59
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:66
 msgid ""
 "The number of factors cannot exceed the number of variables, and you need"
 " enough complete cases for a stable solution."
@@ -213,7 +242,7 @@ msgstr ""
 "Кількість факторів не може перевищувати кількість змінних, і вам потрібно"
 " достатньо повних спостережень для стабільного розв'язку."
 
-#: ../../analyses/exploratory-factor-analysis.md:61
+#: ../../../../../../../../../../pc/stat_prism/docs/analyses/exploratory-factor-analysis.md:68
 msgid ""
 "A **Heywood case** — an item communality above 1 (equivalently a negative"
 " uniqueness) — marks a statistically improper solution, usually from "
@@ -222,86 +251,8 @@ msgid ""
 "affected item."
 msgstr ""
 "**Випадок Гейвуда** — комунальність пункту понад 1 (рівнозначно від'ємна "
-"унікальність) — вказує на статистично некоректний розв'язок, зазвичай через "
-"виокремлення завеликої кількості факторів, нестабільний пункт або малу "
-"вибірку. На рівні словесного звіту **Full** звіт позначає його й називає "
-"відповідний пункт."
-
-#~ msgid ""
-#~ "**Exploratory Factor Analysis (EFA)** uncovers"
-#~ " the latent factors behind a set "
-#~ "of items — how many underlying "
-#~ "factors a battery reflects, and which"
-#~ " items load on which factor. Use "
-#~ "it when you do *not* yet have "
-#~ "a hypothesized structure; to test a "
-#~ "structure you already have, see {doc"
-#~ "}`confirmatory-factor-analysis`."
-#~ msgstr ""
-
-#~ msgid "**Variables** — two or more numeric/ordinal items."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Correlation** — **Pearson** (from the "
-#~ "raw data) or **Polychoric** (tetrachoric "
-#~ "for binary items), the latter estimated"
-#~ " in-house and better suited to "
-#~ "ordinal Likert items. The chosen matrix"
-#~ " drives the KMO/Bartlett checks, the "
-#~ "eigenvalues, and the extraction."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Extraction method** — Minimum Residual "
-#~ "(MINRES), Maximum Likelihood (ML), or "
-#~ "Principal Axis (PAF)."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Rotation** — none, varimax, promax, "
-#~ "oblimin, quartimax, and others (oblique "
-#~ "rotations allow correlated factors)."
-#~ msgstr ""
-
-#~ msgid "**Number of factors** — how many to extract."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Factor names** — optional comma-"
-#~ "separated labels for the factors (e.g."
-#~ " `Anxiety, Mood`). They replace the "
-#~ "default `F1`, `F2` … in every "
-#~ "table and the loadings heatmap; blank"
-#~ " or missing entries keep the default"
-#~ " for that factor."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Kaiser normalization**, **Verbal indicators "
-#~ "in tables** (adds a plain-language "
-#~ "column to the sampling-adequacy table"
-#~ " — a KMO/MSA adequacy word per "
-#~ "row and a significance verdict for "
-#~ "Bartlett), **Number columns**, **Verbal "
-#~ "report** (dropdown for how much written"
-#~ " interpretation), and **Plots**."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Show per-item MSA** and **Show "
-#~ "eigenvalues table** — both off by "
-#~ "default, since these tables get long "
-#~ "with many items. The overall "
-#~ "KMO/Bartlett row and the scree plot "
-#~ "are always shown."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "**Sampling adequacy** — the overall KMO"
-#~ " and Bartlett's test (plus per-item"
-#~ " MSA when **Show per-item MSA** "
-#~ "is on), with plain-language adequacy "
-#~ "labels when verbal indicators are on."
-#~ msgstr ""
+"унікальність) — вказує на статистично некоректний розв'язок, зазвичай "
+"через виокремлення завеликої кількості факторів, нестабільний пункт або "
+"малу вибірку. На рівні словесного звіту **Full** звіт позначає його й "
+"називає відповідний пункт."
 

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -32,6 +32,9 @@ from semopy.stats import (
     get_baseline_model,
 )
 
+from src.side_area_panel.modules.common.mathematics.correlation.matrix_smoothing import smooth_to_positive_definite
+from src.side_area_panel.modules.common.mathematics.factor_direction import factor_directions
+from src.side_area_panel.modules.confirmatory_factor_analysis.categorical_gamma import correlation_gamma
 from src.side_area_panel.modules.confirmatory_factor_analysis.cfa_numpy import CFAResultStruct
 
 # Objective labels exposed to the UI -> semopy `obj` argument. New options are APPENDED (never
@@ -48,9 +51,11 @@ SEM_OBJECTIVES = [OBJECTIVE_ML, OBJECTIVE_DWLS]
 
 def _polychoric_matrix_from_codes(codes, names):
     """Full, unit-diagonal polychoric (tetrachoric for binary items) correlation matrix of the
-    ordinal order codes, via the same in-house pairwise routine the Reliability / EFA modules use."""
-    import pandas as pd
-
+    ordinal order codes, via the same in-house pairwise routine the Reliability / EFA modules use,
+    and smoothed to positive-definite with the same shared helper, so a non-positive-definite
+    pairwise matrix does not give the ULS fit an improper solution."""
+    # Imported inside the function: a module-level import here forms a circular import through
+    # correlation_result -> common.result.registry -> correlation_result at load time.
     from src.side_area_panel.modules.common.mathematics.correlation.correlation import calculate_correlations
     from src.side_area_panel.modules.correlation.correlation_result import CorrelationType
 
@@ -58,12 +63,19 @@ def _polychoric_matrix_from_codes(codes, names):
     arr = lower.to_numpy(dtype=float)
     arr = np.where(np.isnan(arr), arr.T, arr)  # mirror the filled lower triangle
     np.fill_diagonal(arr, 1.0)
-    return arr
+    return smooth_to_positive_definite(arr)
+
+
+def _column_order(model, names):
+    """Positions of ``names`` in semopy's matrices: semopy sorts its variables as text (v0, v1, v10, v2),
+    so with more than ten items they are not in the order of the data columns."""
+    observed = list(model.vars["observed"])
+    return np.ix_(*[[observed.index(name) for name in names]] * 2)
 
 
 def _fit_report(S, Sigma):
     """SRMR and standardized residuals -- the two quantities semopy's ``calc_stats`` does not
-    provide. ``Sigma`` is the fitted model-implied covariance (semopy's ``calc_sigma``), so it
+    provide. ``Sigma`` is the fitted model-implied covariance in the order of ``S``, so it
     reflects a second-order factor, cross-loadings and freed residual covariances. SRMR averages
     the squared standardized residuals over the unique (lower-triangle, diagonal-inclusive)
     elements -- p(p+1)/2 of them, the standard definition. The standardized residuals feed the
@@ -103,15 +115,132 @@ def _sb_scaled_chi2(model, naive_chi2, dof):
     return naive_chi2 * k1 / k2, k1 * k1 / k2
 
 
-def _semopy_fit_indices(model, srmr):
+def _scaled_shifted(naive, df, projector, gamma):
+    """Scaled-and-shifted robust statistic: a * naive + b with a = sqrt(df / c2), b = df - a * c1,
+    c1 = tr(U Gamma), c2 = tr((U Gamma)^2). Matches the mean and variance of chi-square(df)."""
+    ug = projector @ gamma
+    c1 = float(np.trace(ug))
+    c2 = float(np.trace(ug @ ug))
+    if c2 <= 0 or not np.isfinite(c2) or df <= 0:
+        return naive
+    a = np.sqrt(df / c2)
+    b = df - a * c1
+    return a * naive + b
+
+
+def _uls_robust_fit_indices(model, sample_cov, codes, srmr, order):
+    """Robust (mean-and-variance-adjusted, scaled-shifted) fit indices for the ordinal ULS fit,
+    using the categorical Gamma (asymptotic covariance of the polychoric correlations). This is the
+    ULSMV solution lavaan reports: the naive N*F statistic is not chi-square distributed for ordinal
+    data, so the model and the independence-baseline statistics are rescaled with Gamma restricted to
+    the off-diagonal correlation moments (W = I annihilates the just-identified thresholds)."""
+    sample_cov = np.asarray(sample_cov, dtype=float)
+    codes = np.asarray(codes)
+    n = codes.shape[0]
+    p = sample_cov.shape[0]
+    triu = np.triu_indices(p, 1)
+    gamma = correlation_gamma(codes)
+    sigma = np.asarray(model.calc_sigma()[0], dtype=float)[order]
+    residual = (sample_cov - sigma)[triu]
+    naive = (n - 1) * float(np.sum(residual * residual))
+    grads = model.calc_sigma_grad(*model.calc_sigma()[1])
+    delta = np.array([np.asarray(g)[order][triu] for g in grads]).T
+    df = int(round(len(triu[0]) - np.linalg.matrix_rank(delta)))
+    projector = np.eye(len(triu[0])) - delta @ np.linalg.pinv(delta.T @ delta) @ delta.T
+    chi2_model = _scaled_shifted(naive, df, projector, gamma)
+
+    # Independence baseline: all off-diagonal model correlations zero, no structural parameters, so
+    # the residual is the full set of sample correlations and the projector is the identity.
+    residual_base = sample_cov[triu]
+    naive_base = (n - 1) * float(np.sum(residual_base * residual_base))
+    df_base = len(triu[0])
+    chi2_base = _scaled_shifted(naive_base, df_base, np.eye(df_base), gamma)
+
+    p_value = float(1 - _chi2.cdf(chi2_model, df)) if df > 0 else np.nan
+    rmsea = np.sqrt(max((chi2_model - df) / (df * (n - 1)), 0.0)) if df > 0 else np.nan
+    cfi = 1 - max(chi2_model - df, 0.0) / max(chi2_base - df_base, 1e-12) if df_base > 0 else np.nan
+    if df > 0 and df_base > 0 and (chi2_base / df_base) != 1:
+        tli = (chi2_base / df_base - chi2_model / df) / (chi2_base / df_base - 1)
+    else:
+        tli = np.nan
+    return {
+        "Chi-square": float(chi2_model),
+        "df": float(df),
+        "p-value": p_value,
+        "RMSEA": float(rmsea),
+        "CFI": float(cfi),
+        "TLI": float(tli),
+        "SRMR": srmr,
+    }
+
+
+def _uls_robust_loading_se(std_loadings, std_phi, free_positions, factor_pairs, residual_pairs, codes):
+    """Robust (ULSMV) standard errors for the standardized loadings, factor correlations and freed
+    residual correlations of a first-order ordinal CFA. Builds the analytic Jacobian of the off-
+    diagonal model correlations with respect to the free parameters at the standardized solution
+    (sigma_ij = (Lambda Phi Lambda')_ij + Psi_ij, residuals touch only the diagonal), then forms the
+    ULS sandwich (Delta'Delta)^-1 Delta' (Gamma/N) Delta (Delta'Delta)^-1 with the categorical Gamma.
+    Returns (loading_se matrix p x k, {factor_pair: se}, {residual_pair: se}). Matches lavaan ULSMV
+    standardizedSolution SEs to the precision of the polychoric estimates."""
+    lam = np.asarray(std_loadings, dtype=float)
+    phi = np.asarray(std_phi, dtype=float)
+    p, k = lam.shape
+    n = codes.shape[0]
+    triu = list(zip(*np.triu_indices(p, 1)))
+    m = phi @ lam.T  # k x p : (Phi Lambda')
+
+    params = [("load", pos) for pos in free_positions]
+    params += [("phi", pair) for pair in factor_pairs]
+    params += [("psi", pair) for pair in residual_pairs]
+    delta = np.zeros((len(triu), len(params)))
+    for row, (i, j) in enumerate(triu):
+        for col, (kind, obj) in enumerate(params):
+            if kind == "load":
+                a, f = obj
+                value = 0.0
+                if a == i:
+                    value += m[f, j]
+                if a == j:
+                    value += m[f, i]
+                delta[row, col] = value
+            elif kind == "phi":
+                f, g = obj
+                delta[row, col] = lam[i, f] * lam[j, g] + lam[i, g] * lam[j, f]
+            else:  # psi residual correlation
+                a, b = obj
+                delta[row, col] = 1.0 if {i, j} == {a, b} else 0.0
+
+    gamma = correlation_gamma(codes)
+    dtd_inv = np.linalg.pinv(delta.T @ delta)
+    acov = dtd_inv @ delta.T @ (gamma / n) @ delta @ dtd_inv
+    se_vec = np.sqrt(np.clip(np.diag(acov), 0.0, None))
+
+    loading_se = np.full((p, k), np.nan)
+    factor_se = {}
+    residual_se = {}
+    for col, (kind, obj) in enumerate(params):
+        if kind == "load":
+            loading_se[obj] = se_vec[col]
+        elif kind == "phi":
+            factor_se[obj] = se_vec[col]
+        else:
+            residual_se[obj] = se_vec[col]
+    return loading_se, factor_se, residual_se
+
+
+def _semopy_fit_indices(model, srmr, sample_cov=None, codes=None, order=None):
     """Fit indices from semopy's model, computed the standard (lavaan-style) way so they line up
     with tools such as jamovi and reflect any freed residual covariances.
 
     For ML this is semopy's own ``calc_stats``. For DWLS the naive ``N * F`` statistic is not
     chi-square distributed, so the model *and* the baseline chi-square are each replaced by their
-    Satorra-Bentler mean-and-variance-adjusted (WLSMV) values before the indices are formed. SRMR is
-    not part of calc_stats, so it is passed in from the matrix-based computation."""
-    is_dwls = str(getattr(model.last_result, "name_obj", "")).upper() == "DWLS"
+    Satorra-Bentler mean-and-variance-adjusted (WLSMV) values before the indices are formed. For the
+    ordinal ULS (polychoric) fit the robust (ULSMV) statistics are formed from the categorical Gamma.
+    SRMR is not part of calc_stats, so it is passed in from the matrix-based computation."""
+    name_obj = str(getattr(model.last_result, "name_obj", "")).upper()
+    if name_obj == "ULS" and codes is not None and sample_cov is not None:
+        return _uls_robust_fit_indices(model, sample_cov, codes, srmr, order)
+    is_dwls = name_obj == "DWLS"
     if not is_dwls:
         stats = semopy.calc_stats(model).iloc[0]
         return {
@@ -186,7 +315,7 @@ def calc_stats_scaled(model):
 
 
 class CFASemopyEstimator:
-    """CFA via semopy. Mirrors :class:`cfa_numpy.CFAEstimator`'s interface."""
+    """CFA via semopy. Produces a :class:`cfa_numpy.CFAResultStruct`."""
 
     # Name of the general (second-order) factor added when second_order is on.
     SECOND_ORDER = "G"
@@ -262,11 +391,13 @@ class CFASemopyEstimator:
 
         model = semopy.Model(self._model_description(factor_names, present, residual_pairs))
         obj = _OBJECTIVE_TO_SEMOPY.get(self.objective, "MLW")
+        uls_codes = None
         if self.objective == OBJECTIVE_ULS:
             # Ordinal estimator: fit ULS on the in-house polychoric correlation matrix of the order
             # codes (no standardization, no face-value casting). semopy cannot run DWLS from a cov
-            # matrix (it needs the raw data for the ADF weight), so ULS is used -- the fit indices and
-            # SEs it then reports are the naive (non-robust) ones, not a WLSMV/ULSMV robust solution.
+            # matrix (it needs the raw data for the ADF weight), so ULS is used; the robust (ULSMV)
+            # fit indices are then formed from the categorical Gamma (see _uls_robust_fit_indices).
+            uls_codes = np.asarray(X)
             S = _polychoric_matrix_from_codes(X, aliases)
             res = model.fit(cov=pd.DataFrame(S, index=aliases, columns=aliases), n_samples=n_samples, obj="ULS")
         else:
@@ -335,19 +466,53 @@ class CFASemopyEstimator:
                 uniq[i] = max(1.0 - float(L[i] @ phi @ L[i].T), 1e-6)
         uniq = np.clip(uniq, 1e-6, None)
 
-        # Sign-normalise each factor (its sign is arbitrary; Sigma is invariant).
-        for j in range(n_factors):
-            if np.sum(L[:, j]) < 0:
-                L[:, j] *= -1
-                std_L[:, j] *= -1
-                std_phi[j, :] *= -1
-                std_phi[:, j] *= -1
+        # Give each factor its reporting direction (the sign is arbitrary; Sigma is invariant).
+        directions = factor_directions(std_L)
+        L *= directions
+        std_L *= directions
+        std_phi *= np.outer(directions, directions)
+        if second_order:
+            on_general = np.array([[second_order.get(name, 0.0)] for name in factor_names]) * directions[:, None]
+            on_general *= factor_directions(on_general)
+            second_order = {name: float(on_general[factor_index[name], 0]) for name in second_order}
+            # The factors correlate only through the general one: r = product of their loadings on it.
+            std_phi = on_general @ on_general.T
+            np.fill_diagonal(std_phi, 1.0)
 
-        sigma_model = model.calc_sigma()[0]
+        # Robust (ULSMV) standard errors for the first-order ordinal model: replace semopy's naive
+        # loading SEs with the categorical-Gamma sandwich at the standardized solution. Second-order
+        # models (where the factor correlations are themselves structured) keep the naive SEs.
+        if self.objective == OBJECTIVE_ULS and uls_codes is not None and not self.second_order:
+            free_positions = [
+                (alias_index[alias_of[v]], j)
+                for j, factor_vars in enumerate(self.structure)
+                for v in factor_vars
+                if v in alias_of
+            ]
+            factor_pairs = (
+                [(a, b) for a in range(n_factors) for b in range(a + 1, n_factors)]
+                if self.allow_factor_correlation
+                else []
+            )
+            residual_pairs_idx = [
+                (alias_index[a], alias_index[b]) for a, b in residual_pairs if a in alias_index and b in alias_index
+            ]
+            robust_se_std, _, _ = _uls_robust_loading_se(
+                std_L, std_phi, free_positions, factor_pairs, residual_pairs_idx, uls_codes
+            )
+            # The downstream significance stars form z = raw loading / SE, so express the robust SE
+            # on the raw loading scale (the z statistic is invariant to the loading's scale: the
+            # standardization multiplies the loading and its SE by the same factor).
+            with np.errstate(divide="ignore", invalid="ignore"):
+                raw_scale = np.where(np.abs(std_L) > 1e-12, np.abs(L) / np.abs(std_L), np.nan)
+            loading_se = robust_se_std * raw_scale
+
+        order = _column_order(model, aliases)
+        sigma_model = model.calc_sigma()[0][order]
         srmr, std_resid = _fit_report(S, sigma_model)
         # Fit indices come from semopy (ML) or the Satorra-Bentler scaling (DWLS). If that raises,
         # the study fails and shows an error -- no silent fallback to an invalid matrix computation.
-        fit_indices = _semopy_fit_indices(model, srmr)
+        fit_indices = _semopy_fit_indices(model, srmr, sample_cov=S, codes=uls_codes, order=order)
 
         second_order_loadings = None
         if self.second_order and second_order:

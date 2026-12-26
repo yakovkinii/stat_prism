@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -20,7 +20,7 @@ import attrs
 
 from src.data.data import Data
 from src.side_area_panel.modules.common.result.registry import BaseResult
-from src.side_area_panel.modules.dp_filter.filter_values import saved_filter_value_label
+from src.side_area_panel.modules.dp_filter.filter_values import EMPTY_OPERATIONS, saved_filter_value_label
 
 _METHODOLOGY = (
     "<b>Filter</b><br>"
@@ -54,6 +54,7 @@ class FilterDataResult(BaseResult):
         self.needs_update: bool = False
         # Tells the result card to show the large enable/disable toggle.
         self.toggleable: bool = True
+        self.removed_positions = []
         self.description = ""
         self.methodology = _METHODOLOGY
         self.update_description()
@@ -62,7 +63,6 @@ class FilterDataResult(BaseResult):
         # For the data-preview popup: the unfiltered data plus the row positions that were
         # removed, so the popup can show every row with the removed ones in red.
         self.full_data = Data([])
-        self.removed_positions = []
 
     def update_description(self):
         cfg = self.config
@@ -74,7 +74,9 @@ class FilterDataResult(BaseResult):
         if spec and spec.get("column") == column:
             if spec.get("mode") == "numeric":
                 value = spec.get("value")
-                if value not in (None, ""):
+                if spec.get("operation") in EMPTY_OPERATIONS:
+                    parts.append(f"Keep where {column} {spec['operation']}")
+                elif value not in (None, ""):
                     parts.append(f"Keep where {column} {spec.get('operation')} {value}")
             elif spec.get("mode") == "categorical":
                 kept = spec.get("kept_values")
@@ -82,5 +84,5 @@ class FilterDataResult(BaseResult):
                     labels = [saved_filter_value_label(v) for v in kept]
                     parts.append("Keep values: " + (", ".join(labels) if labels else "(none)"))
 
-        parts.append("Status: enabled" if cfg.enabled else "Status: disabled")
+        parts.append(f"Removed: {len(self.removed_positions)}" if cfg.enabled else "Status: disabled")
         self.description = "<br>".join(parts)

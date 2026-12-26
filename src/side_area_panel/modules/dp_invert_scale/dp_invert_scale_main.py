@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -22,12 +22,7 @@ from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import OrdinalCastError
 from src.data.data_manager import DATA_MANAGER
-from src.side_area_panel.modules.common.utility import (
-    ordinal_cast_error_message,
-    ordinal_numeric_cast_warning,
-    smart_comma_join,
-    unique_name,
-)
+from src.side_area_panel.modules.common.utility import ordinal_cast_error_message, smart_comma_join, unique_name
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_result import InvertScaleResult
 from src.side_area_panel.modules.dp_invert_scale.dp_invert_scale_ui import Elements
 
@@ -53,11 +48,12 @@ def dp_invert_scale_main(elements: Elements, result: InvertScaleResult, update):
     result.data = data.copy()
     result.error_message = ""
     result.warnings = []
+    result.notes = []
 
     columns = cfg.column_selector[0]
     if columns in [None, []]:
         elements.column_selector.set_alert(0)
-        result.error_message = "Select at least one column."
+        result.set_incomplete("Select at least one column.")
         return result
 
     # Inverting reverses a scale as (reference - x) on face values. An ordinal with a prescribed order
@@ -68,7 +64,7 @@ def dp_invert_scale_main(elements: Elements, result: InvertScaleResult, update):
     if prescribed:
         elements.column_selector.set_alert(0)
         result.error_message = (
-            "Cannot invert ordinal column(s) with a prescribed order: "
+            "Cannot invert ordinal column(s) with an assigned category order: "
             + smart_comma_join([str(c) for c in prescribed])
             + ". Invert only ordinals with no custom order (or convert them to numeric first)."
         )
@@ -82,8 +78,6 @@ def dp_invert_scale_main(elements: Elements, result: InvertScaleResult, update):
         elements.column_selector.set_alert(0)
         result.error_message = ordinal_cast_error_message(error.column_name)
         return result
-    if ordinal_columns:
-        result.set_warning(ordinal_numeric_cast_warning(ordinal_columns))
 
     # All selected columns share one reference. Auto = (max + min) over the pooled
     # values of every selected column; a manual reference overrides it.
@@ -108,6 +102,7 @@ def dp_invert_scale_main(elements: Elements, result: InvertScaleResult, update):
             # prescribed order; downstream ordinal analysis infers the order from those values.
             column.order = {}
             column.automatically_update_order()
+            column.inverted = not column.inverted
             continue
 
         new_name = unique_name(f"{original_column_name} (inverted)", existing)
@@ -118,6 +113,7 @@ def dp_invert_scale_main(elements: Elements, result: InvertScaleResult, update):
         # prescribed order; downstream ordinal analysis infers the order from those values.
         inverted.order = {}
         inverted.automatically_update_order()
+        inverted.inverted = not inverted.inverted
 
         data.add_column_after(original_column_name, inverted)
         existing.add(new_name)

@@ -1,5 +1,5 @@
 #  Copyright (C) 2023-2026  StatPrism Team
-#  Balashevych A. K., Petrova N. V., Yakovkin I. I.
+#  Balashevych O. K., Petrova N. V., Yakovkin I. I.
 #
 #  This file is part of StatPrism.
 #
@@ -19,7 +19,6 @@
 import pandas as pd
 
 from src.common.translations import t
-from src.side_area_panel.modules.common.prose import prose_includes
 from src.side_area_panel.modules.common.utility import format_apa, smart_comma_join
 from src.side_area_panel.modules.common.verbal.compact import ReportItem, summarize
 from src.side_area_panel.modules.correlation.correlation_result import CorrelationType
@@ -92,18 +91,14 @@ def _descriptor(r):
 
 
 def _pair_label(a, b):
-    return f"&laquo;{a}&raquo;&ndash;&laquo;{b}&raquo;"
-
-
-_NOUN = ("verbal.noun.correlations.nom", "verbal.noun.correlations.gen")
+    return t("common.quoted", name=a) + "&ndash;" + t("common.quoted", name=b)
 
 
 def _summarize(items, detail):
     return summarize(
         items,
         detail,
-        noun_nom=t(_NOUN[0]),
-        noun_gen=t(_NOUN[1]),
+        noun="correlations",
         notable_one_key="correlation.compact.most_notable_one",
         notable_key="correlation.compact.most_notable",
     )
@@ -125,17 +120,17 @@ def get_report(columns, correlation_matrix, p_matrix, df_matrix, detail, kind: C
     name = t(_NAME_KEY[kind])
     letter = _LETTER[kind]
 
-    variables = smart_comma_join([f"&laquo;{var}&raquo;" for var in columns])
+    variables = smart_comma_join([t("common.quoted", name=var) for var in columns])
     text = t("correlation.report.intro", name=name, vars=variables)
 
     if len(columns) == 2:
         r = correlation_matrix.loc[columns[1], columns[0]]
         p = p_matrix.loc[columns[1], columns[0]]
         df = df_matrix.loc[columns[1], columns[0]]
-        if not prose_includes(detail, _significant(p), _notable(r, p)):
-            return t("correlation.report.none_significant")
         stats = _with_ci(format_apa(r, p, df, letter), ci_matrix, columns[1], columns[0])
-        if p > 0.05:
+        if pd.isna(r) or pd.isna(p):
+            return text + t("correlation.report.two_undefined")
+        if not _significant(p):
             return text + t("correlation.report.two_nonsignificant", stats=stats)
         text += t("correlation.report.two_significant", strength=_strength(r), sign=_sign(r), stats=stats)
         if abs(r) < 0.1:
@@ -175,8 +170,8 @@ def get_cross_report(
     name = t(_NAME_KEY[kind])
     letter = _LETTER[kind]
 
-    row_vars = smart_comma_join([f"&laquo;{var}&raquo;" for var in rows])
-    col_vars = smart_comma_join([f"&laquo;{var}&raquo;" for var in cols])
+    row_vars = smart_comma_join([t("common.quoted", name=var) for var in rows])
+    col_vars = smart_comma_join([t("common.quoted", name=var) for var in cols])
     text = t("correlation.report.cross_intro", name=name, rows=row_vars, cols=col_vars)
 
     items = []
