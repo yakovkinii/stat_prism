@@ -45,7 +45,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install "nuitka>=2.4"
+          # Pinned: Nuitka 4.5 and 4.5.1 lose the output of their matplotlib query on Python 3.9 and stop with
+          # "mismatch in output retrieving 'matplotlib_matplotlib_info'".
+          pip install "nuitka==4.4.4"
 
       - name: Build standalone (Nuitka)
         # The build options live as `# nuitka-project:` directives in launcher.py.
