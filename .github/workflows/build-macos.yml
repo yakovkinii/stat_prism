@@ -46,7 +46,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           # imageio lets Nuitka auto-convert resources/icon.png to the .icns macOS app bundles need.
-          pip install "nuitka>=2.4" imageio
+          # Pinned: Nuitka 4.5 and 4.5.1 lose the output of their matplotlib query on Python 3.9 and stop with
+          # "mismatch in output retrieving 'matplotlib_matplotlib_info'". Test a build before raising it.
+          pip install "nuitka==4.4.4" imageio
 
       - name: Build standalone .app (Nuitka)
         # Build options live as `# nuitka-project:` directives in launcher.py (the Darwin block).
