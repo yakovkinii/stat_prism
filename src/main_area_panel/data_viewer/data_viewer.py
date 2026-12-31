@@ -37,6 +37,7 @@ from src.common.constant import COLUMN_TYPE_ICONS, MDASH, ColumnType, column_typ
 from src.data.data import Data, column_tooltip, is_empty_value
 from src.pyside_ext.controls import EscapeClosesMixin, popup_close_button, scroll_sideways, style_combo
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
+from src.pyside_ext.frame_resizer import FrameResizer
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -352,8 +353,7 @@ class TablePopup(EscapeClosesMixin, QWidget):
 
         self.popup = QFrame(self)
         w, h = int(window.width() * 0.95), int(window.height() * 0.95)
-        self.popup.setFixedSize(w, h)
-        self.popup.move((window.width() - w) // 2, (window.height() - h) // 2)
+        self.popup.setGeometry((window.width() - w) // 2, (window.height() - h) // 2, w, h)
         set_stylesheet(
             self.popup,
             css(
@@ -363,7 +363,6 @@ class TablePopup(EscapeClosesMixin, QWidget):
             ),
         )
         self._close_mark = popup_close_button(self, self.close)
-        self._close_mark.move(self.popup.geometry().right() - 16, self.popup.y() - 16)
         self.popup.mousePressEvent = lambda e: e.accept()
 
         popup_layout = QVBoxLayout(self.popup)
@@ -381,10 +380,15 @@ class TablePopup(EscapeClosesMixin, QWidget):
 
         self.raise_()
         self.show()
-        self._close_mark.raise_()
+        self._resizer = FrameResizer(self.popup, self._place_close_mark)
+        self._place_close_mark()
         # Take keyboard focus so Escape closes the popup (same outcome as clicking outside).
         self.setFocusPolicy(QtCore.Qt.StrongFocus)
         self.setFocus()
+
+    def _place_close_mark(self):
+        self._close_mark.move(self.popup.geometry().right() - 16, self.popup.y() - 16)
+        self._close_mark.raise_()
 
     def _build_options_bar(self) -> QWidget:
         bar = QWidget(self.popup)

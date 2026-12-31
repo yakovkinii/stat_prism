@@ -172,7 +172,7 @@ def dp_montecarlo_main(elements: Elements, result: MonteCarloResult, update):
     if not question_cols:
         result.error_message = (
             "The archetype table has no numeric columns to simulate. Set the type of the questions to Numeric with "
-            "Preprocess, or choose Integer for them in Add Rows."
+            "Column Properties, or choose Integer for them in Add Rows."
         )
         return result
 
@@ -229,8 +229,8 @@ def dp_montecarlo_main(elements: Elements, result: MonteCarloResult, update):
     k = len(factors)
     requested = _requested_matrix(factors, spec.get("correlations"))
 
-    # Scale range and whether to snap to integers (all question columns integer-typed).
-    integer_scale = all(new_data[q].column_dtype == "int" for q in question_cols)
+    # Scale range and whether to snap to integers (all answers are whole numbers).
+    integer_scale = all(float(value).is_integer() for value in pooled)
     lo, hi = float(min(pooled)), float(max(pooled))
 
     # Hand the whole draw to a cached, seeded pure function: unchanged inputs (including the seed)

@@ -24,13 +24,14 @@ which factor.
 - **Rotation**: oblimin (default), varimax, promax, quartimax, none, and others (oblique rotations
   such as oblimin allow correlated factors).
 - **Factors from**: **Manual** (you type the **Number of factors**), **Kaiser-Guttman** (eigenvalues
-  greater than 1), or **Parallel analysis**. The last two set the number from the data.
+  greater than 1), or **Parallel analysis**. The last two set the number from the data. If they
+  suggest no factors, one is extracted and a note says so.
 - **Factor names**: optional comma-separated labels for the factors (e.g. `Anxiety, Mood`).
   They replace the default `F1`, `F2` … in every table and the loadings heatmap; blank or
   missing entries keep the default for that factor.
-- **Kaiser normalization**, **Verbal indicators in tables** (adds a plain-language column to the
+- **Kaiser normalization** (varimax and promax rotations), **Verbal indicators in tables** (adds a plain-language column to the
   sampling-adequacy table – a KMO/MSA adequacy word per row and a significance verdict for
-  Bartlett), **Number columns**, **Verbal report** (dropdown for how much written interpretation),
+  Bartlett), **Number variables**, **Verbal report** (dropdown for how much written interpretation),
   and **Plots**.
 - **Sort by factor loadings** sorts the loading table and loading heatmap by each item's strongest
   loading. It is off by default.

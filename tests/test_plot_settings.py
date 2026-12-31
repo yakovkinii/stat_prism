@@ -21,12 +21,19 @@ import matplotlib.image
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.api as sm
+from matplotlib.text import Text
 
 import src.side_area_panel.modules.common.result.registry  # noqa: F401 -- first, as in the app: it imports in a loop
+from src.common.constant import ID_COLUMN_NAME, ColumnType
 from src.common.theme import THEME, Themes, plot_theme
-from src.savefile.json_store import _serialize_element_settings
+from src.data.data import Data
+from src.savefile.json_store import _serialize_element_settings, reapply_element_settings
 from src.savefile.versioning import _FIGURE_SETTINGS_BY_POSITION, _SERIES_SETTINGS_1_3_4, migrate_project
+from src.side_area_panel.modules.common.result.base_result import BaseResult
 from src.side_area_panel.modules.common.result.plot_result import (
+    FONTS,
+    LEGEND_POSITIONS,
     Band,
     Bar,
     Box,
@@ -35,12 +42,24 @@ from src.side_area_panel.modules.common.result.plot_result import (
     FactorDiagram,
     Heatmap,
     Line,
+    MeanPoints,
     MediationDiagram,
     Pie,
     PlotV2,
     RosePlot,
     Scatter,
+    reference_line,
 )
+from src.side_area_panel.modules.correlation.correlation_main import _pairwise_plot
+from src.side_area_panel.modules.descriptive.plot import (
+    group_bar_heights,
+    histogram_bins,
+    make_box_plot,
+    make_frequency_bar_plot,
+)
+from src.side_area_panel.modules.mean_comparison.group_plots import add_group_distribution_plots, create_means_plot
+from src.side_area_panel.modules.regression.regression_main import _build_plot
+from src.side_area_panel.panels import result_item_settings_classes
 
 X = np.array([1.0, 2.0, 3.0])
 
@@ -296,3 +315,452 @@ def test_numbered_contingency_plot_explains_its_numbers():
     plot = PlotV2([ContingencyPlot(pd.DataFrame([[1, 2], [3, 4]], index=["r1", "r2"], columns=["c1", "c2"]), "c")])
     plot.items[0].config.numbered_labels.set_current_value(True)
     assert plot.display_title().endswith("1 = c1; 2 = c2   |   rows: 1 = r1; 2 = r2")
+
+
+@pytest.mark.parametrize(
+    "columns, rotation",
+    [([1, 2, 3], 0), (["Strongly disagree", "Disagree", "Strongly agree", "Neither of these"], 90)],
+)
+def test_names_of_a_contingency_plot_are_turned_when_they_do_not_fit(columns, rotation):
+    table = pd.DataFrame([[10] * len(columns)] * 2, columns=columns)
+    plot = PlotV2(items=[ContingencyPlot(table, "table")])
+    assert plot.tilt_x_axis_labels.get_current_value() == rotation
+
+
+@pytest.mark.parametrize("items, is_visible", [(3, True), (12, False)])
+def test_row_spacing_is_offered_only_when_it_has_an_effect(items, is_visible):
+    factors = [("F", [(f"q{i}", ".5", 0.5) for i in range(items)])]
+    diagram = FactorDiagram(factors)
+    PlotV2(items=[diagram])
+    assert diagram.config.row_spacing.is_visible() == is_visible
+
+
+def test_title_size_is_offered_when_there_is_a_title():
+    plot = PlotV2(items=[one_of_each()["Heatmap"]])
+    assert not plot.axis_title_font_size.is_visible() and not plot.axis_layout.is_visible()
+    plot.x_axis_title.set_current_value("Factor")
+    assert plot.axis_title_font_size.is_visible() and plot.axis_layout.is_visible()
+
+
+# ----- labels -----
+def tick_texts(axis):
+    return [label.get_text() for label in axis.get_ticklabels()]
+
+
+def test_labels_can_be_renamed_and_keep_their_names_after_recalculation():
+    long_name = "Talking to people I do not know well makes me anxious"
+    df = pd.DataFrame(np.eye(3), index=[long_name, "b", "c"], columns=[long_name, "b", "c"])
+    plot, recalculated = (PlotV2([Heatmap(df, None, "r")]) for _ in range(2))
+    assert plot.named_values() == [long_name, "b", "c"]
+    plot.value_names.rename({long_name: "Strangers make me anxious", "b": "B"})
+    recalculated.load_settings_from(plot)
+    ax = recalculated.create_figure()[1]
+    assert tick_texts(ax.xaxis) == tick_texts(ax.yaxis) == ["Strangers make me anxious", "B", "c"]
+    plot.value_names.rename({"b": ""})
+    assert plot.value_names.get_current_value() == {long_name: "Strangers make me anxious"}
+
+
+def test_renaming_in_other_plots_keeps_their_other_names(monkeypatch):
+    plot, other = (PlotV2([Heatmap(pd.DataFrame(np.eye(2), list("fm"), list("fm")), None, "r")]) for _ in range(2))
+    plot.value_names.rename({"f": "F."})
+    other.value_names.rename({"m": "Men", "f": "Fem"})
+    plot.value_names.find_others = lambda values: [(other, other.value_names)]
+    plot.value_names.on_changed = lambda plots: None
+    plot.value_names.button = None
+    for changed, expected in (({"f": "Female"}, {"f": "Female", "m": "Men"}), ({"f": ""}, {"m": "Men"})):
+        monkeypatch.setattr(
+            result_item_settings_classes, "show_names_popup", lambda *args, **options: args[3](changed, True)
+        )
+        plot.value_names._open()
+        assert other.value_names.get_current_value() == expected
+
+
+def test_every_plot_with_names_shows_the_new_ones():
+    names = {"a": "Alpha", "F": "Factor", "0": "Zero", "x": "Predictor"}
+    for class_name, item in one_of_each().items():
+        plot = PlotV2(items=[item])
+        renamed = [name for name in plot.named_values() if name in names]
+        assert plot.value_names.is_visible() == bool(plot.named_values())
+        plot.value_names.set_current_value(names)
+        fig, _ = plot.create_figure()
+        shown = "|".join(text.get_text() for text in fig.findobj(matplotlib.text.Text))
+        assert all(names[name] in shown for name in renamed), class_name
+
+
+def test_renamed_group_is_in_the_legend_and_in_the_numbering_key():
+    plot = PlotV2([Bar(X, X, 0.3, "1", legend_string="1")], x_axis_items=["1", "2", "3"], numbered_x_labels=True)
+    plot.value_names.rename({"1": "Men"})
+    assert plot.create_figure()[1].get_legend().get_texts()[0].get_text() == "Men"
+    assert plot.display_title().endswith("1 = Men; 2 = 2; 3 = 3")
+
+
+# ----- fonts and legend -----
+@pytest.mark.parametrize("font", FONTS)
+def test_font_applies_to_every_text(font, tmp_path):
+    plot = group_plot(x_axis_title="Title", font=font)
+    ax = plot.create_figure()[1]
+    families = {text.get_fontfamily()[0] for text in [ax.xaxis.label, *ax.get_xticklabels()]}
+    assert families == ({"Times New Roman", "sans-serif"} if font == "Default" else {font})
+    plot.save_image(tmp_path / "plot.png")
+
+
+def test_journal_style_sets_one_font_and_other_styles_take_it_back():
+    plot = group_plot()
+    plot.apply_theme(Themes.JOURNAL)
+    assert plot.font.get_current_value() == "Arial"
+    plot.apply_theme(Themes.STRICT)
+    assert plot.font.get_current_value() == "Default"
+
+
+@pytest.mark.parametrize("position", LEGEND_POSITIONS)
+@pytest.mark.parametrize("axis_layout", ["Centered", "Flat Y"])
+def test_legend_position(position, axis_layout):
+    items = [Bar(X + i / 9, X, 0.1, f"g{i}", legend_string=f"A rather long group name {i}") for i in range(4)]
+    plot = PlotV2(items, y_axis_title="Count", legend_position=position, axis_layout=axis_layout)
+    fig, ax = plot.create_figure()
+    fig.canvas.draw()
+    legend = ax.get_legend()
+    assert (legend is None) == (position == "None")
+    assert plot.legend_font_size.is_visible() == (position != "None")
+    if position in ("Above", "Right"):
+        assert not legend.get_window_extent().overlaps(ax.get_window_extent())
+        assert not legend.get_window_extent().overlaps(ax.yaxis.label.get_window_extent())
+
+
+# ----- numbers in plots -----
+def test_numbers_on_bars():
+    df = pd.DataFrame({"g": ["m"] * 4 + ["w"] * 2, "answer": ["Yes", "Yes", "Yes", "No", "Yes", "No"]})
+    single, grouped = make_frequency_bar_plot(df, "answer"), make_frequency_bar_plot(df, "answer", "g", ["m", "w"])
+    assert single.bar_numbers.is_visible() and not group_plot().bar_numbers.is_visible()
+    for plot in (single, grouped):
+        assert not plot.create_figure()[1].texts
+        plot.bar_numbers.set_current_value("Both")
+    fig, ax = single.create_figure()
+    assert [text.get_text() for text in ax.texts] == ["4\n(67%)", "2\n(33%)"]
+    fig.canvas.draw()
+    assert all(text.get_window_extent().y1 <= ax.get_window_extent().y1 for text in ax.texts)
+    assert [text.get_text() for text in grouped.create_figure()[1].texts] == [
+        "3\n(75%)",
+        "1\n(25%)",
+        "1\n(50%)",
+        "1\n(50%)",
+    ]
+
+
+def test_percents_in_a_contingency_plot_are_hidden_where_they_do_not_fit():
+    plot = PlotV2([ContingencyPlot(pd.DataFrame([[99, 40], [1, 60]], index=["r1", "r2"], columns=["c1", "c2"]), "c")])
+    plot.items[0].config.show_percents.set_current_value(True)
+    texts = plot.create_figure()[1].texts
+    assert {text.get_text(): text.get_visible() for text in texts} == {
+        "99%": True, "1%": False, "40%": True, "60%": True,
+    }  # fmt: skip
+
+
+def test_lower_half_of_a_heatmap():
+    names = ["a", "b", "c", "d"]
+    values = pd.DataFrame(np.arange(16).reshape(4, 4) / 20, index=names, columns=names)
+    heatmap = Heatmap(values, None, "r")
+    plot = PlotV2([heatmap])
+    assert heatmap.config.lower_half_only.is_visible() and len(plot.create_figure()[1].texts) == 16
+    assert plot.box_frame.is_visible()
+    heatmap.config.lower_half_only.set_current_value(True)
+    ax = plot.create_figure()[1]
+    assert not plot.box_frame.is_visible()  # there is no frame around an empty corner
+    assert tick_texts(ax.xaxis) == ["a", "b", "c"] and tick_texts(ax.yaxis) == ["b", "c", "d"]
+    assert [text.get_text() for text in ax.texts] == [".20", ".40", ".45", ".60", ".65", ".70"]
+    assert ax.images[0].get_clim() == (-0.75, 0.75)  # the colors mean the same as in the full heatmap
+    heatmap.config.numbered_labels.set_current_value(True)
+    assert tick_texts(plot.create_figure()[1].yaxis) == ["2", "3", "4"]
+
+
+def test_lower_half_is_offered_for_correlations_only():
+    loadings = Heatmap(pd.DataFrame(np.eye(3), index=list("abc"), columns=["F1", "F2", "F3"]), None, "loadings")
+    PlotV2([loadings])
+    assert not loadings.config.lower_half_only.is_visible()
+
+
+# ----- axis steps and the look of 1.4.0 -----
+@pytest.mark.parametrize("highest, step", [(34, 5), (43, 10), (22, 5), (0.012, 0.002)])
+def test_axis_steps_are_round(highest, step):
+    plot = PlotV2([Line(X, X, "l")], y_min="0", y_max=str(highest))
+    assert np.allclose(np.diff(plot.create_figure()[1].get_yticks()), step)
+
+
+def test_counts_have_no_fractional_ticks():
+    ax = PlotV2([Bar(X, np.array([1, 2, 1]), 0.5, "n")], x_axis_items=["a", "b", "c"]).create_figure()[1]
+    assert list(ax.get_yticks()) == [0, 1, 2]
+
+
+def with_reference():
+    return PlotV2([Scatter(X, X, "points"), reference_line(X, X * 0 + 1, "reference", 1)], y_min="0", y_max="36")
+
+
+def test_plots_of_older_projects_keep_their_look():
+    result = BaseResult(1)
+    result.has_classic_plots = True
+    old = with_reference()
+    result.update_and_add_element(old, "plot")
+    assert reapply_element_settings(result)
+    recalculated, reopened, new = with_reference(), with_reference(), with_reference()
+    recalculated.load_settings_from(old)
+    reopened.apply_stored_settings(_serialize_element_settings(recalculated))
+    for plot in (old, recalculated, reopened):
+        config = plot.items[1].config
+        assert config.color.get_current_value() == THEME.current.palette[1]
+        assert config.line_style.get_current_value() == "Solid" and not config.line_style.is_modified()
+        assert plot.create_figure()[1].get_yticks()[1] == 7
+    assert new.items[1].config.line_style.get_current_value() == "Dash"
+    assert new.create_figure()[1].get_yticks()[1] == 5
+
+
+def test_names_below_a_contingency_plot_of_an_older_project_stay_upright():
+    plot = PlotV2([ContingencyPlot(pd.DataFrame([[1, 2], [3, 4]], index=["r1", "r2"], columns=["c1", "c2"]), "c")])
+    assert plot.tilt_x_axis_labels.get_current_value() == 0
+    plot.use_classic_look()
+    assert plot.tilt_x_axis_labels.get_current_value() == 90 and not plot.tilt_x_axis_labels.is_modified()
+
+
+def test_dashed_line_without_a_width_is_drawn(tmp_path):
+    plot = with_reference()
+    plot.items[1].config.line_width.set_current_value(0)
+    plot.save_image(tmp_path / "plot.png")
+
+
+def test_band_of_the_regression_line_is_its_standard_error():
+    rng = np.random.default_rng(3)
+    x = rng.normal(40, 5, 60)
+    df = pd.DataFrame({"x": x, "y": 0.3 * x + rng.normal(0, 3, 60)})
+    plot = _pairwise_plot(df, "x", "y", Data.initialize_from_dataframe(df))
+    band = next(item for item in plot.items if isinstance(item, Band))
+    assert (band.x.min(), band.x.max()) == (x.min(), x.max())
+    model = sm.OLS(df["y"], sm.add_constant(df["x"])).fit()
+    expected = model.get_prediction(sm.add_constant(band.x)).se_mean
+    assert np.allclose((band.y2 - band.y1) / 2, expected)
+
+
+# ----- histograms -----
+def test_histogram_starts_at_the_lowest_value():
+    scores = pd.Series(range(69))
+    edges, is_centered = histogram_bins(scores, None)
+    assert edges[0] == -0.5 and edges[-1] >= 68.5 and not is_centered
+    assert np.histogram(scores, bins=edges)[0].sum() == len(scores)
+
+
+def test_histogram_bars_cover_equally_many_whole_numbers():
+    edges, _ = histogram_bins(pd.Series(list(range(11)) * 20), None)
+    assert list(np.histogram(list(range(11)) * 20, bins=edges)[0]) == [40, 40, 40, 40, 40, 20]
+    assert list(histogram_bins(pd.Series([0.0, 0.5, 1.0, 5.0]), None)[0]) == [0, 1, 2, 3, 4, 5]
+
+
+def test_histogram_of_answers_has_a_bar_on_each():
+    edges, is_centered = histogram_bins(pd.Series([1, 2, 3, 4, 5]), None)
+    assert list(edges) == [0.5, 1.5, 2.5, 3.5, 4.5, 5.5] and is_centered
+
+
+def test_histogram_keeps_a_chosen_reference():
+    edges, is_centered = histogram_bins(pd.Series(range(69)), None, 0.0)  # what a project of 1.4.0 has saved
+    assert list(edges[:2]) == [-5, 5] and is_centered
+
+
+@pytest.mark.parametrize("bin_width", [None, 0.1, 0.7])
+def test_grouped_histogram_counts_everybody(bin_width):
+    values = pd.Series(np.random.default_rng(1).normal(size=300))
+    edges, is_centered = histogram_bins(values, bin_width)
+    heights = group_bar_heights(values, edges, 0.03, is_centered)
+    assert np.isclose((heights * np.diff(edges)).sum(), 1)
+    assert np.histogram(values, bins=edges)[0].sum() == 300
+
+
+def count_and_histogram_bars():
+    counts = PlotV2([Bar(X, X, 0.8, "counts", percents=X)], x_axis_items=["a", "b", "c"])
+    return counts, PlotV2([Bar(X, X, 0.8, "histogram")])
+
+
+def fill(plot):
+    return plot.items[0].config.fill_alpha.get_current_value()
+
+
+def test_bars_of_counts_are_stronger_than_those_of_a_histogram():
+    counts, histogram = count_and_histogram_bars()
+    assert (fill(counts), fill(histogram)) == (102, 50)
+    assert not counts.items[0].config.fill_alpha.is_modified()
+    for plot in (counts, histogram):
+        plot.apply_theme(Themes.JOURNAL)
+        assert fill(plot) == plot_theme(Themes.JOURNAL).bar_fill_alpha
+        plot.apply_theme(Themes.DEFAULT)
+    assert (fill(counts), fill(histogram)) == (102, 50)
+
+
+def test_style_copied_between_counts_and_a_histogram_keeps_their_fill():
+    counts, histogram = count_and_histogram_bars()
+    histogram.apply_theme(Themes.DEFAULT)
+    counts.copy_style_from(histogram)
+    assert fill(counts) == 102
+    histogram.items[0].config.fill_alpha.set_current_value(200)
+    counts.copy_style_from(histogram)
+    assert fill(counts) == 200
+
+
+def test_bars_of_counts_of_older_projects_stay_light():
+    counts, _ = count_and_histogram_bars()
+    counts.use_classic_look()
+    assert fill(counts) == 50 and not counts.items[0].config.fill_alpha.is_modified()
+    counts.apply_theme(Themes.STRICT)
+    counts.apply_theme(Themes.DEFAULT)
+    assert fill(counts) == 50
+
+
+def test_group_means_have_their_confidence_interval():
+    values = np.array([3.0, 5.0, 4.0, 8.0, 7.0, 9.0])
+    item = MeanPoints(0, values, "a")
+    low, high = sm.stats.DescrStatsW(values).tconfint_mean()
+    assert item.mean() - item.half_interval() == pytest.approx(low)
+    assert item.mean() + item.half_interval() == pytest.approx(high)
+    assert MeanPoints(0, [3.0], "one respondent").half_interval() == 0
+
+
+def test_respondents_behind_the_means_are_spread_by_their_sliders():
+    groups = [pd.Series([1.0, 2.0, 4.0]), pd.Series([2.0, 2.0, 5.0])]
+    plot = create_means_plot(groups, ["a", "b"], "score", "group")
+
+    def points():
+        return np.vstack([points.get_offsets() for points in plot.create_figure()[1].collections[::2]])
+
+    assert np.ptp(points()[:3, 0]) > 0
+    for item in plot.items:
+        item.config.jitter_x.set_current_value(0)
+        item.config.jitter_y.set_current_value(0)
+    assert points().tolist() == [[0, 1], [0, 2], [0, 4], [1, 2], [1, 2], [1, 5]]
+    low, high = plot.create_figure()[1].get_xlim()
+    assert low <= -0.5 and high >= 1.5
+
+
+@pytest.mark.parametrize("with_means", [False, True])
+def test_means_are_drawn_for_numbers_only_and_when_asked_for(with_means):
+    df = pd.DataFrame({"group": ["a", "b"] * 10, "score": np.arange(20.0), "answer": ["low", "high"] * 10})
+    data = Data.initialize_from_dataframe(df)
+    data["answer"].column_type = ColumnType.ORDINAL
+    result = BaseResult(1)
+    add_group_distribution_plots(
+        result, df, ["score", "answer"], ["score"], "group", lambda value: None, "t_test", data=data,
+        with_means=with_means,
+    )  # fmt: skip
+    means = [plot for plot in result.result_elements if isinstance(plot.items[0], MeanPoints)]
+    assert [plot.y_axis_title.get_current_value() for plot in means] == (["score"] if with_means else [])
+
+
+def test_mediation_plot_with_any_column_name():
+    df = pd.DataFrame(np.random.default_rng(3).normal(size=(30, 3)), columns=["x", "self", "y"])
+    model = sm.OLS(df["y"], sm.add_constant(df[["x", "self"]])).fit()
+    assert len(_build_plot(df, model, "y", ["x"], None, "self", 0.0).items) == 5
+
+
+def test_bands_of_the_mediation_plot_are_the_standard_errors_of_their_lines():
+    rng = np.random.default_rng(3)
+    df = pd.DataFrame({"x": rng.normal(20, 10, 80)})
+    df["m"] = 0.4 * df["x"] + rng.normal(size=80)
+    df["y"] = 0.2 * df["x"] + 0.5 * df["m"] + rng.normal(0, 3, 80)
+    model = sm.OLS(df["y"], sm.add_constant(df[["x", "m"]])).fit()
+    plot = _build_plot(df, model, "y", ["x"], None, "m", 0.0)
+    direct_band, direct, total_band, total = plot.items[1:]
+    grid = np.linspace(df["x"].min(), df["x"].max(), 100)
+    by_x = np.column_stack([np.ones(100), grid])
+    at_mean = np.column_stack([by_x, np.full(100, df["m"].mean())])
+    simple = sm.OLS(df["y"], sm.add_constant(df[["x"]])).fit()
+    for band, line, fit, points in ((direct_band, direct, model, at_mean), (total_band, total, simple, by_x)):
+        expected = np.sqrt(np.einsum("ij,jk,ik->i", points, fit.cov_params().values, points))
+        assert np.allclose(line.y, points @ fit.params.values)
+        assert np.allclose(np.asarray(band.y2) - line.y, expected)
+        assert np.allclose(line.y - np.asarray(band.y1), expected)
+    # The total effect: the mediator follows its own regression on the predictor.
+    mediator = sm.OLS(df["m"], sm.add_constant(df[["x"]])).fit()
+    assert np.allclose(total.y, np.column_stack([by_x, by_x @ mediator.params.values]) @ model.params.values)
+
+
+def outlier_plot(is_spread, dpi=None):
+    values = [*range(40, 61)] * 8 + [95] * 30 + [5, 5.1, 5.2]
+    frame = pd.DataFrame({"x": np.array(values, dtype=float), ID_COLUMN_NAME: range(1, len(values) + 1)})
+    plot = make_box_plot(frame, "x", None, None, mark_outliers=True)
+    plot.spread_outlier_labels.set_current_value(is_spread)
+    fig, ax = plot.create_figure()
+    if dpi:
+        fig.set_dpi(dpi)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    return ax, {text.get_text(): Text.get_window_extent(text, renderer) for text in ax.texts}
+
+
+@pytest.mark.parametrize("dpi", [None, 300])
+def test_spread_outlier_numbers_do_not_overlap(dpi):
+    ax, boxes = outlier_plot(True, dpi)
+    assert len(boxes) == 33
+    assert all(ax.bbox.y0 - 2 <= box.y0 and box.y1 <= ax.bbox.y1 + 2 for box in boxes.values())
+    boxes = list(boxes.values())
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[:i])
+    boxes = list(outlier_plot(False)[1].values())
+    assert any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[:i])
+
+
+def test_spreading_outlier_numbers_is_offered_when_there_are_some():
+    frame = pd.DataFrame({"x": [1.0, 2, 3, 4, 99], ID_COLUMN_NAME: range(5)})
+    for mark_outliers in (True, False):
+        plot = make_box_plot(frame, "x", None, None, mark_outliers=mark_outliers)
+        assert plot.spread_outlier_labels.is_visible() == mark_outliers
+        assert not plot.spread_outlier_labels.get_current_value()
+
+
+def line_styles(plot):
+    return [item.config.line_style.get_current_value() for item in plot.items if isinstance(item, Line)]
+
+
+def test_grayscale_lines_differ_in_style():
+    def build():
+        lines = [Line(X, X * i, f"{i}", legend_string=f"{i}") for i in range(5)]
+        return PlotV2([*lines, reference_line(X, X, "reference", 1)])
+
+    plot, different = build(), ["Solid", "Dash", "Dot", "Dash-dot", "Solid", "Dash"]
+    assert line_styles(plot) == ["Solid"] * 5 + ["Dash"]
+    plot.apply_theme(Themes.GRAYSCALE)
+    assert line_styles(plot) == different
+    other = build()
+    other.copy_style_from(plot)
+    assert line_styles(other) == different
+    plot.items[1].config.line_style.set_current_value("Solid")
+    recalculated, reopened = build(), build()
+    recalculated.load_settings_from(plot)
+    reopened.apply_stored_settings(_serialize_element_settings(plot))
+    assert line_styles(recalculated) == line_styles(reopened) == ["Solid", "Solid", *different[2:]]
+    plot.apply_theme(Themes.DEFAULT)
+    assert line_styles(plot) == ["Solid"] * 5 + ["Dash"]
+
+
+def test_grayscale_project_of_an_older_version_keeps_solid_lines(monkeypatch):
+    monkeypatch.setattr(type(THEME), "current", property(lambda self: plot_theme(Themes.GRAYSCALE)))
+    plot = PlotV2([Line(X, X * i, f"{i}") for i in range(3)])
+    assert line_styles(plot) == ["Solid", "Dash", "Dot"]
+    assert not plot.items[1].config.line_style.is_modified()
+    plot.use_classic_look()
+    assert line_styles(plot) == ["Solid"] * 3
+
+
+def test_a_plot_is_drawn_again_only_when_it_has_changed(monkeypatch):
+    drawn = []
+    create_figure = PlotV2.create_figure
+    monkeypatch.setattr(PlotV2, "create_figure", lambda self: drawn.append(1) or create_figure(self))
+    plot = group_plot()
+    first = plot.render_qimage()
+    assert plot.render_qimage() == first and len(drawn) == 1
+    for name, setting in plot.named_settings().items():
+        if isinstance(setting, result_item_settings_classes.SliderResultItemSetting):
+            is_highest = setting.get_current_value() == setting.max_value
+            setting.set_current_value(setting.min_value if is_highest else setting.max_value)
+            before = len(drawn)
+            plot.render_qimage()
+            assert len(drawn) == before + 1, name
+            setting.restore_default_value()
+    assert plot.render_qimage() == first
+    plot.use_classic_look()
+    before = len(drawn)
+    plot.render_qimage()
+    assert len(drawn) == before + 1
+    assert len(plot._drawn) == 4

@@ -310,7 +310,8 @@ def recalculate_descriptive_study(elements, result: DescriptiveResult, update) -
                 if not outliers:
                     continue
                 target = col if group_value is None else f"{col} ({group_value})"
-                listed = smart_comma_join(list({f"#{lab} ({format_value_apa(val, 2)})" for val, lab in outliers}))
+                items = [f"#{lab} ({format_value_apa(val, 2)})" for val, lab in outliers]
+                listed = smart_comma_join(list(dict.fromkeys(items)))  # without repeats, in the order of the rows
                 outlier_sentences.append(t("descriptive.outliers.line", target=target, n=len(outliers), items=listed))
                 all_ids.extend(lab for val, lab in outliers)
         if outlier_sentences and prose_enabled(cfg.interpretation):

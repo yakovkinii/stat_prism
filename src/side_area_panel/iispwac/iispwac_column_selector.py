@@ -199,6 +199,7 @@ class IISPWACColumnSelector(ItemInSidePanelWithAutoConfig):
 
         self.popup = None  # built when it is opened
 
+        self.fields_panel.hide()  # deleteLater is async; until then it would show next to the new boxes
         self.fields_panel.deleteLater()
         self.fields_panel, self.fields_panel_layout = add_widget(
             parent=self.widget,

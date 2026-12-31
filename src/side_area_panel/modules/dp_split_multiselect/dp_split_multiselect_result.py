@@ -21,13 +21,20 @@ import attrs
 from src.data.data import Data
 from src.side_area_panel.modules.common.result.registry import BaseResult
 
+
+def split_separator(text) -> str:
+    """The separator as entered: a comma when empty, and a space when it is nothing but spaces."""
+    text = text or ","
+    return text.strip() or text
+
+
 _METHODOLOGY = (
     "<b>Split multi-select</b><br>"
     "Splits a multi-select / &lsquo;checkbox&rsquo; column &mdash; where each cell holds a "
     "delimited list of chosen options (e.g. <i>&ldquo;Instagram, TikTok&rdquo;</i>) &mdash; "
     "into one <b>0/1 indicator column per distinct option</b>. A cell gets 1 for an option it "
     "contains and 0 otherwise; blank cells get 0 for every option. The new columns are numeric, "
-    "so each can be summarised (its mean is the proportion who chose that option), correlated, "
+    "so each can be summarized (its mean is the proportion who chose that option), correlated, "
     "or used as a regression predictor; together they feed the <b>Multiple-Response</b> table. "
     "The original column is left untouched and the indicators are inserted right after it."
 )
@@ -61,6 +68,6 @@ class SplitMultiSelectResult(BaseResult):
         cfg = self.config
         selected = cfg.column_selector[0] if cfg.column_selector else []
         column = selected[0] if selected else "(none)"
-        delimiter = (cfg.delimiter or ",").strip() or ","
-        parts = [f"Column: {column}", f"Separator: '{delimiter}'"]
+        separator = split_separator(cfg.delimiter)
+        parts = [f"Column: {column}", "Separator: space" if separator.isspace() else f"Separator: '{separator}'"]
         self.description = "<br>".join(parts)

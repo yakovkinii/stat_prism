@@ -55,7 +55,8 @@ Moderation and mediation are mutually exclusive.
   **observed-vs-predicted** plot is drawn instead (each point is a case, plotted as its actual
   outcome against the model's prediction; points near the 45° line indicate a good fit).
   With a moderator, the lines are drawn for its mean and one SD below and above, on the predictor's
-  original scale.
+  original scale. With a mediator, the plot shows the direct and the total effect, each with the standard-error
+  band of its line.
 
 If a predictor tells the outcome groups of a logistic or multinomial model apart (almost) perfectly, the
 coefficients have no finite values. The study then names the problem instead of showing a table.

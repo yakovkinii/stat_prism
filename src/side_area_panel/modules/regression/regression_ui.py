@@ -60,11 +60,19 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
     spacer = IISPWACSpacer()
     model_type = IISPWACComboBox(label_text="Model:", items=RegressionModelType.get_values())
-    standardized = IISPWACCheckBox(label_text="Standardized coefficients (β)", default_state=True)
+    standardized = IISPWACCheckBox(
+        label_text="Standardized coefficients (β)",
+        default_state=True,
+        visible_when=lambda kwargs: kwargs.get("model_type") == RegressionModelType.LINEAR.value,
+    )
     verbal_indicators = IISPWACCheckBox(label_text="Verbal indicators in tables", default_state=False)
     interpretation = IISPWACComboBox(label_text=PROSE_LABEL, items=PROSE_LEVELS)
     diagnostics = IISPWACCheckBox(label_text="Diagnostics (VIF, residual plots)", default_state=False)
-    plots = IISPWACCheckBox(label_text="Plots", default_state=False)
+    plots = IISPWACCheckBox(
+        label_text="Plots",
+        default_state=False,
+        visible_when=lambda kwargs: kwargs.get("model_type") != RegressionModelType.MULTINOMIAL.value,
+    )
 
 
 class Regression(BaseModulePanel):

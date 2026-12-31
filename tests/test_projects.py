@@ -18,6 +18,7 @@ from src.side_area_panel.modules.common.result.base_result import BaseResult
 from src.side_area_panel.modules.common.result.plot_result import Heatmap, PlotV2
 from src.side_area_panel.modules.raw_data import raw_data_ui
 from src.side_area_panel.modules.raw_data.raw_data_ui import _read_delimited, _read_stats_file, _tidy_stats_df
+from src.side_area_panel.modules.registry_injector import inject_classes_to_module_registry
 from src.side_area_panel.panels.home_initial import HomeInitial
 
 
@@ -133,6 +134,17 @@ def test_look_of_a_plot_that_is_switched_off_is_kept():
     result._saved_element_settings = {"heatmap": json_store._serialize_element_settings(changed)}
     result.update_and_add_element(plot, "heatmap")
     assert plot.items[0].config.left_align_labels.get_current_value() is True
+
+
+@pytest.mark.parametrize("is_old", [True, False])
+def test_what_older_projects_leave_unsaid(is_old, tmp_path):
+    inject_classes_to_module_registry()
+    entry = {"id": 1, "module": "DESCRIPTIVE", "config": {"bin_reference": ""}, "element_settings": {"plot": {}}}
+    project = {"raw_data_result_id": 1, "results": [entry], **({} if is_old else {"marks_classic_plots": True})}
+    (tmp_path / "project.json").write_text(json.dumps(project), encoding="utf-8")
+    result = json_store.load_project_json(str(tmp_path), "1.4.0")[0][1]
+    assert result.config.bin_reference == (0.0 if is_old else "")
+    assert result._saved_element_settings == {"plot": {"is_classic": True} if is_old else {}}
 
 
 def test_semicolons_are_named_as_the_problem(tmp_path):

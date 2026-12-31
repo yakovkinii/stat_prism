@@ -9,7 +9,15 @@ from tests.benchmarks.general_sem.paths import BENCHMARK_PATH, GENERATOR_PATH, H
 MODULE = "general_sem"
 # semopy vs lavaan: standardized estimates match closely; fit indices looser (chi-square scaling/SRMR).
 # DWLS looser still (semopy fits standardized values, not polychoric).
-RELATIVE_TOLERANCES = {"sem_fit": 1e-2, "sem_params": 1e-2, "sem_covariance": 1e-2, "sem_dwls_fit": 5e-2}
+RELATIVE_TOLERANCES = {
+    "sem_fit": 1e-2,
+    "sem_params": 1e-2,
+    "sem_covariance": 1e-2,
+    "sem_dwls_fit": 5e-2,
+    "sem_predictor_fit": 1e-2,
+}
+
+FIT_STATISTICS = ("chi2", "df", "p", "cfi", "tli", "rmsea", "gfi", "agfi", "logl", "aic", "bic")
 
 STRUCTURE = [["v1", "v2", "v3"], ["v4", "v5", "v6"]]
 
@@ -35,11 +43,12 @@ def sem_payload(case: dict) -> dict:
     from src.side_area_panel.modules.general_sem.general_sem_main import recalculate_general_sem_study
     from src.side_area_panel.modules.general_sem.general_sem_result import GeneralSEMResult, GeneralSEMStudyConfig
 
+    structure = case.get("structure", STRUCTURE)
     cfg = GeneralSEMStudyConfig(
         data_source="Auto",
-        n_factors=2,
-        column_selector=[list(group) for group in STRUCTURE],
-        factor_names="F1,F2",
+        n_factors=len(structure),
+        column_selector=[list(group) for group in structure],
+        factor_names=",".join(f"F{i + 1}" for i in range(len(structure))),
         paths=case.get("paths", [{"from": "F1", "to": "F2", "type": "~"}]),
         estimator=case.get("estimator", "Maximum Likelihood (ML)"),
         verbal_indicators=False,
@@ -62,7 +71,7 @@ def sem_payload(case: dict) -> dict:
     s = supplements[0]
 
     if kind == "sem_fit":
-        return {"error": "", **{k: _clean(s[k]) for k in ("chi2", "df", "p", "cfi", "tli", "rmsea")}}
+        return {"error": "", **{k: _clean(s[k]) for k in FIT_STATISTICS}}
     return {"error": "", "std": {_canon_key(key): _clean(val) for key, val in s["std"].items()}}
 
 

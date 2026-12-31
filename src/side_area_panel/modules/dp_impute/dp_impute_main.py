@@ -23,6 +23,7 @@ from src.common.constant import ColumnType
 from src.common.decorators import log_function
 from src.data.data import infer_ordinal_order
 from src.data.data_manager import DATA_MANAGER
+from src.side_area_panel.modules.common.outlier_logic import plain_number
 from src.side_area_panel.modules.common.utility import list_error
 from src.side_area_panel.modules.dp_impute.dp_impute_result import ImputeResult
 from src.side_area_panel.modules.dp_impute.dp_impute_ui import Elements
@@ -105,7 +106,7 @@ def dp_impute_main(elements: Elements, result: ImputeResult, update):
             if column.is_numeric:
                 column.data_series = numeric.where(~missing, fill_value)
             else:
-                column.data_series = series.where(~missing, f"{fill_value:g}")
+                column.data_series = series.where(~missing, plain_number(fill_value, digits=6))
         elif method == "Mode":
             present = series[~missing]
             if present.empty:

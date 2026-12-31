@@ -61,7 +61,11 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
 
     df = data.get_dataframe(columns=columns)
     # Treat any non-zero, non-missing value as "selected".
-    selected = pd.DataFrame({c: (pd.to_numeric(df[c], errors="coerce").fillna(0) != 0).astype(int) for c in columns})
+    values = {c: pd.to_numeric(df[c], errors="coerce").fillna(0) for c in columns}
+    selected = pd.DataFrame({c: (values[c] != 0).astype(int) for c in columns})
+    not_indicators = [str(c) for c in columns if not values[c].isin([0, 1]).all()]
+    if not_indicators:
+        result.set_note(t("multiple_response.note.not_indicators", columns=", ".join(not_indicators)))
 
     counts = {c: int(selected[c].sum()) for c in columns}
     total_selections = int(sum(counts.values()))
@@ -139,6 +143,7 @@ def recalculate_multiple_response_study(elements, result: MultipleResponseResult
                     width=0.8,
                     label=t("multiple_response.col.selected"),
                     config=BarPlotConfig(color=colors.get_color_list()),
+                    percents=[100.0 * counts[c] / n_cases for c in columns],
                 )
             ],
             title=t("multiple_response.plot.title"),

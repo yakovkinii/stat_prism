@@ -20,6 +20,7 @@ from PySide6 import QtCore
 from PySide6.QtWidgets import QTextBrowser, QWidget
 
 from src.pyside_ext.controls import EscapeClosesMixin, popup_close_button
+from src.pyside_ext.frame_resizer import FrameResizer
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -48,7 +49,9 @@ def view_text_in_popup(parent, html, handler_on_close, width=560):
     measure = browser.document().clone()
     measure.setTextWidth(width - padding)
     browser.setFixedSize(width, min(int(measure.size().height()) + padding + 2, parent.height() - 80))
-    return WidgetPopup(parent, browser, handler_on_close)
+    popup = WidgetPopup(parent, browser, handler_on_close)
+    popup.make_resizable()
+    return popup
 
 
 class WidgetPopup(EscapeClosesMixin, QWidget):
@@ -87,9 +90,22 @@ class WidgetPopup(EscapeClosesMixin, QWidget):
             max(0, (self.width() - self.content.width()) // 2),
             max(0, (self.height() - self.content.height()) // 2),
         )
+        self._place_close_mark()
+
+    def make_resizable(self):
+        """Let the user drag the edges of the content, which opens at its own (fixed) size."""
+        size = self.content.size()
+        self.content.setMinimumSize(0, 0)
+        self.content.setMaximumSize(self.size())
+        self.content.resize(size)
+        self._resizer = FrameResizer(self.content, self._place_close_mark)
+        self._place_close_mark()
+
+    def _place_close_mark(self):
         # On the content's corner, so it reads as belonging to it.
         corner = self.content.geometry().topRight()
         self._close_mark.move(min(corner.x() - 16, self.width() - 40), max(corner.y() - 16, 8))
+        self._close_mark.raise_()
 
     def mousePressEvent(self, event):
         if not self.content.geometry().contains(event.position().toPoint()):

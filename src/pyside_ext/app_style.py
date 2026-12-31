@@ -86,6 +86,12 @@ def _style_sheet() -> str:
         color: {primary_text_color()}; background-color: {c.Highlight}; border-color: {c.Highlight};
     }}
 
+    QPlainTextEdit {{
+        color: {c.Text}; background: {c.BackgroundEdit}; border: 1px solid {c.BorderElevated};
+        border-radius: 4px; padding: 3px;
+    }}
+    QPlainTextEdit:focus {{ border-color: {c.Highlight}; }}
+
     QMenuBar {{ background: transparent; }}
     QMenuBar::item {{ padding: 4px 8px; background: transparent; border-radius: 4px; }}
     QMenuBar::item:selected {{ background: {c.Selection}; }}

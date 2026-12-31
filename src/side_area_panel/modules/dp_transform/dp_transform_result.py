@@ -27,8 +27,8 @@ _METHODOLOGY = (
     "In order: <b>recode</b> (replace specific values); <b>target type</b> "
     "(Nominal / Ordinal / Numeric); for Ordinal an explicit <b>category order</b>. Plain numeric "
     "ordinal face values can be <b>inverted</b> as (reference - x) only when no custom order is "
-    "defined; for Numeric a <b>normalisation</b> "
-    "(Z-score, Stanine, Center, Min-max, Log, Rank); and a <b>colour tag</b>. The new name "
+    "defined; for Numeric a <b>normalization</b> "
+    "(Z-score, Stanine, Center, Min-max, Log, Rank); and a <b>color tag</b>. The new name "
     "defaults to the column's current name."
 )
 

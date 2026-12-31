@@ -161,21 +161,20 @@ def _pairwise_plot(df, name1, name2, data):
 
     regression = linregress(df[name1], df[name2])
     slope, intercept = regression.slope, regression.intercept
-    std_err, intercept_std_err = regression.stderr, regression.intercept_stderr
-
-    x_min, x_max = df[name1].min(), df[name1].max()
-    x_min, x_max = x_min - 0.1 * (x_max - x_min), x_max + 0.1 * (x_max - x_min)
-    x_pred = np.linspace(x_min, x_max, 100)
+    x_pred = np.linspace(df[name1].min(), df[name1].max(), 100)
     y_pred = intercept + slope * x_pred
 
-    conf_dynamic = std_err * abs(x_pred - df[name1].mean())
-    conf_interval = np.sqrt(intercept_std_err**2 + conf_dynamic**2)
+    # The standard error of the predicted mean is smallest at the mean of x.
+    residuals = df[name2] - intercept - slope * df[name1]
+    residual_variance = (residuals**2).sum() / max(len(df) - 2, 1)
+    distances = x_pred - df[name1].mean()
+    std_err = np.sqrt(residual_variance / len(df) + (regression.stderr * distances) ** 2)
 
-    plot_line = Line(x=x_pred[1:-1], y=y_pred[1:-1], label=t("correlation.plot.regression_line"))
+    plot_line = Line(x=x_pred, y=y_pred, label=t("correlation.plot.regression_line"))
     plot_band = Band(
         x=x_pred,
-        y1=y_pred - conf_interval,
-        y2=y_pred + conf_interval,
+        y1=y_pred - std_err,
+        y2=y_pred + std_err,
         label=t("correlation.plot.band"),
     )
     return PlotV2(

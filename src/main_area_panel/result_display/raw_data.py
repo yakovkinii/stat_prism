@@ -31,7 +31,7 @@ from src.main_area_panel.result_display.base import BaseResultDisplay
 from src.main_area_panel.result_display.elements.result_label import ResultLabel
 from src.main_area_panel.result_display.export import export_data_to_excel
 from src.pyside_ext.elements.utility.layout_helpers import empty_widget, widget_in_layout
-from src.pyside_ext.elements.utility.primitive_elements import QLabelClickable, QWidgetClickable
+from src.pyside_ext.elements.utility.primitive_elements import ElidedLabelClickable, QLabelClickable, QWidgetClickable
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -150,9 +150,9 @@ class RawDataResultDisplay(BaseResultDisplay):
         self.title_row_layout.addStretch(1)
 
         # One muted metadata line: file name + timestamp (full path on hover). Ignored width
-        # policy lets a long name clip instead of stretching the card.
+        # policy shortens a long name instead of stretching the card.
         self.meta_label = widget_in_layout(
-            widget=QLabelClickable(self.text_widget),
+            widget=ElidedLabelClickable(self.text_widget),
             layout=self.text_layout,
             setup=lambda w, l: [
                 w.setWordWrap(False),

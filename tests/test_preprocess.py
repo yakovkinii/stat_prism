@@ -147,7 +147,7 @@ def test_calculate_scale_marks_and_names_inverted_items(run):
         ).data
 
     new, old = scale(), scale(inverted_label="flipped")
-    assert new["q2 (inverted)"].inverted and not new["q1"].inverted
+    assert new["q2 (inverted)"].inverted and not new["q1"].inverted and not new["q2"].inverted
     assert "q2 (flipped)" in old.column_names()
 
 
@@ -158,7 +158,11 @@ def test_calculate_scale_does_not_call_a_restored_item_inverted(monkeypatch):
     result = dp_calculate_scale_main(
         _SILENT_ELEMENTS,
         CalculateScaleResult(
-            1, 0, CalculateScaleStudyConfig(data_source="Auto", column_selector=[["q1"], ["q2"]], name="S")
+            1,
+            0,
+            CalculateScaleStudyConfig(
+                data_source="Auto", column_selector=[["q1"], ["q2"]], name="S", keep_original=False
+            ),
         ),
         None,
     )

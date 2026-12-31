@@ -12,7 +12,7 @@ Suppose a 5-item wellbeing scale rated **1–5**, where items **Q2** and **Q4** 
 items loaded and that their **types** look right (see {doc}`../importing-data`). StatPrism adds an
 **ID** column at the front automatically.
 
-## 2. Tidy the items with Preprocess
+## 2. Tidy the items with Column Properties
 
 Add a {doc}`../data-processing/preprocess` step to fix up the items in one place:
 
@@ -42,7 +42,8 @@ Add a {doc}`../data-processing/calculate-scale` step:
    handle **missing values** (skip the respondent, or allow up to a set share of missing items).
 5. Optionally set the new column's **color**.
 
-A new `Wellbeing` column appears, with Q2 and Q4 reversed before aggregation. The
+A new `Wellbeing` column appears, with Q2 and Q4 reversed before aggregation. The inverted answers are
+added as `Q2 (inverted)` and `Q4 (inverted)`; use these, not the originals, to check the reliability. The
 step's summary states how many items were combined, and the source items can be kept, deleted, or
 auto-renamed.
 

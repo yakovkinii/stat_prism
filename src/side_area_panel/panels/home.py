@@ -20,7 +20,7 @@ import logging
 
 from PySide6 import QtWidgets
 from PySide6.QtGui import QIcon, QPixmap, Qt
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout
 
 from src.about import version
 from src.common.config import add_recent_file
@@ -30,6 +30,7 @@ from src.common.languages import LANGUAGE
 from src.common.messages import MessageType
 from src.common.theme import THEME
 from src.data.data_manager import DATA_MANAGER
+from src.pyside_ext.controls import flat_button
 from src.pyside_ext.elements.button_large import LargeButton
 from src.pyside_ext.elements.spacer import Spacer
 from src.pyside_ext.save_dialog import ask_save_path
@@ -201,10 +202,11 @@ class AboutDialog(QDialog):
         layout.addWidget(text)
         btn_layout = QHBoxLayout()
         btn_layout.addStretch(1)
-        ok_btn = QPushButton("OK")
+        ok_btn = flat_button("OK", self, primary=True)
+        ok_btn.setMinimumWidth(78)
+        ok_btn.setDefault(True)
         ok_btn.clicked.connect(self.accept)
         btn_layout.addWidget(ok_btn)
-        btn_layout.addStretch(1)
         layout.addLayout(btn_layout)
         self.setLayout(layout)
         self.setMinimumWidth(580)

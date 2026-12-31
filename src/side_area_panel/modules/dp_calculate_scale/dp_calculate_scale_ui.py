@@ -27,7 +27,6 @@ from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_reference import IISPWACReference
 from src.side_area_panel.iispwac.iispwac_scale_list import IISPWACScaleList
 from src.side_area_panel.iispwac.iispwac_spin import IISPWACSpin
-from src.side_area_panel.iispwac.iispwac_stored_value import IISPWACStoredValue
 from src.side_area_panel.iispwac.iispwac_text_edit import IISPWACLongTextEdit
 from src.side_area_panel.modules.base.base import BaseModulePanel
 from src.side_area_panel.modules.common.result.registry import RESULTS
@@ -43,7 +42,26 @@ MISSING_SKIP = "Skip respondent"
 MISSING_THRESHOLD = "Allow up to max %"
 
 # What a newly added scale takes over from the one before it.
-_CARRIED_FIELDS = ("method", "scale", "questions_action", "missing_values", "missing_threshold", "replace_flipped")
+_CARRIED_FIELDS = (
+    "method",
+    "scale",
+    "questions_action",
+    "missing_values",
+    "missing_threshold",
+    "save_inverted",
+    "keep_original",
+    "inverted_suffix",
+)
+
+
+def _can_save_inverted(kwargs):
+    """There are questions to invert, and the used questions are not deleted anyway."""
+    selected = kwargs.get("column_selector") or []
+    return len(selected) > 1 and bool(selected[1]) and kwargs.get("questions_action") != "Delete"
+
+
+def _saves_inverted(kwargs):
+    return _can_save_inverted(kwargs) and bool(kwargs["save_inverted"])
 
 
 class Elements(ItemInSidePanelWithAutoConfigHolder):
@@ -74,19 +92,15 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     # values; tick "Manual" (or edit the value) to override. Only relevant when the
     # "Reverse-score first" field has columns.
     flip_reference = IISPWACReference(label_text="Manual reference", field_index=1)
-    # Both only matter once reverse-keyed items are chosen; hidden until the second field has columns.
-    replace_flipped = IISPWACCheckBox(
-        label_text="Replace these columns with inverted",
-        default_state=True,
-        visible_when=lambda kwargs: len(kwargs.get("column_selector") or []) > 1 and bool(kwargs["column_selector"][1]),
-    )
-
-    # The word added to the name of a column replaced with its inverted values. Projects older than 1.4.0
-    # carry "flipped": later steps refer to those column names.
-    inverted_label = IISPWACStoredValue(default="inverted")
+    # Whether the inverted questions go into the data as well, and how.
+    save_inverted = IISPWACCheckBox(label_text="Save inverted", default_state=True, visible_when=_can_save_inverted)
+    keep_original = IISPWACCheckBox(label_text="Keep original", default_state=True, visible_when=_saves_inverted)
+    inverted_suffix = IISPWACLongTextEdit(label_text="Suffix of inverted questions:", visible_when=_saves_inverted)
     name = IISPWACLongTextEdit(
         label_text="Scale name:",
     )
+    # One color tag shared by the new scale column and the item columns it was built from.
+    color = IISPWACColorPicker(label_text="Color:", default_from_columns=True)
     method = IISPWACComboBox(
         label_text="Method:",
         items=["Sum", "Mean"],
@@ -114,8 +128,6 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         max_value=100,
         default_value=0,
     )
-    # One color tag shared by the new scale column and the item columns it was built from.
-    color = IISPWACColorPicker(label_text="Color:", default_from_columns=True)
 
 
 class CalculateScale(BaseModulePanel):
@@ -142,7 +154,8 @@ class CalculateScale(BaseModulePanel):
 
     def _show_scales(self, items, active):
         result = RESULTS[self.result_id]
-        result.config = combine_scales(items, active, result.config.data_source)
+        first_wins = bool((result.config.scales or {}).get("first_inversion_wins"))
+        result.config = combine_scales(items, active, result.config.data_source, first_wins)
         self.elements_.clear_alerts()
         self.configure(self.result_id)
 

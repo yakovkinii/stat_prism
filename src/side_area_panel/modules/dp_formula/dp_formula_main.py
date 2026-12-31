@@ -22,7 +22,7 @@ import re
 
 import numpy as np
 import pandas as pd
-from pandas.api.types import is_numeric_dtype
+from pandas.api.types import is_bool_dtype, is_float_dtype, is_numeric_dtype
 from pandas.errors import UndefinedVariableError
 
 from src.common.constant import ColumnType
@@ -115,7 +115,7 @@ def dp_formula_main(elements: Elements, result: FormulaResult, update):
         used = set(re.findall(r"`([^`]+)`", formula)) | set(re.findall(r"\w+", formula))
         text_columns = [f"'{name}'" for name in df.columns if name in used and not is_numeric_dtype(df[name])]
         result.error_message = "The formula cannot calculate with text." + (
-            f" Set these columns to Numeric in Preprocess first: {', '.join(text_columns)}." if text_columns else ""
+            f" In Column Properties, set to Numeric: {', '.join(text_columns)}." if text_columns else ""
         )
         return result
     except Exception as e:
@@ -133,6 +133,17 @@ def dp_formula_main(elements: Elements, result: FormulaResult, update):
     else:
         evaluated = pd.Series(evaluated, index=df.index)
 
+    if is_float_dtype(evaluated):
+        infinite = np.isinf(evaluated)
+        if infinite.any():  # no analysis can use an infinite value
+            evaluated = evaluated.mask(infinite)
+            result.set_note(f"Rows left empty because of a division by zero: {int(infinite.sum())}.")
+    elif is_bool_dtype(evaluated) and not re.search(r"\.(isna|isnull|notna|notnull|fillna)\b", formula):
+        used = set(re.findall(r"`([^`]+)`", formula)) | set(re.findall(r"\w+", formula))
+        incomplete = df[[name for name in df.columns if name in used]].isna().any(axis=1)
+        if incomplete.any():
+            result.set_note(f"Rows with a missing answer that count as a missed condition: {int(incomplete.sum())}.")
+
     new_name = unique_name(new_name_raw, set(new_data.column_names()))
     evaluated = evaluated.copy()
     evaluated.name = new_name
@@ -149,7 +160,8 @@ def dp_formula_main(elements: Elements, result: FormulaResult, update):
 
     if "+" in formula and new_column.column_type == ColumnType.NOMINAL:
         result.set_note(
-            "The result is text: + joins text values. To add numbers, set the columns to Numeric in Preprocess first."
+            "The result is text: + joins text values. To add numbers, first "
+            "set the columns to Numeric in Column Properties."
         )
     result.data = new_data
     logging.info("Formula column %s added", new_name)

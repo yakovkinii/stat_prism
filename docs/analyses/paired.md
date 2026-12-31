@@ -48,7 +48,7 @@ correction: its *df*, its *p* and the verdict. Otherwise the corrected *p* is gi
 ## Notes
 
 - Ordinal answers are compared on one scale shared by all conditions. If the columns have their own
-  orders set in **Preprocess**, the orders must agree; otherwise the study asks you to correct them.
+  orders set in **Column Properties**, the orders must agree; otherwise the study asks you to correct them.
 
 - Rows missing any condition are dropped (complete-case analysis), so all conditions are
   compared on the same respondents.

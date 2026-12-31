@@ -141,7 +141,8 @@ def summarize(
     full = level == ProseDetail.FULL
     text = _significant_summary(sig, nonsig, notable, n, k, noun_nom, noun_gen, notable_one_key, notable_key, full)
     if full and nonsig and k != 0 and not _named_as_exceptions(nonsig, k, n):
-        text += t("verbal.compact.remaining_nonsig", noun=noun_gen, items=_render_many(nonsig))
+        key = "verbal.compact.remaining_nonsig" if len(nonsig) > 1 else "verbal.compact.remaining_nonsig_one"
+        text += t(key, noun=noun_gen, items=_render_many(nonsig))
     return text
 
 

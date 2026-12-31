@@ -25,9 +25,9 @@ The loaded data becomes the **raw data** at the start of your chain.
 2. Type the names of the columns, or copy a list of names (one per line, or cells of a spreadsheet) and
    click **Paste list**. Until there are rows, **Create empty dataset** opens the same list again, so you
    can correct it.
-3. Click **Add Rows** and enter the answers, see {doc}`data-processing/add-rows`. A column becomes numeric
-   when you choose a number pad for it there; the others are text. Other types are set with
-   {doc}`data-processing/preprocess`.
+3. Add an **Add Rows** step and enter the answers, see {doc}`data-processing/add-rows`. A column becomes numeric
+   when you choose a number pad for it there; the others are text. Other types
+   and colors are set with {doc}`data-processing/preprocess`.
 
 ## What a Google Forms export looks like
 
@@ -81,7 +81,7 @@ own in tables; use **Impute Missing** or **Filter** to handle them.
 
 Many survey items are ordered (e.g. *High school < Bachelor < Master < PhD*). To
 have StatPrism respect that order in tables and charts, set the column to **Ordinal** and
-define the category order with the **Preprocess** step (see {doc}`data-processing/preprocess`).
+define the category order with the **Column Properties** step (see {doc}`data-processing/preprocess`).
 Ordinal columns are scored numerically where an analysis needs numbers (e.g. correlations),
 and keep their labels and order in frequency tables and pie charts.
 
@@ -99,6 +99,6 @@ for example, **Filter** and **Outliers** show removed rows in red. See {doc}`dat
 
 ## Replacing the data
 
-Click the **Raw Data** card, then **Replace data**, to load a newer version of your file. All steps and
+Click the **Raw Data** card, then **Load from file**, to load a newer version of your file. All steps and
 analyses stay and are applied to the new data. A step that uses a column the new file does not have
 says so.

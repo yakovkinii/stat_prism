@@ -87,7 +87,7 @@ RESULTS: Dict[
 
 
 # Monotonic so ids are never reused within a run. max()+1 alone would hand a freshly created study
-# the id of a just-deleted one, which breaks caches keyed by result_id (e.g. the Preprocess editor
+# the id of a just-deleted one, which breaks caches keyed by result_id (e.g. the Column Properties editor
 # kept the deleted study's settings). Also kept above any ids restored from a loaded project.
 _next_result_id = 1
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 16:56+0100\n"
+"POT-Creation-Date: 2026-12-30 23:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -19,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:1
+#: ../../analyses/sem.md:1
 msgid "Structural equation modeling"
 msgstr "Структурне моделювання (SEM)"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:3
+#: ../../analyses/sem.md:3
 msgid ""
 "Fits a **custom structural equation model (SEM)** that you specify "
 "yourself, using the `semopy` backend. Use it when your model goes beyond "
@@ -36,21 +36,21 @@ msgstr ""
 "наприклад, латентні фактори, що передбачають один одного, або поєднання "
 "вимірювальних і регресійних шляхів."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:8
+#: ../../analyses/sem.md:8
 msgid "The model is built entirely by clicking; there is no syntax to type."
 msgstr ""
 "Модель будується повністю за допомогою кліків; жодного синтаксису вводити"
 " не потрібно."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:10
+#: ../../analyses/sem.md:10
 msgid "Building the model"
 msgstr "Побудова моделі"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:12
+#: ../../analyses/sem.md:12
 msgid "**1. Measurement model – define the latent factors**"
 msgstr "**1. Вимірювальна модель — визначте латентні фактори**"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:13
+#: ../../analyses/sem.md:13
 msgid ""
 "Set the **Number of latent factors**, then click the observed columns "
 "that make up each factor into its **Factor _n_ indicators** field (a "
@@ -60,7 +60,7 @@ msgstr ""
 "спостережувані колонки, що утворюють кожен фактор, додаючи їх у його поле"
 " **Індикатори фактора _n_** (фактору потрібно щонайменше два індикатори)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:15
+#: ../../analyses/sem.md:15
 msgid ""
 "Optionally name the factors with **Factor names** (comma-separated); "
 "otherwise they are `F1`, `F2`, …"
@@ -68,11 +68,11 @@ msgstr ""
 "За бажанням назвіть фактори за допомогою **Назви факторів** (через кому);"
 " інакше вони матимуть назви `F1`, `F2`, …"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:18
+#: ../../analyses/sem.md:18
 msgid "**2. Structural model – add the paths**"
 msgstr "**2. Структурна модель — додайте шляхи**"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:19
+#: ../../analyses/sem.md:19
 msgid ""
 "Under **Paths**, click **+ Add path** for each relationship. Each row is "
 "a single influence: pick a **From** node, a **Type** (**predicts →** for "
@@ -84,7 +84,7 @@ msgstr ""
 "для регресії або **covaries ↔** для коваріації) та вузол **To**; кожен "
 "dropdown — це один вибір."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:22
+#: ../../analyses/sem.md:22
 msgid ""
 "Add one row per predictor: several `X predicts Y` rows to the same "
 "outcome are combined into one regression, e.g. two rows `F1 predicts Y` "
@@ -95,7 +95,7 @@ msgstr ""
 "регресію, наприклад, два рядки `F1 predicts Y` і `F2 predicts Y` стають "
 "`Y ~ F1 + F2`."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:25
+#: ../../analyses/sem.md:25
 msgid ""
 "**Estimator**: Maximum Likelihood (ML) or Diagonally Weighted Least "
 "Squares (DWLS)."
@@ -103,7 +103,7 @@ msgstr ""
 "**Метод оцінювання**: Maximum Likelihood (ML) або Diagonally Weighted "
 "Least Squares (DWLS)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:27
+#: ../../analyses/sem.md:27
 msgid ""
 "**Verbal indicators in tables**: when on, the fit table gains a plain-"
 "language quality column (e.g. RMSEA → *good* / *acceptable* / *poor*, "
@@ -116,7 +116,7 @@ msgstr ""
 "оцінка кожного шляху позначається зірочками значущості (`*** p<.001, ** "
 "p<.01, * p<.05`)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:31
+#: ../../analyses/sem.md:31
 msgid ""
 "**Verbal report**: an optional written interpretation below each table "
 "summarizing the model fit, which paths are significant and the strongest "
@@ -126,11 +126,11 @@ msgstr ""
 "таблицею, яка підсумовує відповідність моделі, які шляхи є значущими та "
 "найсильніший ефект."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:34
+#: ../../analyses/sem.md:34
 msgid "Output"
 msgstr "Результат"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:36
+#: ../../analyses/sem.md:36
 msgid ""
 "A **model fit** table: χ², degrees of freedom, *p*, RMSEA, CFI, and TLI "
 "first, as in the confirmatory factor analysis, followed by the other "
@@ -140,7 +140,7 @@ msgstr ""
 " CFI і TLI, як у конфірматорному факторному аналізі, а далі решта "
 "індексів."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:38
+#: ../../analyses/sem.md:38
 msgid ""
 "A **parameter estimates** table: every directed and covariance path with "
 "its estimate, standard error, *p*-value and standardized value, labeled "
@@ -154,7 +154,7 @@ msgstr ""
 " показані стрілкою (`predictor → outcome`), а коваріації — подвійною "
 "стрілкою (`a ↔ b`)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:42
+#: ../../analyses/sem.md:42
 msgid ""
 "A separate **variances** table for the estimated variances "
 "(residual/error variances of items and factor variances), kept out of the"
@@ -172,7 +172,7 @@ msgstr ""
 "пункту воно дорівнює непоясненій частці (1 − R²), тож менше значення "
 "означає, що фактор пояснює більшу частину цього пункту."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:47
+#: ../../analyses/sem.md:47
 msgid ""
 "With **Path diagram** on, a schematic of the fitted model: each factor "
 "node with arrows to its indicators (standardized loadings), plus the "
@@ -196,11 +196,11 @@ msgstr ""
 "пропускаються на зображенні; вони наведені в таблиці оцінок, а примітка "
 "під нею їх називає."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:55
+#: ../../analyses/sem.md:55
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:57
+#: ../../analyses/sem.md:57
 msgid ""
 "Only complete numeric rows are used (list-wise deletion); ordinal columns"
 " are scored numerically."
@@ -208,7 +208,7 @@ msgstr ""
 "Використовуються лише повні числові рядки (видалення за списком); "
 "порядкові колонки оцінюються числовим способом."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:59
+#: ../../analyses/sem.md:59
 msgid ""
 "Residual variances and the covariances between factors are estimated "
 "automatically. Other covariances are estimated only when you add a `↔` "
@@ -217,7 +217,7 @@ msgstr ""
 "Залишкові дисперсії та коваріації між факторами оцінюються автоматично. "
 "Інші коваріації оцінюються, лише якщо додати шлях `↔`."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/sem.md:61
+#: ../../analyses/sem.md:61
 msgid ""
 "Two kinds of degenerate path are ignored: a self-loop (**From** and "
 "**To** the same node) and a `factor → its own indicator` path, which "
@@ -232,4 +232,15 @@ msgstr ""
 "дозволені, зокрема спостережуваний пункт, що передбачає фактор (причина у"
 " стилі MIMIC), фактор, що передбачає пункт іншого фактора "
 "(крос-навантаження), і коваріації між пунктами (корельовані залишки)."
+
+#: ../../analyses/sem.md:66
+msgid ""
+"The variances and covariances of observed predictors are taken from the "
+"data, not estimated, so they use no degrees of freedom. With **DWLS** "
+"there is no likelihood, so AIC, BIC and the log-likelihood are not shown."
+msgstr ""
+"Дисперсії та коваріації спостережуваних предикторів беруться з даних, а "
+"не оцінюються, тому не використовують ступенів свободи. Для **DWLS** "
+"функції правдоподібності немає, тому AIC, BIC і логарифм правдоподібності"
+" не показуються."
 

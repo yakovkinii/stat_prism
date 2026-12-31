@@ -70,7 +70,11 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         visible_when=lambda kw: kw.get("factor_count_mode") in (None, "Manual"),
     )
     factor_names = IISPWACLongTextEdit(label_text="Factor names (comma-separated, optional):")
-    kaiser_normalization = IISPWACCheckBox(label_text="Kaiser normalization", default_state=True)
+    kaiser_normalization = IISPWACCheckBox(
+        label_text="Kaiser normalization",
+        default_state=True,
+        visible_when=lambda kw: kw.get("rotation") in (RotationType.VARIMAX.value, RotationType.PROMAX.value),
+    )
     verbal_indicators = IISPWACCheckBox(label_text="Verbal indicators in tables", default_state=False)
     show_item_msa = IISPWACCheckBox(label_text="Show per-item MSA", default_state=False)
     show_eigenvalues = IISPWACCheckBox(label_text="Show eigenvalues table", default_state=False)

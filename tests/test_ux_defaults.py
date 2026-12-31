@@ -27,9 +27,11 @@ from src.side_area_panel.modules.correlation.correlation_result import Correlati
 from src.side_area_panel.modules.correlation.report import get_report
 from src.side_area_panel.modules.dp_calculate_scale.dp_calculate_scale_main import dp_calculate_scale_main
 from src.side_area_panel.modules.dp_calculate_scale.dp_calculate_scale_result import (
+    SCALE_FIELDS,
     CalculateScaleResult,
     CalculateScaleStudyConfig,
     combine_scales,
+    scale_configs,
 )
 from src.side_area_panel.modules.dp_group.dp_group_main import dp_group_main
 from src.side_area_panel.modules.dp_group.dp_group_result import GroupValuesResult, GroupValuesStudyConfig
@@ -50,6 +52,7 @@ from src.side_area_panel.modules.power_analysis.power_analysis_result import (
 )
 from src.side_area_panel.modules.registry import ModuleRegistry
 from src.side_area_panel.modules.registry_injector import inject_classes_to_module_registry
+from src.side_area_panel.modules.regression.regression_main import _coefficient_pair, _odds_ratio_text
 from src.side_area_panel.modules.reliability.reliability_main import _is_higher
 
 FRAME = pd.DataFrame(
@@ -107,7 +110,8 @@ def test_scales_do_not_affect_each_other(active):
     assert values(result, "C") == [4, 2, 2, 8, 8]
     assert values(result, "Again") == [0, 2, 3, 2, 2]
     names = result.data.column_names()
-    assert "a" not in names and not any(name.startswith("c") for name in names)
+    assert "a" not in names and "c" not in names  # deleted by the scale C; AB saved its inverted copy
+    assert values(result, "c (inverted)") == [0, 3, 4, 0, 0]
     assert result.title == "Scales: AB, C, Again"
 
 
@@ -116,6 +120,74 @@ def test_column_shared_by_two_scales_is_inverted_once():
     result = calculate(combine_scales(items, 0, "Auto"))
     assert values(result, "c (inverted)") == [0, 3, 4, 0, 0]
     assert result.data["c (inverted)"].inverted
+    assert result.data.column_names().count("c") == 1 and "c (inverted) (2)" not in result.data.column_names()
+
+
+def test_saving_inverted_questions():
+    saved = calculate(CalculateScaleStudyConfig(**scale("S", ["a"], ["c"], inverted_suffix="_r"))).data
+    assert saved.column_names().index("c_r") == saved.column_names().index("c") + 1
+    assert (saved["c"].inverted, saved["c_r"].inverted) == (False, True)
+    replaced = calculate(CalculateScaleStudyConfig(**scale("S", ["a"], ["c"], keep_original=False))).data
+    assert "c (inverted)" in replaced.column_names() and "c" not in replaced.column_names()
+    none = calculate(CalculateScaleStudyConfig(**scale("S", ["a"], ["c"], save_inverted=False)))
+    assert none.data.column_names() == [ID_COLUMN_NAME, "a", "b", "c", "S", "d"]
+    named = calculate(CalculateScaleStudyConfig(**scale("S", ["a"], ["c"], questions_action="Auto-rename"))).data
+    assert {"S Q1", "S Q2", "S Q2 (inverted)"} <= set(named.column_names())
+    assert (
+        "suffix" in calculate(CalculateScaleStudyConfig(**scale("S", ["a"], ["c"], inverted_suffix=" "))).error_message
+    )
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_same_question_inverted_with_different_references(keep):
+    def two(**second):
+        first = scale("One", ["a"], ["c"], flip_reference=4, keep_original=keep)
+        return calculate(combine_scales([first, scale("Two", ["b"], ["c"], keep_original=keep, **second)], 0, "Auto"))
+
+    clash = two(flip_reference=5)
+    assert "c: One (4), Two (5)" in clash.error_message
+    assert clash.data.column_names() == [ID_COLUMN_NAME, "a", "b", "c", "d"]  # nothing was done
+    assert two(flip_reference=4).error_message == ""
+    assert two(flip_reference=5, save_inverted=False).error_message == ""
+    apart = two(flip_reference=5, inverted_suffix="_5")
+    assert apart.error_message == "" and ("c" in apart.data.column_names()) == keep
+    assert values(apart, "c (inverted)") == [0, 3, 4, 0, 0] and [v for v in values(apart, _find(apart, "_5"))] == [
+        1,
+        4,
+        5,
+        1,
+        1,
+    ]
+
+
+def _find(result, suffix):
+    return next(name for name in result.data.column_names() if name.endswith(suffix))
+
+
+def test_project_of_1_4_0_still_replaces_inverted_questions():
+    old = {"replace_flipped": True, "inverted_label": "inverted"}
+    step = {"items": [{}, scale("Two", ["a"], ["b"])], "active": 0}  # as made by a factor analysis
+    result = calculate(CalculateScaleStudyConfig(**scale("One", ["a"], ["c"]), **old, scales=step))
+    assert {"b (inverted)", "c (inverted)"} < set(result.data.column_names())
+    assert not {"b", "c"} & set(result.data.column_names())
+    off = calculate(
+        CalculateScaleStudyConfig(**scale("S", ["a"], ["c"]), inverted_label="flipped", replace_flipped=False)
+    )
+    assert off.data.column_names() == [ID_COLUMN_NAME, "a", "b", "c", "S", "d"]
+
+
+def test_project_of_1_4_0_keeps_the_first_inversion_of_a_question():
+    old = {"replace_flipped": True, "inverted_label": "flipped"}
+    step = {"items": [{}, scale("Two", ["b"], ["c"], flip_reference=6, inverted_label="inverted")], "active": 0}
+    config = CalculateScaleStudyConfig(**scale("One", ["a"], ["c"]), **old, scales=step)
+    items = [{field: getattr(one, field) for field in SCALE_FIELDS} for one in scale_configs(config)]
+    for saved in (config, combine_scales(items, 1, "Auto", first_inversion_wins=True)):
+        result = calculate(saved)
+        assert result.error_message == ""
+        assert result.data.column_names() == [ID_COLUMN_NAME, "a", "b", "c (flipped)", "Two", "One", "d"]
+        assert values(result, "c (flipped)") == [0, 3, 4, 0, 0]
+    items[1]["inverted_suffix"] = "_6"  # asked for by the user since
+    assert "_6" in "".join(calculate(combine_scales(items, 0, "Auto", True)).data.column_names())
 
 
 def test_unfinished_scale_keeps_the_others():
@@ -350,3 +422,27 @@ def test_reliability_improves_only_when_the_reported_value_is_higher():
     assert not _is_higher(0.8799, 0.8761)
     assert _is_higher(0.891, 0.876)
     assert not _is_higher(float("nan"), 0.876)
+
+
+@pytest.mark.parametrize(
+    "b, se, text",
+    [
+        (1.234, 0.2, ("1.23", "0.20")),
+        (0.0123, 0.0034, ("0.012", "0.003")),
+        (-0.0004, 0.0002, ("-0.0004", "0.0002")),
+        (0.0, 0.5, ("0.00", "0.50")),
+        (1e-9, 0.1, ("0.0000", "0.1000")),
+    ],
+)
+def test_small_coefficients_get_more_decimals(b, se, text):
+    assert _coefficient_pair(b, se) == text
+
+
+@pytest.mark.parametrize("b, text", [(0.0001, "1.0001"), (-7.0, "0.001"), (1.0, "2.72"), (0.0, "1.00")])
+def test_odds_ratios_get_more_decimals(b, text):
+    assert _odds_ratio_text(b) == text
+
+
+def test_one_remaining_result():
+    items = [ReportItem("A", True, "pA"), ReportItem("C", False, "pC")]
+    assert "C (pC) was not statistically significant" in summarize(items, ProseDetail.FULL, noun="predictors")

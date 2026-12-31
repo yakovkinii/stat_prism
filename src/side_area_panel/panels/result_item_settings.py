@@ -18,7 +18,17 @@
 import qtawesome as qta
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QSizePolicy,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from src.common.constant import RTRIANGLE
 from src.common.decorators import log_method
@@ -35,8 +45,10 @@ from src.side_area_panel.modules.common.result.html_result import HTMLTableV2
 from src.side_area_panel.modules.common.result.plot_result import PlotV2
 from src.side_area_panel.modules.common.result.registry import RESULTS
 from src.side_area_panel.panels.base import BasePanel
+from src.side_area_panel.panels.result_item_settings_classes import ValueNamesSetting
 
 _PREVIEW_SIZE = QSize(58, 40)
+_PRESETS_PER_ROW = 3
 
 
 def _theme_preview(theme: Themes, ratio) -> QPixmap:
@@ -168,6 +180,9 @@ class ResultItemSettingsV2(BasePanel):
     def _fill_rows(self, body, body_layout, rows):
         for row in rows:
             row.inject(parent_widget=body, handler=self.handler, element_id=str(self.element_id))
+            if isinstance(row, ValueNamesSetting):
+                row.find_others = self._plots_with_values
+                row.on_changed = self._labels_renamed
             row.setup()
             row.widget.setVisible(row.is_visible())
             body_layout.addWidget(row.widget)
@@ -175,22 +190,21 @@ class ResultItemSettingsV2(BasePanel):
 
     # ----- style presets -----
     def _fill_style_section(self, body, body_layout):
-        presets = QHBoxLayout()
+        presets = QGridLayout()
         presets.setSpacing(4)
         self._preset_buttons = {}
-        for theme in Themes:
+        for i, theme in enumerate(Themes):
             button = QToolButton(body)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setIcon(QIcon(_theme_preview(theme, body.devicePixelRatioF())))
             button.setIconSize(_PREVIEW_SIZE)
             button.setText(theme.value)
-            button.setFixedWidth(_PREVIEW_SIZE.width() + 10)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setToolTip(f"Give this plot the {theme.value} style")
             button.clicked.connect(lambda _=False, t=theme: self._apply_theme(t))
-            presets.addWidget(button)
+            presets.addWidget(button, i // _PRESETS_PER_ROW, i % _PRESETS_PER_ROW)
             self._preset_buttons[theme] = button
-        presets.addStretch(1)
         body_layout.addLayout(presets)
         self._show_current_preset()
 
@@ -237,6 +251,14 @@ class ResultItemSettingsV2(BasePanel):
             for element_id, element in enumerate(RESULTS[result_id].result_elements)
             if isinstance(element, PlotV2) and element is not self.result_element
         ]
+
+    def _plots_with_values(self, values):
+        plots = [(target, RESULTS[target[0]].result_elements[target[1]]) for target in self._other_plots(list(RESULTS))]
+        return [(target, plot.value_names) for target, plot in plots if not set(values).isdisjoint(plot.named_values())]
+
+    def _labels_renamed(self, other_plots):
+        self._redraw([(self.result_id, self.element_id), *other_plots])
+        self.configure(self.result_id, self.element_id)
 
     def _open_apply_menu(self, button):
         menu = QMenu(button)

@@ -207,7 +207,7 @@ def compute_reliability(config: ReliabilityStudyConfig, df) -> ReliabilityNumeri
                 name=str(name),
                 item_rest=float(item_rest),
                 alpha_deleted=float(cronbach_alpha(sub)),
-                omega_deleted=float(mcdonald_omega(sub)) if include_omega else float("nan"),
+                omega_deleted=float(mcdonald_omega(sub)) if include_omega and len(sub) > 1 else float("nan"),
             )
         )
 
@@ -379,12 +379,16 @@ def recalculate_reliability_study(elements, result: ReliabilityResult, update) -
         if improves:
             improve_names = smart_comma_join([t("common.quoted", name=name) for name in improves])
             item_table.add_text(t("reliability.report.item_improve", items=improve_names))
-        elif prose_at_least(config.interpretation, ProseDetail.FULL):
+        elif prose_at_least(config.interpretation, ProseDetail.FULL) and len(numeric.items) > 2:
             item_table.add_text(t("reliability.report.item_none"))
+        # As reported, with two decimals.
+        negative = [item.name for item in numeric.items if round(item.item_rest, 2) < 0]
+        if negative:
+            negative_names = smart_comma_join([t("common.quoted", name=name) for name in negative])
+            key = "reliability.report.item_negative_one" if len(negative) == 1 else "reliability.report.item_negative"
+            item_table.add_text(t(key, items=negative_names))
         if prose_at_least(config.interpretation, ProseDetail.FULL):
-            weak = [
-                item.name for item in numeric.items if not np.isnan(item.item_rest) and item.item_rest < _WEAK_ITEM_REST
-            ]
+            weak = [item.name for item in numeric.items if 0 <= round(item.item_rest, 2) < _WEAK_ITEM_REST]
             if weak:
                 weak_names = smart_comma_join([t("common.quoted", name=name) for name in weak])
                 key = "reliability.report.item_weak_one" if len(weak) == 1 else "reliability.report.item_weak"

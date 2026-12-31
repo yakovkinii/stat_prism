@@ -212,7 +212,7 @@ def _structure_prose(cfg, base_structure, phi, n_factors: int, detail, has_secon
     if prose_at_least(detail, ProseDetail.SIGNIFICANT):
         n_items = len({var for factor_vars in base_structure for var in factor_vars})
         parts.append(t("verbal.structure.spec", k=n_factors, n=n_items))
-    if prose_at_least(detail, ProseDetail.KEY):
+    if prose_at_least(detail, ProseDetail.KEY) and (cross_items or n_factors > 1):
         parts.append(
             t("verbal.structure.cross", items=smart_comma_join([t("common.quoted", name=item) for item in cross_items]))
             if cross_items

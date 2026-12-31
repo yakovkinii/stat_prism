@@ -22,4 +22,16 @@ CASES = [
     {"study": "sem_covariance", "paths": [{"from": "F1", "to": "F2", "type": "~~"}], "kind": "sem_params"},
     # DWLS estimator (robust): semopy DWLS on the standardized values + WLSMV-scaled fit indices.
     {"study": "sem_dwls_fit", "estimator": "Diagonally Weighted LS (DWLS)", "kind": "sem_fit"},
+    # Observed columns that predict a factor and another column.
+    {
+        "study": "sem_predictor_fit",
+        "structure": [["v1", "v2", "v3"]],
+        "paths": [
+            {"from": "v5", "to": "F1", "type": "~"},
+            {"from": "v6", "to": "F1", "type": "~"},
+            {"from": "F1", "to": "v4", "type": "~"},
+            {"from": "v5", "to": "v4", "type": "~"},
+        ],
+        "kind": "sem_fit",
+    },
 ]

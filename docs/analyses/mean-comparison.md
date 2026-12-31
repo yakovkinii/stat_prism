@@ -36,11 +36,13 @@ Other
   ANOVA), **Confidence
   intervals**, handling of **missing grouping values**, **Verbal indicators** (in-table
   columns), **Verbal report** (dropdown for how much written interpretation: None / Headline / Key
-  findings / Significant only / Full), **Number columns**, and **Plots**. When plots are on,
+  findings / Significant only / Full), **Number variables**, and **Plots**. When plots are on,
   **Plot significant only** is on by default and limits distribution/box plots to variables
-  whose selected test is significant. **Manual bin width** sets the width of the histogram bars (chosen
-  from the data when it is off; use 1 for Likert-type answers), and **Bin reference** is the value one
-  of the bars is centered on.
+  whose selected test is significant. **Group means with 95% CI** adds a plot of the mean of each group
+  with its confidence interval, in front of the answers of all respondents. **Manual bin width** sets the width of the histogram bars (chosen
+  from the data when it is off; use 1 for Likert-type answers). Whole numbers get a bar centered on each
+  when the bars are narrow enough; wider bars start at the lowest value. **Manual bin reference** centers
+  one of the bars on the value you enter instead.
 
 ## Output
 
@@ -53,6 +55,10 @@ Other
 
 ## Notes
 
+- The plot of the group means is drawn for numeric variables only, because ordered answers have no mean.
+  The interval is based on the *t* distribution and on the respondents of that group alone. In the settings
+  of the plot, **Spread points X** and **Spread points Y** move respondents with equal values apart, and a
+  **Point opacity** of 0% hides them.
 - Each group needs a minimum number of cases; very small groups are reported as insufficient.
 - The equal-variance check uses **Levene's test with median-centering** (Brown–Forsythe), which is
   more robust to non-normal data.

@@ -188,6 +188,7 @@ class DataAnalysisResultDisplay(BaseResultDisplay):
             setup=lambda w, l: [
                 w.setToolTip("Add an inline filter to this analysis"),
                 w.clicked.connect(self._add_inline_filter),
+                w.setVisible(hasattr(RESULTS[self.result_id].config, "data_source")),  # not in a power analysis
             ],
         )
 

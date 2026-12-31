@@ -41,16 +41,18 @@ from PySide6.QtWidgets import (
 from src.common.color_scales import COLORBLIND_SAFE, scale_label, scale_preview
 from src.common.messages import Message, MessageType
 from src.common.qcolor import Colors
-from src.pyside_ext.controls import CONTROL_HEIGHT, style_color_swatch, style_field
+from src.pyside_ext.controls import CONTROL_HEIGHT, flat_button, style_color_swatch, style_field
 from src.pyside_ext.elements.base import BasePanelElement
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox, QWidgetClickable
 from src.pyside_ext.markup import css
 from src.pyside_ext.overlay_popup import OverlayPopup, show_color_picker
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
+from src.pyside_ext.value_popups import show_names_popup
 
 LABEL_WIDTH = 106
-NUMBER_WIDTH = 50
+NUMBER_WIDTH = 44
+STEP_WIDTH = 14  # narrow, to leave room for the slider
 RESET_WIDTH = 18
 ROW_SPACING = 6
 
@@ -184,6 +186,63 @@ class SingleLineTextResultItemSetting(ItemSetting):
             self._commit(self.line_edit.text())
 
 
+class ValueNamesSetting(ItemSetting):
+    """Other names for what the plot shows (answers, groups, columns): {own name: new name}. The settings panel
+    sets `find_others`, which lists the (plot, setting) pairs of the other plots that show any of the given
+    values, and `on_changed`, which redraws those plots besides this one."""
+
+    def __init__(self, current_value, get_values):
+        super().__init__("Rename labels...", current_value)
+        self.get_values = get_values
+        self.find_others = lambda values: []
+        self.on_changed = lambda plots: self.handler(
+            Message(MessageType.EDITING_FINISHED, payload=None, caller_id=self.element_id)
+        )
+
+    def _build_row(self):
+        self.button = flat_button(
+            self.label, self.widget, tooltip="Give answers, groups or columns another name in this plot"
+        )
+        self.button.clicked.connect(lambda _=False: self._open())
+        self.layout.addWidget(self.button, 1)
+
+    def _show_control_value(self):
+        count = sum(value in self.current_value for value in self.get_values())
+        self.button.setText(f"Rename labels ({count} renamed)..." if count else self.label)
+
+    def _notify(self):
+        self.on_changed([])
+
+    def rename(self, changed):
+        """`changed`: {own name: new name}; an empty one restores the own name."""
+        names = {**self.current_value, **changed}
+        self.set_current_value({value: name for value, name in names.items() if name and name != value})
+
+    def _open(self):
+        values = self.get_values()
+        others = self.find_others(values)
+
+        def apply(changed, for_others):
+            self.rename(changed)
+            if for_others:
+                # A label without another name here does not undo the one it has there, unless it was just cleared.
+                shown = {value: self.current_value[value] for value in values if value in self.current_value}
+                shown = {**changed, **shown}
+                for _, setting in others:
+                    own = setting.get_values()
+                    setting.rename({value: name for value, name in shown.items() if value in own})
+            self.on_changed([plot for plot, _ in others] if for_others else [])
+
+        noun = "plot" if len(others) == 1 else "plots"
+        show_names_popup(
+            self.button,
+            values,
+            self.current_value,
+            apply,
+            option=f"Also rename them in {len(others)} other {noun}" if others else None,
+        )
+
+
 class DropdownResultItemSetting(ItemSetting):
     def __init__(self, label, current_value, items):
         super().__init__(label, current_value)
@@ -220,17 +279,49 @@ class _AbsoluteSliderStyle(QProxyStyle):
         return super().styleHint(hint, option, widget, returnData)
 
 
-class SliderResultItemSetting(ItemSetting):
-    """A slider for a rough choice and a field for an exact one. `min_value`, `max_value` and `step` are in
-    the unit shown to the user. With `percent_of`, the value is shown as a percentage of that number."""
+class _SteppedSlider(QSlider):
+    """A slider whose arrow keys do what the buttons next to it do."""
 
-    def __init__(self, label, current_value, min_value, max_value, step, unit="", percent_of=None):
+    _STEPS = {
+        Qt.Key.Key_Left: -1,
+        Qt.Key.Key_Down: -1,
+        Qt.Key.Key_Right: 1,
+        Qt.Key.Key_Up: 1,
+        Qt.Key.Key_PageDown: -5,
+        Qt.Key.Key_PageUp: 5,
+    }
+
+    def __init__(self, parent, on_step):
+        super().__init__(Qt.Orientation.Horizontal, parent)
+        self._on_step = on_step
+
+    def keyPressEvent(self, event):
+        steps = self._STEPS.get(event.key())
+        if steps is None:
+            super().keyPressEvent(event)
+        else:
+            self._on_step(steps)
+
+    def wheelEvent(self, event):
+        event.ignore()  # scroll the panel instead
+
+
+class SliderResultItemSetting(ItemSetting):
+    """A slider for a rough choice, buttons for one step at a time and a field for an exact value. `min_value`,
+    `max_value` and `step` are in the unit shown to the user. With `percent_of`, the value is shown as a percentage
+    of that number. With `by_ratio`, equal distances on the slider are equal ratios: a wide range (200 to 3000)
+    then leaves enough room for its small values."""
+
+    _RATIO_POSITIONS = 1000
+
+    def __init__(self, label, current_value, min_value, max_value, step, unit="", percent_of=None, by_ratio=False):
         super().__init__(label, current_value)
         self.min_value = min_value
         self.max_value = max_value
         self.step = step
         self.unit = "%" if percent_of is not None else unit
         self.percent_of = percent_of
+        self.by_ratio = by_ratio
         step_text = f"{step:g}"
         self.decimals = len(step_text.partition(".")[2])
 
@@ -247,16 +338,44 @@ class SliderResultItemSetting(ItemSetting):
     def _text(self):
         return f"{self._shown():.{self.decimals}f}{self.unit}"
 
+    # ----- places on the slider -----
+    def _last_position(self):
+        return self._RATIO_POSITIONS if self.by_ratio else int(round((self.max_value - self.min_value) / self.step))
+
+    def _position(self, shown):
+        shown = min(max(shown, self.min_value), self.max_value)
+        if self.by_ratio:
+            share = math.log(shown / self.min_value) / math.log(self.max_value / self.min_value)
+            return int(round(share * self._RATIO_POSITIONS))
+        return int(round((shown - self.min_value) / self.step))
+
+    def _value_at(self, position):
+        if self.by_ratio:
+            value = self.min_value * (self.max_value / self.min_value) ** (position / self._RATIO_POSITIONS)
+            position = round((value - self.min_value) / self.step)
+        return min(self.min_value + position * self.step, self.max_value)
+
     def _build_control(self):
-        self.slider = QSlider(Qt.Orientation.Horizontal, self.widget)
-        self.slider.setRange(0, int(round((self.max_value - self.min_value) / self.step)))
-        self.slider.wheelEvent = lambda event: event.ignore()  # scroll the panel instead
+        def step_button(icon, tooltip, steps):
+            button = icon_button(icon, tooltip, self.widget)
+            button.setFixedWidth(STEP_WIDTH)
+            button.setAutoRepeat(True)
+            button.clicked.connect(lambda _=False: self._move_by(steps))
+            return button
+
+        self.slider = _SteppedSlider(self.widget, self._move_by)
+        self.slider.setRange(0, self._last_position())
         # A base style of its own: a proxy deletes the style object it is given, here the shared one of the app.
         self._slider_style = _AbsoluteSliderStyle("Fusion")
         self._slider_style.setParent(self.slider)
         self.slider.setStyle(self._slider_style)
-        self.slider.valueChanged.connect(self._slider_moved)
-        self.layout.addWidget(self.slider, 1)
+        self.slider.valueChanged.connect(lambda position: self._set_shown(self._value_at(position)))
+        track = QHBoxLayout()
+        track.setSpacing(0)
+        track.addWidget(step_button("mdi6.minus", "One step less", -1))
+        track.addWidget(self.slider, 1)
+        track.addWidget(step_button("mdi6.plus", "One step more", 1))
+        self.layout.addLayout(track, 1)
 
         self.field = QLineEdit(self.widget)
         self.field.setFixedWidth(NUMBER_WIDTH)
@@ -265,7 +384,7 @@ class SliderResultItemSetting(ItemSetting):
         self.field.editingFinished.connect(self._field_edited)
         self.layout.addWidget(self.field)
 
-        # The plot is redrawn once the handle rests, not on every step of a drag.
+        # The plot is redrawn once the value rests, not on every step of a drag.
         self._debounce = QTimer(self.widget)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(120)
@@ -273,12 +392,23 @@ class SliderResultItemSetting(ItemSetting):
 
     def _show_control_value(self):
         self.slider.blockSignals(True)
-        self.slider.setValue(int(round((self._shown() - self.min_value) / self.step)))
+        self.slider.setValue(self._position(self._shown()))
         self.slider.blockSignals(False)
         self.field.setText(self._text())
 
-    def _slider_moved(self, position):
-        self.set_current_value(self._stored(self.min_value + position * self.step))
+    def _move_by(self, steps):
+        """To the next multiple of the step in that direction, counted from the value as the user sees it."""
+        place = (round(self._shown(), self.decimals) - self.min_value) / self.step
+        place = math.floor(place + 1e-6) if steps > 0 else math.ceil(place - 1e-6)
+        shown = self.min_value + (place + steps) * self.step
+        self._set_shown(min(max(shown, self.min_value), self.max_value))
+        self._show_control_value()
+
+    def _set_shown(self, shown):
+        value = self._stored(shown)
+        if value == self.current_value:
+            return
+        self.set_current_value(value)
         self.field.setText(self._text())
         self._reset.setVisible(self.is_modified())
         self._debounce.start()
@@ -436,7 +566,7 @@ class ColorScaleItemSetting(ItemSetting):
         note.addWidget(note_icon)
         note.addWidget(note_text, 1)
         grid.addLayout(note, len(self.items), 0)
-        popup = OverlayPopup(self.button, content, near=self.button, dim=False, below=True)
+        popup = OverlayPopup(self.button, content, near=self.button, dim=False, below=True, resizable=False)
 
 
 def finite_number(text):

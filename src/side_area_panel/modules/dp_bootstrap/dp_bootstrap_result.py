@@ -31,7 +31,7 @@ _METHODOLOGY = (
     "<i>Uniform</i> (each possible value equally likely), or <i>Normal</i> with a given μ and σ "
     "(ordinal/numeric only; μ and σ default to the column's own mean and SD when left blank). "
     "Columns that are not ticked receive empty/NA values in the new rows, and the ID column "
-    "gets fresh unique identifiers. Column names, types and colours are never changed; an "
+    "gets fresh unique identifiers. Column names, types and colors are never changed; an "
     "ordinal column's category order is rebuilt only when a custom list introduces new values. "
     "Use a fixed random seed to make the generated rows reproducible."
     "<br><br>"

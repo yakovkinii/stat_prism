@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 18:38+0100\n"
+"POT-Creation-Date: 2026-12-30 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -92,11 +92,7 @@ msgid ""
 "the reference is *max + min* over their pooled values, or a **Manual** "
 "override you can **Preview**) and then aggregated together with the "
 "normal questions. If a manual reference puts the inverted answers outside"
-" the range of the answers, the step shows a note. With **Replace these "
-"columns with inverted** on (default), those source columns are written "
-"back inverted and renamed `… (inverted)` – unless the questions are "
-"**auto-renamed**, in which case they take the `<scale> Q1`, `<scale> Q2` "
-"… names instead."
+" the range of the answers, the step shows a note."
 msgstr ""
 "**Перевернуті пункти**: розмістіть запитання зі зворотним оцінюванням у "
 "полі **Invert first**. Вони інвертуються (нове значення = опорне значення"
@@ -104,17 +100,50 @@ msgstr ""
 "значеннями або задане вручну через **Manual**, з переглядом через "
 "**Preview**), а потім агрегуються разом зі звичайними запитаннями. Якщо "
 "через ручне опорне значення інвертовані відповіді виходять за межі "
-"діапазону відповідей, крок показує примітку. Якщо увімкнено **Replace "
-"these columns with inverted** (за замовчуванням), ці вихідні колонки "
-"записуються інвертованими й перейменовуються на `… (inverted)` – якщо "
-"тільки запитання не **перейменовуються автоматично**: тоді вони отримують"
-" назви `<scale> Q1`, `<scale> Q2` …"
+"діапазону відповідей, крок показує примітку."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:27
+msgid ""
+"**Save inverted** (on by default) writes the inverted questions to the "
+"data. Turned off, they are used only for the scale."
+msgstr ""
+"**Save inverted** (увімкнено за замовчуванням) записує інвертовані "
+"запитання в дані. Якщо вимкнути, вони використовуються лише для "
+"обчислення шкали."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:29
+msgid ""
+"**Keep original** (on by default) adds them as new columns next to the "
+"originals. Turned off, they replace the originals."
+msgstr ""
+"**Keep original** (увімкнено за замовчуванням) додає їх як нові колонки "
+"поруч з оригіналами. Якщо вимкнути, вони замінюють оригінали."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:31
+msgid ""
+"**Suffix of inverted questions** is added to their names, `(inverted)` by"
+" default. Questions that are **auto-renamed** take the `<scale> Q1`, "
+"`<scale> Q2` … names instead."
+msgstr ""
+"**Suffix of inverted questions** додається до їхніх назв, за "
+"замовчуванням `(inverted)`. Запитання, які **перейменовуються "
+"автоматично**, отримують натомість назви `<scale> Q1`, `<scale> Q2` …"
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:34
+msgid ""
+"If several scales invert the same question with **different references**,"
+" give these scales different suffixes. With the same suffix the step "
+"shows an error and changes nothing."
+msgstr ""
+"Якщо кілька шкал інвертують те саме запитання з **різними опорними "
+"значеннями**, задайте цим шкалам різні суфікси. З однаковим суфіксом крок"
+" показує помилку й нічого не змінює."
+
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:37
 msgid "**Missing values** controls respondents who skipped some items:"
 msgstr "**Missing values** керує респондентами, які пропустили деякі пункти:"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:39
 msgid ""
 "**Skip respondent** (default): a row missing **any** item gets no scale "
 "value."
@@ -122,7 +151,7 @@ msgstr ""
 "**Skip respondent** (за замовчуванням): рядок, у якому пропущено "
 "**будь-який** пункт, не отримує значення шкали."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:33
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/calculate-scale.md:40
 msgid ""
 "**Allow up to max %**: aggregate over the items that are present, as long"
 " as the share of missing items is within **Max missing %**. For example, "

@@ -16,6 +16,8 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -115,6 +117,11 @@ def list_error(lead_in: str, items, trailing: str = "") -> str:
     return "\n".join(lines)
 
 
+def indefinite_article(number: int) -> str:
+    """ "A" or "An" before a number that is read aloud ("An 8-cluster solution")."""
+    return "An" if str(number).startswith("8") or number in (11, 18) else "A"
+
+
 def smart_comma_join(items):
     if len(items) == 0:
         return ""
@@ -152,6 +159,13 @@ def format_value_apa(value, decimals=1):
     if _is_missing_value(value):
         return MDASH
     return _fixed_decimals(value, decimals)
+
+
+def decimals_for_spread(*spreads) -> int:
+    """Decimals for the mean, SD, median and IQR of one variable: one as usual, more (up to four) when an SD
+    below 0.1 would look like 0.0."""
+    smallest = min((abs(sd) for sd in spreads if not _is_missing_value(sd) and abs(sd) > 1e-9), default=1.0)
+    return 1 if smallest >= 0.1 else min(4, 1 - math.floor(math.log10(smallest)))
 
 
 def format_statistic_apa(statistic, decimals=2):

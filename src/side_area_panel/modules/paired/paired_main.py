@@ -35,6 +35,7 @@ from src.side_area_panel.modules.common.normality import is_normal, shapiro_wilk
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
+    decimals_for_spread,
     format_p_apa,
     format_p_apa_prose,
     format_r_apa,
@@ -239,11 +240,30 @@ def _same_change(wide) -> bool:
     return bool(np.isclose(changes, changes.iloc[0], rtol=1e-12, atol=1e-12).all())
 
 
-def _corrected_anova(aov) -> tuple:
+def _mauchly(wide: pd.DataFrame) -> tuple:
+    """(W, p) of Mauchly's test of sphericity, NaN when it is undefined: too few respondents for the
+    number of conditions, or conditions that differ by a constant. (pingouin drops the variances near
+    zero there, which gives a W or a p above 1.)"""
+    n, k = wide.shape
+    d = k - 1
+    covariance = np.cov(wide.to_numpy(dtype=float), rowvar=False)
+    centered = covariance - covariance.mean(axis=0) - covariance.mean(axis=1)[:, None] + covariance.mean()
+    variances = np.linalg.eigvalsh(centered)[1:]
+    if n <= d or variances[0] <= variances[-1] * 1e-10:
+        return np.nan, np.nan
+    log_w = np.log(variances).sum() - d * np.log(variances.mean())
+    f = 1 - (2 * d**2 + d + 2) / (6 * d * (n - 1))
+    w2 = (d + 2) * (d - 1) * (d - 2) * (2 * d**3 + 6 * d**2 + 3 * k + 2) / (288 * ((n - 1) * d * f) ** 2)
+    chi2, df = -(n - 1) * f * log_w, d * (d + 1) / 2 - 1
+    p = stats.chi2.sf(chi2, df)
+    return np.exp(log_w), min(p + w2 * (stats.chi2.sf(chi2, df + 4) - p), 1.0)
+
+
+def _corrected_anova(aov, p_sphericity) -> tuple:
     """(p, df1, df2, corrected) of a repeated-measures ANOVA: Greenhouse-Geisser corrected when Mauchly's
-    test shows that sphericity is violated."""
+    test shows that sphericity is violated, or cannot be done."""
     row = aov.iloc[0]
-    if row["p-spher"] < 0.05:
+    if not p_sphericity >= 0.05:
         eps = row["eps"]
         return row["p-GG-corr"], f"{row['ddof1'] * eps:.2f}", f"{row['ddof2'] * eps:.2f}", True
     return row["p-unc"], str(row["ddof1"]), str(row["ddof2"]), False
@@ -284,7 +304,7 @@ def _paired_plot_is_significant(wide: pd.DataFrame, conditions, parametric: bool
     if parametric:
         long = _to_long(wide, conditions)
         aov = pg.rm_anova(data=long, dv=_VALUE, within=_CONDITION, subject=_SUBJECT, correction=True, detailed=False)
-        return _corrected_anova(aov)[0] < 0.05
+        return _corrected_anova(aov, _mauchly(wide[conditions])[1])[0] < 0.05
     return stats.friedmanchisquare(*[wide[col] for col in conditions]).pvalue < 0.05
 
 
@@ -314,10 +334,10 @@ def _descriptives_table(data, wide: pd.DataFrame, conditions, numbering=None, pa
             raw_sd = series.std()
             raw_median = series.median()
             raw_iqr = series.quantile(0.75) - series.quantile(0.25)
-            mean = format_value_apa(raw_mean)
-            sd = format_value_apa(raw_sd)
-            median = format_value_apa(raw_median)
-            iqr = format_value_apa(raw_iqr)
+            decimals = decimals_for_spread(raw_sd)
+            mean, sd, median, iqr = (
+                format_value_apa(value, decimals) for value in (raw_mean, raw_sd, raw_median, raw_iqr)
+            )
         else:
             # Nonparametric (fully-ordinal) family: mean / SD are undefined on an ordinal scale (dash);
             # median / IQR map the order codes back to the face-value scale via the shared helper.
@@ -401,15 +421,15 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
         )
 
     # Sphericity (Mauchly) -- relevant only with 3+ conditions.
-    spher = pg.sphericity(data=_to_long(wide, conditions), dv=_VALUE, within=_CONDITION, subject=_SUBJECT)
+    mauchly_w, mauchly_p = _mauchly(wide[conditions])
     table.add_single_row_apa(
         Row(
             [
                 Cell(t("paired.row.sphericity"), push_to_left=True),
-                Cell(format_r_apa(spher.W, 3), center=True),
-                Cell(format_p_apa(spher.pval), center=True),
+                Cell(format_r_apa(mauchly_w, 3), center=True),
+                Cell(format_p_apa(mauchly_p), center=True),
             ]
-            + [Cell(assumption_met_verbal(spher.pval), center=True)] * show_verbal
+            + [Cell(assumption_met_verbal(mauchly_p), center=True)] * show_verbal
         )
     )
     table.table_note = numbering.append_to_note(table.table_note or "")
@@ -417,7 +437,7 @@ def _normality_table(wide: pd.DataFrame, conditions, two_conditions, verbal_indi
         {
             "kind": "paired_normality",
             "conditions": condition_rows,
-            "sphericity": {"w": float(spher.W), "p": float(spher.pval)},
+            "sphericity": {"w": float(mauchly_w), "p": float(mauchly_p)},
         }
     )
     return table
@@ -530,7 +550,8 @@ def _rm_anova(result, wide, conditions, cfg):
     long = _to_long(wide, conditions)
     aov = pg.rm_anova(data=long, dv=_VALUE, within=_CONDITION, subject=_SUBJECT, correction=True, detailed=False)
     f_stat = aov["F"].values[0]
-    p_val, df1, df2, corrected = _corrected_anova(aov)
+    mauchly_p = _mauchly(wide[conditions])[1]
+    p_val, df1, df2, corrected = _corrected_anova(aov, mauchly_p)
     ng2 = aov["ng2"].values[0]
     p_gg = aov["p-GG-corr"].values[0]
     eps = aov["eps"].values[0]
@@ -565,9 +586,10 @@ def _rm_anova(result, wide, conditions, cfg):
         p_val,
         prose_detail=cfg.interpretation,
     )
-    if corrected:
-        p_mauchly = format_p_apa_prose(aov["p-spher"].values[0])
-        table.table_note = t("paired.note.gg_applied", p=p_mauchly, eps=format_r_apa(eps))
+    if np.isnan(mauchly_p):
+        table.table_note = t("paired.note.gg_untested", eps=format_r_apa(eps))
+    elif corrected:
+        table.table_note = t("paired.note.gg_applied", p=format_p_apa_prose(mauchly_p), eps=format_r_apa(eps))
     else:
         table.table_note = t("paired.note.gg", p=format_p_apa_prose(p_gg), eps=format_r_apa(eps))
     table.add_numeric_supplement(

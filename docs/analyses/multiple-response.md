@@ -38,4 +38,5 @@ optional bar chart.
 ## Notes
 
 - "Cases" excludes respondents who selected nothing.
-- Any non-zero, non-missing value in an indicator column counts as "selected".
+- Any non-zero, non-missing value in an indicator column counts as "selected". If a column has values
+  other than 0 and 1 (for example 1 = yes and 2 = no), a note names it. Recode such columns to 0/1 first.

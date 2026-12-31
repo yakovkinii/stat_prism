@@ -44,6 +44,7 @@ from src.side_area_panel.modules.common.result.plot_result import (
     MediationDiagram,
     PlotV2,
     Scatter,
+    reference_line,
 )
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
@@ -79,6 +80,22 @@ def _format_effect(value) -> str:
     if v != 0 and abs(v) < 0.01:
         return f"{v:.2g}"
     return format_statistic_apa(v)
+
+
+def _coefficient_pair(b, se) -> tuple:
+    """B and its standard error with the same decimals: two, or up to four when one of them would read 0.00."""
+    decimals = 2
+    while decimals < 4 and any(v and np.isfinite(v) and round(abs(v), decimals) == 0 for v in (b, se)):
+        decimals += 1
+    return format_statistic_apa(b, decimals), format_statistic_apa(se, decimals)
+
+
+def _odds_ratio_text(b) -> str:
+    """With enough decimals that a small odds ratio is not 0.00, and one near 1 not 1.00."""
+    odds_ratio = np.exp(b)
+    texts = (_coefficient_pair(value, value)[0] for value in (odds_ratio, b))
+    decimals = max(len(text.partition(".")[2]) for text in texts)
+    return format_value_apa(odds_ratio, decimals)
 
 
 def _mediation_indirect_label(value, ci) -> str:
@@ -188,10 +205,11 @@ def _coefficient_table(model, dependent_sd, show_std, verbal, x, caption, interc
         b = model.params[param]
         p = model.pvalues[param]
         name = intercept_label if param == "const" else param
+        b_text, se_text = _coefficient_pair(b, model.bse[param])
         cells = [
             Cell(name, push_to_left=True),
-            Cell(format_statistic_apa(b), center=True),
-            Cell(format_statistic_apa(model.bse[param]), center=True),
+            Cell(b_text, center=True),
+            Cell(se_text, center=True),
         ]
         beta_val = None
         if show_std:
@@ -410,7 +428,7 @@ def _add_diagnostics(result, model, x, verbal, prose):
         PlotV2(
             items=[
                 Scatter(x=fitted, y=resid, label=t("regression.diag.points")),
-                Line(x=zero_x, y=np.array([0.0, 0.0]), label=t("regression.diag.zero")),
+                reference_line(zero_x, np.array([0.0, 0.0]), t("regression.diag.zero"), classic_color_index=0),
             ],
             title=t("regression.diag.resid_fitted"),
             plot_title=t("regression.diag.resid_fitted"),
@@ -427,7 +445,7 @@ def _add_diagnostics(result, model, x, verbal, prose):
         PlotV2(
             items=[
                 Scatter(x=osm, y=osr, label=t("regression.diag.points")),
-                Line(x=line_x, y=intercept + slope * line_x, label=t("regression.diag.ref")),
+                reference_line(line_x, intercept + slope * line_x, t("regression.diag.ref"), classic_color_index=0),
             ],
             title=t("regression.diag.qq"),
             plot_title=t("regression.diag.qq"),
@@ -445,12 +463,12 @@ def _coefficient_apa(model, param) -> str:
     p = model.pvalues[param]
     df = int(model.df_resid) if np.isfinite(model.df_resid) else model.df_resid
     return (
-        f"B = {format_statistic_apa(b)}, t({df}) = {format_statistic_apa(tval)}, "
+        f"B = {_coefficient_pair(b, model.bse[param])[0]}, t({df}) = {format_statistic_apa(tval)}, "
         f"p {format_p_apa(p, add_equals=True)}"
     )
 
 
-def _coefficient_prose(model, dependent_column, detail) -> str:
+def _coefficient_prose(model, dependent_column, detail, moderated: bool) -> str:
     """Name the predictors, compacted by significance, with full APA per coefficient. The
     "what B means" preamble is shown only at the Significant/Full levels."""
     level = prose_detail_from(detail)
@@ -478,7 +496,10 @@ def _coefficient_prose(model, dependent_column, detail) -> str:
         notable_key="regression.compact.most_notable",
     )
     intro = (
-        t("regression.report.coef_intro", dv=dependent_column)
+        t(
+            "regression.report.coef_intro_moderated" if moderated else "regression.report.coef_intro",
+            dv=dependent_column,
+        )
         if level in (ProseDetail.SIGNIFICANT, ProseDetail.FULL)
         else ""
     )
@@ -692,7 +713,11 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
         caption=t("regression.caption.coefficients"),
         intercept_label=t("regression.row.intercept"),
     )
-    prose and coefficients_table.add_text(_coefficient_prose(model, dependent_column, cfg.interpretation))
+    if moderator_column:
+        coefficients_table.table_note = t("regression.note.centered")
+    prose and coefficients_table.add_text(
+        _coefficient_prose(model, dependent_column, cfg.interpretation, bool(moderator_column))
+    )
     result.update_and_add_element(coefficients_table, "regression coefficients")
     update(65)
 
@@ -717,10 +742,11 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
                 if param == "const":
                     continue
                 p = path_model.pvalues[param]
+                b_text, se_text = _coefficient_pair(path_model.params[param], path_model.bse[param])
                 cells = [
                     Cell(f"{param}&nbsp;→&nbsp;{target}", push_to_left=True),
-                    Cell(format_statistic_apa(path_model.params[param]), center=True),
-                    Cell(format_statistic_apa(path_model.bse[param]), center=True),
+                    Cell(b_text, center=True),
+                    Cell(se_text, center=True),
                     Cell(format_statistic_apa(path_model.tvalues[param]), center=True),
                     Cell(format_p_apa(p), center=True),
                 ]
@@ -792,9 +818,9 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
                             x_label=str(iv),
                             m_label=str(mediator_column),
                             y_label=str(dependent_column),
-                            a=f"a = {format_statistic_apa(a)}",
-                            b=f"b = {format_statistic_apa(b)}",
-                            c_direct=f"c′ = {format_statistic_apa(c_direct)}",
+                            a=f"a = {_coefficient_pair(a, mediator_model.bse[iv])[0]}",
+                            b=f"b = {_coefficient_pair(b, model.bse[mediator_column])[0]}",
+                            c_direct=f"c′ = {_coefficient_pair(c_direct, model.bse[iv])[0]}",
                             indirect=_mediation_indirect_label(a * b, indirect_ci.get(iv)),
                         )
                     ],
@@ -814,7 +840,6 @@ def recalculate_regression_study(elements, result: RegressionResult, update) -> 
         plot_result_element = _build_plot(
             df,
             model,
-            mediator_model,
             dependent_column,
             independent_columns,
             moderator_column,
@@ -840,7 +865,7 @@ def _build_observed_vs_predicted(df, model, dependent_column):
     hi = float(max(y.max(), y_hat.max()))
     items = [
         Scatter(x=y_hat, y=y, label=t("regression.plot.data")),
-        Line(x=np.array([lo, hi]), y=np.array([lo, hi]), label=t("regression.plot.identity")),
+        reference_line(np.array([lo, hi]), np.array([lo, hi]), t("regression.plot.identity"), classic_color_index=0),
     ]
     title = t("regression.plot.obs_pred_title", dv=dependent_column)
     return PlotV2(
@@ -855,7 +880,6 @@ def _build_observed_vs_predicted(df, model, dependent_column):
 def _build_plot(
     df,
     model,
-    mediator_model,
     dependent_column,
     independent_columns,
     moderator_column,
@@ -896,68 +920,25 @@ def _build_plot(
             )
     elif mediator_column:
         colors = Colors()
-        xx = x_values_original[predictor]
-
-        # Confidence band shared by the direct and total effect lines.
-        conf_static = model.bse["const"]
-        conf_direct = model.bse[predictor]
-        conf_mediator_static = mediator_model.bse["const"]
-        conf_mediator_dynamic = mediator_model.bse[predictor] * abs(xx - xx.mean())
-        conf_mediator_total = np.sqrt(conf_mediator_static**2 + conf_mediator_dynamic**2)
-        conf_indirect = np.sqrt(
-            (conf_mediator_total**2) * (model.params[mediator_column] ** 2) + model.bse[mediator_column] ** 2
-        )
-        conf_interval = np.sqrt(conf_static**2 + conf_direct**2 + conf_indirect**2)
-
-        # Direct effect (mediator held at its mean). Band first so the line sits on top.
-        x_values = x_values_original.copy()
-        x_values[mediator_column] = df[mediator_column].mean()
-        yy = model.predict(sm.add_constant(x_values))
-        color = colors.get_color_list()
-        # Band labels must be unique across the plot (they key the settings panel), so they
-        # carry the effect name rather than a shared "Standard error".
-        items.append(
-            Band(
-                x=xx,
-                y1=yy - conf_interval,
-                y2=yy + conf_interval,
-                label=t("regression.plot.direct"),
-                config=BandPlotConfig(color=color),
+        # The direct effect holds the mediator at its mean. The total effect is the regression on the predictor
+        # alone, which is the same line as letting the mediator follow its own regression on the predictor.
+        total_model = sm.OLS(df[dependent_column], sm.add_constant(df[[predictor]])).fit()
+        x_values_direct = x_values_original.copy()
+        x_values_direct[mediator_column] = df[mediator_column].mean()
+        effects = [
+            (t("regression.plot.direct"), model, x_values_direct),
+            (t("regression.plot.total"), total_model, x_values_original),
+        ]
+        for label, effect_model, x_values in effects:
+            prediction = effect_model.get_prediction(x_values)
+            yy, std_err = prediction.predicted_mean, prediction.se_mean
+            color = colors.get_color_list()
+            # Band labels must be unique across the plot (they key the settings panel), so they
+            # carry the effect name rather than a shared "Standard error". Band first: the line sits on top.
+            items.append(
+                Band(x=x_grid, y1=yy - std_err, y2=yy + std_err, label=label, config=BandPlotConfig(color=color))
             )
-        )
-        items.append(
-            Line(
-                x=xx,
-                y=yy,
-                label=t("regression.plot.direct"),
-                legend_string=t("regression.plot.direct"),
-                config=LinePlotConfig(color=color),
-            )
-        )
-
-        # Total effect (mediator follows its own regression on the predictor).
-        x_values = x_values_original.copy()
-        x_values[mediator_column] = mediator_model.predict(sm.add_constant(x_values))
-        yy = model.predict(sm.add_constant(x_values))
-        color = colors.get_color_list()
-        items.append(
-            Band(
-                x=xx,
-                y1=yy - conf_interval,
-                y2=yy + conf_interval,
-                label=t("regression.plot.total"),
-                config=BandPlotConfig(color=color),
-            )
-        )
-        items.append(
-            Line(
-                x=xx,
-                y=yy,
-                label=t("regression.plot.total"),
-                legend_string=t("regression.plot.total"),
-                config=LinePlotConfig(color=color),
-            )
-        )
+            items.append(Line(x=x_grid, y=yy, label=label, legend_string=label, config=LinePlotConfig(color=color)))
     else:
         items.append(
             Line(
@@ -1084,6 +1065,8 @@ def _run_logistic(
 
     # ----- Coefficients table (log-odds B, SE, odds ratio, z, p) -----
     coefficients_table = HTMLTableV2(table_caption=t("regression.caption.coefficients"))
+    if moderator_column:
+        coefficients_table.table_note = t("regression.note.centered")
     header = [
         Cell(),
         Cell(t("regression.col.b"), center=True),
@@ -1100,11 +1083,12 @@ def _run_logistic(
     for param in model.params.index:
         p = model.pvalues[param]
         name = t("regression.row.intercept") if param == "const" else param
+        b_text, se_text = _coefficient_pair(model.params[param], model.bse[param])
         cells = [
             Cell(name, push_to_left=True),
-            Cell(format_statistic_apa(model.params[param]), center=True),
-            Cell(format_statistic_apa(model.bse[param]), center=True),
-            Cell(format_statistic_apa(np.exp(model.params[param])), center=True),
+            Cell(b_text, center=True),
+            Cell(se_text, center=True),
+            Cell(_odds_ratio_text(model.params[param]), center=True),
             Cell(format_statistic_apa(model.tvalues[param]), center=True),
             Cell(format_p_apa(p), center=True),
         ]
@@ -1151,7 +1135,8 @@ def _logit_coefficient_apa(model, param) -> str:
     b = model.params[param]
     z = model.tvalues[param]
     p = model.pvalues[param]
-    return f"B = {format_statistic_apa(b)}, z = {format_statistic_apa(z)}, p {format_p_apa(p, add_equals=True)}"
+    b_text = _coefficient_pair(b, model.bse[param])[0]
+    return f"B = {b_text}, z = {format_statistic_apa(z)}, p {format_p_apa(p, add_equals=True)}"
 
 
 def _logistic_coefficient_prose(model, dependent_column, positive_label, detail) -> str:
@@ -1279,6 +1264,8 @@ def _run_multinomial(
 
     # ----- Coefficients: one block per non-reference category (log-odds B, SE, OR, z, p) -----
     coefficients_table = HTMLTableV2(table_caption=t("regression.caption.coefficients"))
+    if moderator_column:
+        coefficients_table.table_note = t("regression.note.centered")
     n_cols = 7 if verbal else 6
     header = [
         Cell(),
@@ -1316,11 +1303,12 @@ def _run_multinomial(
         for param in param_index:
             pv = pv_col.loc[param]
             name = t("regression.row.intercept") if param == "const" else param
+            b_text, se_text = _coefficient_pair(params_col.loc[param], bse_col.loc[param])
             cells = [
                 Cell(name, push_to_left=True),
-                Cell(format_statistic_apa(params_col.loc[param]), center=True),
-                Cell(format_statistic_apa(bse_col.loc[param]), center=True),
-                Cell(format_statistic_apa(np.exp(params_col.loc[param])), center=True),
+                Cell(b_text, center=True),
+                Cell(se_text, center=True),
+                Cell(_odds_ratio_text(params_col.loc[param]), center=True),
                 Cell(format_statistic_apa(tv_col.loc[param]), center=True),
                 Cell(format_p_apa(pv), center=True),
             ]

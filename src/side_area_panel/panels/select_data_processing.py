@@ -19,23 +19,16 @@
 from src.common.decorators import log_method
 from src.common.messages import Message, MessageType
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.elements.button_large import LargeButton
 from src.side_area_panel.blueprint.registry import PanelRegistry
 from src.side_area_panel.modules.common.result.registry import RESULTS, get_unique_result_id
 from src.side_area_panel.modules.registry import ModuleRegistry, ModuleRegistryItem, ModuleType
 from src.side_area_panel.panels.base import BasePanel
+from src.side_area_panel.panels.module_menu import module_buttons
 
 
 class SelectDataProcessing(BasePanel):
     def setup_ui(self):
-        self.elements = {}
-        for module in ModuleRegistry:
-            if module.value.module_type == ModuleType.DATA_PROCESSING and module.value.creatable:
-                self.elements[module.name] = LargeButton(
-                    label_text=module.value.display_name,
-                    icon_path=module.value.icon_path,
-                )
-
+        self.elements = module_buttons(ModuleType.DATA_PROCESSING)
         self.caller_index = PanelRegistry.HOME.settings_stacked_widget_index
         self.setup(stretch=True, navigation_elements=True, ok_button=False, label="Data Processing")
 

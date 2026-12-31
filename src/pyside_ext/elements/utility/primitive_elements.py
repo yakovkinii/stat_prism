@@ -22,7 +22,7 @@ from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QTextEdit
 
 from src.common.decorators import log_method
-from src.pyside_ext.controls import style_combo
+from src.pyside_ext.controls import ElidedLabel, style_combo
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -35,6 +35,10 @@ class NoScrollComboBox(QComboBox):
 
     def wheelEvent(self, event):
         event.ignore()
+
+    def sizeHint(self):
+        # Qt's own hint leaves out a part of the styled padding, which would cut off the longest text.
+        return super().sizeHint() + QtCore.QSize(8, 0)
 
     def paintEvent(self, event):
         option = QtWidgets.QStyleOptionComboBox()
@@ -121,6 +125,20 @@ class QLabelClickable(QLabel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+
+    def mousePressEvent(self, event):
+        self.clicked.emit()
+
+    def mouseDoubleClickEvent(self, event):
+        self.doubleClicked.emit()
+
+
+class ElidedLabelClickable(ElidedLabel):
+    clicked = QtCore.Signal()
+    doubleClicked = QtCore.Signal()
+
+    def __init__(self, parent=None):
+        super().__init__("", parent)
 
     def mousePressEvent(self, event):
         self.clicked.emit()

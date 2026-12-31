@@ -29,6 +29,7 @@ from src.side_area_panel.modules.common.normality import process_normality_check
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
+    decimals_for_spread,
     format_p_apa,
     format_r_apa,
     format_statistic_apa,
@@ -251,6 +252,7 @@ def recalculate_mean_comparison_t_test(
         bin_width=cfg.bin_width,
         bin_reference=cfg.bin_reference,
         data=data,
+        with_means=cfg.plot_means,
     )
     return result
 
@@ -564,6 +566,7 @@ def process_homogeneous_t_test(
             accepted_columns.append(test_result)
         else:
             rejected_columns.append(test_result)
+        decimals = decimals_for_spread(*std)
         table.add_single_row_apa(
             Row(
                 [
@@ -576,10 +579,10 @@ def process_homogeneous_t_test(
                     Cell(f"{deg_free:.0f}", center=True),
                 ]
                 + [
-                    Cell(format_value_apa(mean[0]), center=True),
-                    Cell(format_value_apa(std[0]), center=True),
-                    Cell(format_value_apa(mean[1]), center=True),
-                    Cell(format_value_apa(std[1]), center=True),
+                    Cell(format_value_apa(mean[0], decimals), center=True),
+                    Cell(format_value_apa(std[0], decimals), center=True),
+                    Cell(format_value_apa(mean[1], decimals), center=True),
+                    Cell(format_value_apa(std[1], decimals), center=True),
                 ]
                 + [
                     Cell(format_statistic_apa(cohen_d), center=True),
@@ -724,6 +727,7 @@ def process_non_homogeneous_t_test(
         else:
             rejected_columns.append(test_result)
 
+        decimals = decimals_for_spread(*std)
         table.add_single_row_apa(
             Row(
                 [
@@ -736,10 +740,10 @@ def process_non_homogeneous_t_test(
                     Cell(f"{deg_free:.0f}", center=True),
                 ]
                 + [
-                    Cell(format_value_apa(mean[0]), center=True),
-                    Cell(format_value_apa(std[0]), center=True),
-                    Cell(format_value_apa(mean[1]), center=True),
-                    Cell(format_value_apa(std[1]), center=True),
+                    Cell(format_value_apa(mean[0], decimals), center=True),
+                    Cell(format_value_apa(std[0], decimals), center=True),
+                    Cell(format_value_apa(mean[1], decimals), center=True),
+                    Cell(format_value_apa(std[1], decimals), center=True),
                 ]
                 + [Cell(format_statistic_apa(cohen_d), center=True)] * effect_size
                 + [Cell(ci_str, center=True)] * show_ci

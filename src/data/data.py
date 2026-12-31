@@ -91,11 +91,11 @@ ENTRY_MODES = ("int", "float", "free", "hints", "choice")
 
 def apply_entry_mode(column, mode, values):
     """Tag a column with how the Add-Rows step should collect future entries: "int" / "float" (number
-    pad), "choice" (only the allowed values), "hints" (suggest seen values but allow others), "free"
+    pad), "choice" (only the given values), "hints" (suggest the given and seen values but allow others), "free"
     (any text), or None (use the column type's default). Metadata only -- the stored values, dtype and
     order are never changed, so existing rows that do not satisfy the schema are kept."""
     column.entry_mode = mode if mode in ENTRY_MODES else None
-    if mode == "choice":
+    if mode in ("choice", "hints"):
         legal = []
         for value in values or []:
             text = str(value).strip()

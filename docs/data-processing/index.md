@@ -10,7 +10,7 @@ of them on or off.
 - **Data source.** Like analyses, each step reads from a source. **Auto** means "the output
   of the previous step", so a chain flows naturally from one step to the next.
 - **Most steps add a new column** and leave the source column in place (for example, *Group
-  Values*, *One-Hot Encoding*). *Preprocess* changes columns **in place**; *Filter*, *Outliers*,
+  Values*, *One-Hot Encoding*). *Column Properties* changes columns **in place**; *Filter*, *Outliers*,
   *Response Quality* and *Impute Missing ▸ Remove rows* remove rows; *Add Rows* and *Monte Carlo*
   create them.
 - **Toggleable steps.** *Filter*, *Outliers*, and *Response Quality* have an
@@ -28,25 +28,26 @@ are shown in red. **Open full view** shows the table in a larger pop-up, and **E
 saves it. Which tables open and close by themselves is set under **Settings ▸ Tables** (see
 {doc}`../projects-and-settings`).
 
-The pages below describe each step, in the order of the menu.
+The pages below describe each step, in the order of the menu. Steps with a similar purpose have the same
+color there.
 
 ```{toctree}
 :maxdepth: 1
 
 preprocess
-calculate-scale
 arrange
-formula
-group
+add-rows
+monte-carlo
+filter
+random-subsamples
+calculate-scale
 onehot
 split-multiselect
-filter
-impute
-outliers
+group
 response-quality
-monte-carlo
-add-rows
-random-subsamples
+outliers
+impute
+formula
 select-id
 retired-steps
 ```

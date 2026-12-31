@@ -4,7 +4,7 @@ Adds respondents by hand, for example from paper questionnaires. The new rows go
 comes into the step; the original rows do not change.
 
 To start without a file, create a **Blank project**, define its columns with **Create empty dataset**
-(see {doc}`../importing-data`), and then click **Add Rows**.
+(see {doc}`../importing-data`), and then add this step.
 
 ## Add a respondent
 
@@ -22,17 +22,20 @@ backup.
 
 ## How each question is answered
 
-The list below the respondents sets the kind of answer for every column:
+The list of columns below the respondents shows the kind of answer for every column. Select one column, or
+several with **Ctrl-click** and **Shift-click**, and choose the kind under **Answer**. It applies to all
+selected columns:
 
 - **Integer**, **Decimal**: a number pad. Both `1.5` and `1,5` are accepted.
 - **Text (free)**: a text field.
-- **Text (free, with hints)**: a text field, plus buttons with the answers already in the data.
+- **Text (free, with hints)**: a text field, plus buttons with suggested answers: those you list under
+  **Hints...**, the answers already in the data, and the answers of the respondents you added before.
 - **Text (choice)**: only buttons. **Allowed values...** lists them, one per line.
 
 StatPrism chooses a kind for each column from the data: a text column with fewer than 10 different
-answers gets buttons. **Auto-infer from data** repeats this and replaces your changes. The two arrows
-of a column copy the setting from the column above or below; the double arrow uses the setting of this
-column for all columns below it.
+answers gets buttons. **Auto-infer from data** repeats this for every column and replaces your changes.
+To reuse the setting of one column, select it and click **Copy settings**, then select the others and
+click **Paste settings**.
 
 These settings affect only how you enter answers. They never change the type or the values of a column
 that has data, so existing answers that do not fit them stay. A column that is still empty becomes

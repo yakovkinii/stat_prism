@@ -28,6 +28,7 @@ class Themes(Enum):
     STRICT = "Strict"
     DARK = "Dark"
     GRAYSCALE = "Grayscale"
+    JOURNAL = "Journal"
 
 
 # A theme supplies only defaults; a user's per-plot tweak is preserved across recomputes (see
@@ -54,6 +55,8 @@ class PlotTheme:
     point_size: int
     marker_shape: str
     band_fill_alpha: int
+    # Bars of counts have no curve over them, so they can be stronger than those of a histogram.
+    count_bar_fill_alpha: int
     # Axis-title layout preset (theme-controlled, like colors).
     axis_layout: str = "Centered"
     # Background opacity (0-255) and frame/grid options (theme-controlled).
@@ -62,13 +65,20 @@ class PlotTheme:
     gridlines: str = "None"  # None / Both / Horizontal / Vertical
     heatmap_colormap: str = "bwr"
     rose_colormap: str = "hsv"
-    # Sizes / fonts -- shared (identical) across themes, kept here so every default
+    font: str = "Default"
+    # One style for each line of a plot in turn, for a preset whose colors are not enough to tell them apart.
+    line_styles: Tuple[str, ...] = ()
+    # Sizes -- shared (identical) across themes, kept here so every default
     # is collected in one place.
     plot_size: int = 600  # width in px
     plot_aspect: float = 0.8  # height / width
     axis_title_font_size: int = 18
     tick_label_font_size: int = 14
     legend_font_size: int = 12
+
+    def line_style_at(self, position: int) -> str:
+        return self.line_styles[position % len(self.line_styles)] if self.line_styles else self.line_style
+
     frame_thickness: float = 1.0
     margin: float = 0.1  # whitespace (inches) around the plot, i.e. savefig pad_inches
 
@@ -91,6 +101,7 @@ _DEFAULT = PlotTheme(
     line_width=3,
     line_style="Solid",
     bar_fill_alpha=50,
+    count_bar_fill_alpha=102,
     box_fill_alpha=50,
     scatter_fill_alpha=100,
     scatter_line_alpha=0,
@@ -122,6 +133,7 @@ _STRICT = PlotTheme(
     line_width=2,
     line_style="Solid",
     bar_fill_alpha=200,
+    count_bar_fill_alpha=200,
     box_fill_alpha=100,
     scatter_fill_alpha=200,
     scatter_line_alpha=250,
@@ -151,6 +163,7 @@ _DARK = PlotTheme(
     line_width=3,
     line_style="Solid",
     bar_fill_alpha=130,
+    count_bar_fill_alpha=130,
     box_fill_alpha=130,
     scatter_fill_alpha=160,
     scatter_line_alpha=0,
@@ -178,6 +191,7 @@ _GRAYSCALE = PlotTheme(
     line_width=2,
     line_style="Solid",
     bar_fill_alpha=200,
+    count_bar_fill_alpha=200,
     box_fill_alpha=130,
     scatter_fill_alpha=180,
     scatter_line_alpha=255,
@@ -187,6 +201,38 @@ _GRAYSCALE = PlotTheme(
     box_frame=False,
     heatmap_colormap="Greys",
     rose_colormap="Auto",
+    line_styles=("Solid", "Dash", "Dot", "Dash-dot"),
+)
+
+# For articles: the colors of Okabe and Ito, which people with color-vision deficiency can tell apart, ordered
+# so that the first ones differ most, thin black axes and one font.
+_JOURNAL = PlotTheme(
+    palette=[
+        (0, 114, 178),
+        (213, 94, 0),
+        (0, 158, 115),
+        (204, 121, 167),
+        (230, 159, 0),
+        (86, 180, 233),
+        (0, 0, 0),
+    ],
+    frame_color=(0, 0, 0),
+    background_color=(255, 255, 255),
+    text_color=(0, 0, 0),
+    line_alpha=255,
+    line_width=2,
+    line_style="Solid",
+    bar_fill_alpha=150,
+    count_bar_fill_alpha=150,
+    box_fill_alpha=110,
+    scatter_fill_alpha=130,
+    scatter_line_alpha=0,
+    point_size=6,
+    marker_shape="Circle",
+    band_fill_alpha=60,
+    box_frame=False,
+    rose_colormap="Auto",
+    font="Arial",
 )
 
 _THEMES: Dict[Themes, PlotTheme] = {
@@ -194,6 +240,7 @@ _THEMES: Dict[Themes, PlotTheme] = {
     Themes.STRICT: _STRICT,
     Themes.DARK: _DARK,
     Themes.GRAYSCALE: _GRAYSCALE,
+    Themes.JOURNAL: _JOURNAL,
 }
 
 

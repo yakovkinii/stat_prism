@@ -14,6 +14,58 @@ r{
 
 
 
+### StatPrism 1.4.1 (30 Dec 2026)
+
+**Changes to calculations**
+
+* Calculate Scale: inverted questions are now added next to the originals by default; new options Save inverted, Keep original and suffix. Existing projects keep replacing the originals
+* Calculate Scale: scales that invert the same question with different references now need different suffixes
+* Confirmatory Factor Analysis (ML): CFI is limited to 1
+* Correlation plots: corrected the standard-error band of the regression line, which now ends at the data
+* Exploratory Factor Analysis: corrected Bartlett's test for more than about 50 variables
+* Formula Column: a division by zero gives an empty cell instead of an infinite value
+* Monte Carlo: answers are rounded to whole numbers also when some archetype answers are missing
+* Power Analysis (ANOVA): the detectable effect is now found for small samples too
+* Repeated measures ANOVA: corrected Mauchly's test for few respondents and for small variances; the Greenhouse-Geisser correction is used when the test is not possible
+* Regression: corrected the standard-error bands of the mediation plot
+* Structural Equation Model: corrected the log-likelihood, AIC, BIC, GFI and AGFI
+* Structural Equation Model: corrected the degrees of freedom and fit indices of models with observed predictors
+* Structural Equation Model (DWLS): AIC, BIC and the log-likelihood are no longer shown, as this method has no likelihood
+* Structural Equation Model (DWLS): models with more parameters than the data can determine are now refused
+
+**Interface**
+
+* Preprocess is now called Column Properties, Arrange Columns is now called Reorder Columns
+* Data processing and data analysis menus: grouped and colored by purpose
+* Column Properties and Add Rows: copy and paste settings between columns
+* Add Rows: several columns can be set up at once
+* Add Rows: hints can be specified, and include the answers of earlier respondents
+* Group comparisons: means and standard deviations of small values are shown with more decimals
+* Exploratory Factor Analysis: a note tells when the chosen criterion suggests no factors
+* Regression: small coefficients are shown with up to four decimals; moderation tables note the mean-centering
+* Histograms: the bars of new studies start at the lowest value
+* Contingency Table: chart labels are turned only when they do not fit
+* Descriptive Statistics: the pie chart settings are now in the settings of the plot
+* T-test/ANOVA: new plot of the group means with 95% confidence intervals
+* Plots: labels can be renamed (answers, groups, columns)
+* Plots: new Journal style with colorblind-safe colors
+* Plots: new settings for the font, the legend position, numbers on bars, percents in contingency charts and half heatmaps
+* Box plots: new option to spread overlapping outlier labels
+* Grayscale style: the lines of different groups have different line styles
+* Plots: reference lines are gray and dashed, frequency bars are stronger, and axis steps are rounder. Existing projects keep their look
+* Plot settings: buttons to change a value by one step, more suitable ranges, and no settings without effect
+* Pop-ups can be resized by dragging their edges
+* Undo and redo are faster in projects with many plots, and the list stays where it was
+* Raw Data: simpler window for creating an empty dataset
+* Structural Equation Model: covariances are always listed in the order of the model
+* Studies show only the options that affect the chosen method
+* Multiple Response: a note names the columns with values other than 0 and 1
+* Reliability: the report points out items that may need to be inverted
+* Split Multi-Select: a space can be the separator
+* Smaller fixes
+
+
+
 ### StatPrism 1.4.0 (26 Dec 2026)
 
 **New modules**

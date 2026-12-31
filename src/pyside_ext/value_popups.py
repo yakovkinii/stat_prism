@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 from src.common.constant import RARROW
 from src.common.rename_rules import evaluate_names, pattern_error
 from src.data.data import is_empty_value
-from src.pyside_ext.controls import CONTROL_HEIGHT, flat_button, style_field
+from src.pyside_ext.controls import CONTROL_HEIGHT, ElidedLabel, flat_button, style_field
 from src.pyside_ext.elements.order import CustomListWidget
 from src.pyside_ext.markup import css
 from src.pyside_ext.overlay_popup import OverlayPopup
@@ -91,7 +91,7 @@ def _text(value) -> str:
 
 
 def popup_content(caption, hint):
-    """A popup body with a one-line title and a muted hint; returns (widget, layout)."""
+    """A popup body with a title and a muted hint; returns (widget, layout)."""
     content = QWidget()
     layout = QVBoxLayout(content)
     layout.setContentsMargins(16, 14, 16, 8)
@@ -103,6 +103,7 @@ def popup_content(caption, hint):
     set_stylesheet(title, css(font_size=Style.FontSize.regular, color=Style.Color.Text))
     layout.addWidget(title)
     hint_label = QLabel(hint, content)
+    hint_label.setWordWrap(True)
     set_stylesheet(hint_label, css(font_size=Style.FontSize.smallest, color=Style.Color.SecondaryText))
     layout.addWidget(hint_label)
     return content, layout
@@ -172,7 +173,46 @@ class _RecodeRow(QWidget):
         self.was_reset = True
 
 
-def show_recode_popup(anchor_widget, caption, rows, on_apply, near=None, can_number=False) -> OverlayPopup:
+class _NameRow(_RecodeRow):
+    """own name -> name to show; an empty field, which shows the own name in gray, leaves it as it is."""
+
+    def __init__(self, key, source, targets, draggable):
+        super().__init__(key, source, targets, draggable)
+        self.field.setPlaceholderText(self.source)
+
+    def reset(self):
+        self.set_target("")
+
+
+def show_names_popup(anchor_widget, values, names, on_apply, option=None) -> OverlayPopup:
+    """Give `values` other names; `names` are the ones they have, {value: name}. On OK calls
+    `on_apply({value: name}, is_checked)` with the names the user changed ("" = the own one). `option` is the
+    text of a check box below the list; with it checked, `on_apply` is called even if nothing changed."""
+    check_box = QCheckBox(option) if option else None
+    return show_recode_popup(
+        anchor_widget,
+        "Rename labels",
+        [(value, value, [names.get(value, "")]) for value in values],
+        lambda changed: on_apply(changed, check_box is not None and check_box.isChecked()),
+        near=anchor_widget,
+        hint="Type the name to show in the plot. Leave a field empty to keep the label. Your data and tables "
+        "do not change.",
+        row_class=_NameRow,
+        check_box=check_box,
+    )
+
+
+def show_recode_popup(
+    anchor_widget,
+    caption,
+    rows,
+    on_apply,
+    near=None,
+    can_number=False,
+    hint=None,
+    row_class=_RecodeRow,
+    check_box=None,
+) -> OverlayPopup:
     """Edit value -> target. `rows` is a list of (key, source, targets): `targets` holds the current
     target of each edited column (several entries when the columns disagree). On commit calls
     `on_apply({key: text})` with ONLY the rows the user changed ("" = missing); columns that disagree
@@ -180,7 +220,8 @@ def show_recode_popup(anchor_widget, caption, rows, on_apply, near=None, can_num
     rows can be dragged into order and numbered at once (worded answers -> 0, 1, 2...)."""
     content, layout = popup_content(
         caption,
-        (
+        hint
+        or (
             "Drag the answers into order and number them, or type new values."
             if can_number
             else "Type a new value. Leave a field empty to make the value missing."
@@ -204,7 +245,7 @@ def show_recode_popup(anchor_widget, caption, rows, on_apply, near=None, can_num
     for key, source, targets in rows:
         item = QListWidgetItem(list_widget)
         item.setSizeHint(QSize(0, row_height))
-        row = _RecodeRow(key, source, targets, can_number)
+        row = row_class(key, source, targets, can_number)
         list_widget.setItemWidget(item, row)
         row.field.returnPressed.connect(lambda r=row: focus_after(r))
 
@@ -248,6 +289,9 @@ def show_recode_popup(anchor_widget, caption, rows, on_apply, near=None, can_num
 
     list_widget.setFixedHeight(min(len(rows), _MAX_VISIBLE_ROWS) * row_height + 2)
     layout.addWidget(list_widget)
+    if check_box is not None:
+        layout.addWidget(check_box)
+
     # Both halves get room for the longest value, within a comfortable range.
     longest = max((len(_text(source)) for _, source, _ in rows), default=0)
     content.setFixedWidth(min(980, max(440, 2 * min(longest, 60) * 8 + 90)))
@@ -262,11 +306,18 @@ def show_recode_popup(anchor_widget, caption, rows, on_apply, near=None, can_num
             text = row.field.text().strip()
             if text != row.initial or (row.mixed and row.was_reset):
                 changed[row.key] = text
-        if changed:
+        if changed or (check_box is not None and check_box.isChecked()):
             on_apply(changed)
 
     popup = OverlayPopup(
-        anchor_widget, content, on_close=commit, near=near, dim=False, with_buttons=True, on_reset=reset
+        anchor_widget,
+        content,
+        on_close=commit,
+        near=near,
+        dim=False,
+        with_buttons=True,
+        on_reset=reset,
+        grows=[list_widget],
     )
     if rows:
         ordered()[0].field.setFocus()
@@ -326,6 +377,7 @@ def show_order_popup(anchor_widget, caption, values, natural, on_apply, near=Non
         dim=False,
         with_buttons=True,
         on_reset=lambda: populate(natural),
+        grows=[list_widget],
     )
 
 
@@ -369,20 +421,20 @@ def show_rename_popup(anchor_widget, columns, kept_names, on_apply, near=None) -
     grid.setContentsMargins(10, 8, 10, 8)
     grid.setHorizontalSpacing(10)
     grid.setVerticalSpacing(3)
-    name_width = 305
+    grid.setColumnStretch(0, 1)
+    grid.setColumnStretch(2, 1)
     previews = []
     for i, (_key, name) in enumerate(columns):
-        old, arrow, new = QLabel(inner), QLabel(RARROW, inner), QLabel(inner)
+        old, arrow, new = ElidedLabel(name, inner), QLabel(RARROW, inner), ElidedLabel("", inner)
         for label in (old, new):
-            label.setTextFormat(Qt.TextFormat.PlainText)
-            label.setFixedWidth(name_width)
-        old.setText(old.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, name_width))
+            label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         old.setToolTip(name)
         for label in (old, arrow):
             set_stylesheet(label, css(color=Style.Color.SecondaryText))
         for column, label in enumerate((old, arrow, new)):
             grid.addWidget(label, i, column)
         previews.append(new)
+    grid.setRowStretch(len(columns), 1)  # a taller popup must not spread the rows
     scroll = QScrollArea(content)
     scroll.setWidgetResizable(True)
     scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -426,7 +478,7 @@ def show_rename_popup(anchor_widget, columns, kept_names, on_apply, near=None) -
         new_names, bad = evaluate_names(current, kept_names, spec)
         state["names"] = new_names
         for label, name, is_bad in zip(previews, new_names, bad):
-            label.setText(label.fontMetrics().elidedText(name or "(empty)", Qt.TextElideMode.ElideRight, name_width))
+            label.setText(name or "(empty)")
             label.setToolTip(name)
             set_stylesheet(label, css(color=Style.Color.Danger if is_bad else Style.Color.Text))
         if bad_pattern:
@@ -449,7 +501,14 @@ def show_rename_popup(anchor_widget, columns, kept_names, on_apply, near=None) -
         patterns.setChecked(False)
 
     popup = OverlayPopup(
-        anchor_widget, content, on_close=commit, near=near, dim=False, with_buttons=True, on_reset=reset
+        anchor_widget,
+        content,
+        on_close=commit,
+        near=near,
+        dim=False,
+        with_buttons=True,
+        on_reset=reset,
+        grows=[scroll],
     )
     for field in fields.values():
         field.textChanged.connect(refresh)

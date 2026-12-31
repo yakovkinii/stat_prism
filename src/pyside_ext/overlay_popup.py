@@ -32,11 +32,14 @@ from PySide6.QtWidgets import (
 
 from src.common.constant import PASTEL_PALETTE
 from src.pyside_ext.controls import EscapeClosesMixin, flat_button, popup_close_button
+from src.pyside_ext.frame_resizer import FrameResizer
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 
 _MARGIN = 10
+_NO_LIMIT = 16777215  # Qt's largest widget size
+_MIN_GROWING_HEIGHT = 80
 
 
 # Full-window overlay holding one framed panel. Clicking outside the panel closes it. By default the
@@ -48,6 +51,10 @@ _MARGIN = 10
 #    (no `near`) also gets a close button; one anchored to its control does not need it.
 #  - Editor (`with_buttons=True`): a Cancel / Reset / OK bar. Only OK commits (runs `on_close`); Cancel,
 #    Escape and clicking outside close WITHOUT committing; Reset calls `on_reset`, stays open.
+#
+# The panel opens at the size of its content and can then be resized by its edges (`resizable`). Content
+# that fixes its size to open at it is let go afterwards; `grows` lists the widgets inside it, such as a
+# list, that fix their height the same way and take up the space the user adds.
 #
 # The caller's content is wrapped in the frame, so it must not draw its own border or background.
 class OverlayPopup(EscapeClosesMixin, QWidget):
@@ -61,6 +68,8 @@ class OverlayPopup(EscapeClosesMixin, QWidget):
         with_buttons=False,
         on_reset=None,
         below=False,
+        resizable=True,
+        grows=(),
     ):
         window = anchor_widget.window()
         super().__init__(window, Qt.WindowType.FramelessWindowHint)
@@ -72,6 +81,8 @@ class OverlayPopup(EscapeClosesMixin, QWidget):
         self._commit_on_close = True  # cleared when an editor is dismissed, so no commit fires
         self._near = near
         self._below = below
+        self._size = None  # of the panel once it is open; the user may change it
+        self._resizer = None
 
         self._overlay = QWidget(self)
         self._overlay.setGeometry(self.rect())
@@ -109,6 +120,8 @@ class OverlayPopup(EscapeClosesMixin, QWidget):
         if near is None and not with_buttons:
             self._close_button = popup_close_button(self, self.close)
         self._place_content()
+        if resizable:
+            self._make_resizable(content, grows)
         self.raise_()
         self.show()
         # Take keyboard focus so Escape closes the popup (same outcome as clicking outside).
@@ -158,12 +171,37 @@ class OverlayPopup(EscapeClosesMixin, QWidget):
             return self.mapFromGlobal(self._near.mapToGlobal(self._near.rect().topLeft())).x() - _MARGIN
         return self.mapFromGlobal(panel.mapToGlobal(panel.rect().topLeft())).x() - panel.parentWidget().handleWidth()
 
+    def _make_resizable(self, content, grows):
+        content.setMinimumSize(0, 0)
+        content.setMaximumSize(_NO_LIMIT, _NO_LIMIT)
+        for widget in grows:
+            widget.setMinimumHeight(min(widget.minimumHeight(), _MIN_GROWING_HEIGHT))
+            widget.setMaximumHeight(_NO_LIMIT)
+        self._size = self.content.size()
+        self._resizer = FrameResizer(self.content, self._panel_resized)
+        self._panel_resized()
+
+    def _panel_resized(self):
+        self._size = self.content.size()
+        self._follow_panel()
+
+    def _follow_panel(self):
+        """Keep what is drawn around the panel with it."""
+        self._shadow.setGeometry(self.content.geometry())
+        if self._close_button is not None:
+            corner = self.content.geometry().topRight()
+            self._close_button.move(min(corner.x() - 15, self.width() - 40), max(corner.y() - 16, 8))
+            self._close_button.raise_()
+
     def _place_content(self):
         """Center the panel, or put it beside `near` (see _side_edge; right of it when there is no
         room), or below `near` with right edges aligned (left ones if it would stick out of the
         sidebar). Always clamped inside the window."""
         self.content.setMaximumSize(self.width() - 2 * _MARGIN, self.height() - 2 * _MARGIN)
-        self.content.adjustSize()
+        if self._size is None:
+            self.content.adjustSize()
+        else:
+            self.content.resize(self._size.boundedTo(self.content.maximumSize()))
         cw, ch = self.content.width(), self.content.height()
         if self._near is None:
             x, y = (self.width() - cw) // 2, (self.height() - ch) // 2
@@ -183,10 +221,9 @@ class OverlayPopup(EscapeClosesMixin, QWidget):
         x = max(_MARGIN, min(x, self.width() - cw - _MARGIN))
         y = max(_MARGIN, min(y, self.height() - ch - _MARGIN))
         self.content.move(x, y)
-        self._shadow.setGeometry(self.content.geometry())
-        if self._close_button is not None:
-            self._close_button.move(min(x + cw - 16, self.width() - 40), max(y - 16, 8))
-            self._close_button.raise_()
+        if self._resizer is not None:
+            self._resizer.place()
+        self._follow_panel()
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Type.Resize and watched is self.parentWidget():
@@ -260,7 +297,7 @@ def show_color_picker(
         keep_button.clicked.connect(lambda _=False: pick(on_keep))
         grid.addWidget(keep_button, row + 1, 0, 1, per_row)
 
-    holder["popup"] = OverlayPopup(anchor_widget, content, near=near, dim=dim, below=near is not None)
+    holder["popup"] = OverlayPopup(anchor_widget, content, near=near, dim=dim, below=near is not None, resizable=False)
     return holder["popup"]
 
 

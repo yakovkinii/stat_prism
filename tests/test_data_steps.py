@@ -15,7 +15,7 @@ from src.side_area_panel.modules.common.cleaning_logic import (
     CHECK_MISSING,
     detect_response_quality,
 )
-from src.side_area_panel.modules.common.outlier_logic import detect_nd_outliers
+from src.side_area_panel.modules.common.outlier_logic import detect_nd_outliers, plain_number
 from src.side_area_panel.modules.dp_bootstrap.dp_bootstrap_main import dp_bootstrap_main
 from src.side_area_panel.modules.dp_bootstrap.dp_bootstrap_result import BootstrapResult, BootstrapStudyConfig
 from src.side_area_panel.modules.dp_formula.dp_formula_main import dp_formula_main
@@ -25,6 +25,7 @@ from src.side_area_panel.modules.dp_impute.dp_impute_main import dp_impute_main
 from src.side_area_panel.modules.dp_impute.dp_impute_result import ImputeResult, ImputeStudyConfig
 from src.side_area_panel.modules.dp_preprocess.dp_preprocess_main import dp_preprocess_main
 from src.side_area_panel.modules.dp_preprocess.dp_preprocess_result import PreprocessResult, PreprocessStudyConfig
+from src.side_area_panel.modules.dp_split_multiselect.dp_split_multiselect_result import split_separator
 from src.side_area_panel.modules.raw_data.raw_data_ui import _read_delimited
 
 TEXT, ORDINAL, NUMERIC = ColumnType.NOMINAL, ColumnType.ORDINAL, ColumnType.NUMERIC
@@ -150,6 +151,36 @@ def test_formula_says_when_it_joined_text(run):
     config = FormulaStudyConfig(new_name="s", formula="a + b")
     assert run(dp_formula_main, FormulaResult(2, 0, config), make({"a": ["3"], "b": ["4"]})).notes
     assert not run(dp_formula_main, FormulaResult(2, 0, config), make({"a": [3], "b": [4]})).notes
+
+
+def test_formula_notes_rows_without_a_result(run):
+    config = FormulaStudyConfig(new_name="s", formula="a / b")
+    divided = run(dp_formula_main, FormulaResult(2, 0, config), make({"a": [1.0, 2.0], "b": [0.0, 4.0]}))
+    assert np.isnan(divided.data["s"].data_series.iloc[0]) and "division by zero: 1" in divided.notes[0]
+    config = FormulaStudyConfig(new_name="s", formula="a > 30")
+    compared = run(dp_formula_main, FormulaResult(2, 0, config), make({"a": [25.0, 40.0, np.nan]}))
+    assert "missing answer" in compared.notes[0]
+
+
+def test_impute_keeps_all_digits(run):
+    filled = impute(run, make({"q": ["1234567", "1234569", "", "1234571"]}, TEXT), method="Median")
+    assert filled.data["q"].data_series.iloc[2] == "1234569"
+
+
+@pytest.mark.parametrize("entered, used", [(None, ","), ("", ","), (" ", " "), ("; ", ";"), ("|", "|")])
+def test_separator(entered, used):
+    assert split_separator(entered) == used
+
+
+def test_plain_number():
+    assert [plain_number(v) for v in (99000.0, 53987.5, 1501987.2, 3.14159, 0.5, -12.0)] == [
+        "99000",
+        "53988",
+        "1501987",
+        "3.142",
+        "0.5",
+        "-12",
+    ]
 
 
 def test_group_names_with_large_borders():
