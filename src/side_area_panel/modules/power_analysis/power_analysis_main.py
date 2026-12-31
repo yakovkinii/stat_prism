@@ -20,6 +20,7 @@ import logging
 import math
 
 import numpy as np
+from scipy.optimize import brentq
 from scipy.stats import norm
 from scipy.stats import t as t_distribution
 from statsmodels.stats.power import FTestAnovaPower, TTestIndPower, TTestPower
@@ -28,7 +29,7 @@ from src.common.decorators import log_function
 from src.common.qcolor import Colors
 from src.common.translations import t
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
-from src.side_area_panel.modules.common.result.plot_result import Line, LinePlotConfig, PlotV2, Scatter
+from src.side_area_panel.modules.common.result.plot_result import Line, LinePlotConfig, PlotV2, Scatter, reference_line
 from src.side_area_panel.modules.common.utility import format_r_apa, format_value_apa
 from src.side_area_panel.modules.power_analysis.power_analysis_result import (
     CHOICE_KEYS,
@@ -49,9 +50,10 @@ def _fail(result: PowerAnalysisResult, message: str) -> PowerAnalysisResult:
 
 def _parse_float(text):
     try:
-        return float(str(text).strip())
+        value = float(str(text).strip().replace(",", "."))
     except (TypeError, ValueError):
         return None
+    return value if math.isfinite(value) else None
 
 
 def _parse_pos(text):
@@ -82,11 +84,11 @@ def _corr_power(effect, n, alpha, two_sided):
 
 def _corr_nobs(effect, alpha, power, two_sided):
     # The critical value depends on n, so (like pwr.r.test) solve for n numerically.
-    from scipy.optimize import brentq
-
     r = abs(effect)
     if r == 0:
         return np.nan
+    if _corr_power(r, 4, alpha, two_sided) >= power:  # the smallest sample is enough
+        return 4.0
     try:
         return float(brentq(lambda n: _corr_power(r, n, alpha, two_sided) - power, 4 + 1e-10, 1e9))
     except ValueError:
@@ -95,8 +97,6 @@ def _corr_nobs(effect, alpha, power, two_sided):
 
 def _corr_effect(n, alpha, power, two_sided):
     # Invert the power function for r numerically (matching pwr.r.test's uniroot approach).
-    from scipy.optimize import brentq
-
     if n <= 3:
         return np.nan
     try:
@@ -107,6 +107,27 @@ def _corr_effect(n, alpha, power, two_sided):
 
 def _anova_power(effect, n_total, alpha, k) -> float:
     return FTestAnovaPower().power(effect_size=abs(effect), nobs=n_total, alpha=alpha, k_groups=k)
+
+
+def _anova_effect(n_total, alpha, power, k) -> float:
+    """The f that gives ``power``. (The solver of statsmodels gives up on small samples.)"""
+    upper = 1.0
+    while _anova_power(upper, n_total, alpha, k) < power:
+        upper *= 2
+        if upper > 1000:
+            return np.nan
+    if _anova_power(1e-6, n_total, alpha, k) >= power:
+        return np.nan
+    return float(brentq(lambda f: _anova_power(f, n_total, alpha, k) - power, 1e-6, upper))
+
+
+def _format_alpha(alpha) -> str:
+    """Three decimals, or as many as it takes to show the level that was entered."""
+    return format_r_apa(alpha, next((d for d in range(3, 9) if round(alpha, d) == alpha), 9))
+
+
+def _format_effect(effect, is_corr, decimals=3) -> str:
+    return format_r_apa(effect, decimals) if is_corr else format_value_apa(effect, decimals)
 
 
 @log_function
@@ -132,6 +153,8 @@ def recalculate_power_analysis_study(elements, result: PowerAnalysisResult, upda
     power = _parse_pos(cfg.power)
     effect = _parse_float(cfg.effect_size)
     n = _parse_pos(cfg.sample_size)
+    if is_corr and solve_for != "Effect size" and effect is not None and abs(effect) >= 1:
+        return _fail(result, t("power.error.correlation"))
 
     k = None
     if is_anova:
@@ -212,9 +235,7 @@ def recalculate_power_analysis_study(elements, result: PowerAnalysisResult, upda
             if is_corr:
                 solved_value = _corr_effect(n, alpha, power, two_sided)
             elif is_anova:
-                solved_value = FTestAnovaPower().solve_power(
-                    effect_size=None, nobs=n, alpha=alpha, power=power, k_groups=k
-                )
+                solved_value = _anova_effect(n, alpha, power, k)
             elif test == "Two-sample t-test":
                 solved_value = TTestIndPower().solve_power(
                     effect_size=None, nobs1=n, alpha=alpha, power=power, ratio=1.0, alternative=alt
@@ -256,9 +277,9 @@ def recalculate_power_analysis_study(elements, result: PowerAnalysisResult, upda
     _row(t("power.row.solve_for"), t(CHOICE_KEYS[solve_for]))
     if not is_anova:
         _row(t("power.row.tails"), t(CHOICE_KEYS[cfg.tails or TAILS[0]]))
-    _row(t("power.row.alpha"), format_r_apa(alpha, 3))
+    _row(t("power.row.alpha"), _format_alpha(alpha))
     _row(t("power.row.power"), format_r_apa(power, 3) if power is not None else "—")
-    _row(t("power.row.effect", symbol=symbol), format_value_apa(effect, 3) if effect is not None else "—")
+    _row(t("power.row.effect", symbol=symbol), _format_effect(effect, is_corr) if effect is not None else "—")
     if is_anova:
         _row(t("power.row.groups"), str(k))
         _row(t("power.row.total_n"), str(int(math.ceil(n_total))) if n_total is not None else "—")
@@ -268,12 +289,12 @@ def recalculate_power_analysis_study(elements, result: PowerAnalysisResult, upda
 
     # Solved-value highlight row (as prose, so it stands out regardless of theme).
     if solve_for == "Effect size":
-        solved_text = f"{solved_label}: {symbol} = {format_value_apa(solved_value, 3)}"
+        solved_text = f"{solved_label}: {symbol} = {_format_effect(solved_value, is_corr)}"
     elif solve_for == "Power":
-        solved_text = f"{solved_label}: {format_value_apa(solved_value, 3)}"
+        solved_text = f"{solved_label}: {format_r_apa(solved_value, 3)}"
     else:
         solved_text = f"{solved_label}: {int(solved_value)}"
-    table.add_text(f"<b>{solved_text}.</b> " + _interpretation(test, solve_for, solved_value, symbol))
+    table.add_text(f"<b>{solved_text}.</b> " + _interpretation(solve_for, solved_value, symbol, is_corr))
     table.add_numeric_supplement(
         {
             "kind": "power_analysis",
@@ -304,14 +325,14 @@ def _n_label(test) -> str:
     return t("power.row.group_n" if test == "Two-sample t-test" else "power.row.n")
 
 
-def _interpretation(test, solve_for, value, symbol) -> str:
+def _interpretation(solve_for, value, symbol, is_corr) -> str:
     if solve_for == "Sample size":
         return t("power.report.sample_size")
     if solve_for == "Power":
         if value >= 0.8:
             return t("power.report.adequate")
         return t("power.report.underpowered")
-    return t("power.report.effect", symbol=symbol, value=format_value_apa(value, 3))
+    return t("power.report.effect", symbol=symbol, value=_format_effect(value, is_corr))
 
 
 def _power_curve(test, effect, alpha, two_sided, k, solved_n, target_power, is_anova, is_corr, alt, symbol):
@@ -355,16 +376,16 @@ def _power_curve(test, effect, alpha, two_sided, k, solved_n, target_power, is_a
     ]
     if target_power is not None and np.isfinite(target_power):
         items.append(
-            Line(
-                x=np.array([float(xs.min()), float(xs.max())]),
-                y=np.array([float(target_power), float(target_power)]),
+            reference_line(
+                np.array([float(xs.min()), float(xs.max())]),
+                np.array([float(target_power), float(target_power)]),
                 label=t("power.plot.target", power=format_r_apa(target_power, 2)),
                 legend_string=t("power.plot.target", power=format_r_apa(target_power, 2)),
-                config=LinePlotConfig(color=colors.get_color_list()),
+                classic_color_index=1,
             )
         )
 
-    title = t("power.plot.title", symbol=symbol, effect=format_value_apa(effect, 2))
+    title = t("power.plot.title", symbol=symbol, effect=_format_effect(effect, is_corr, 2))
     return PlotV2(
         items=items,
         title=title,

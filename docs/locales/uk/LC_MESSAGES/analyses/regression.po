@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:33+0100\n"
+"POT-Creation-Date: 2026-12-31 16:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -19,15 +19,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:1
+#: ../../analyses/regression.md:1
 msgid "Regression"
 msgstr "Регресія"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:3
+#: ../../analyses/regression.md:3
 msgid "Regression plot example"
 msgstr "Приклад графіка регресії"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:9
+#: ../../analyses/regression.md:9
 msgid ""
 "Predicts one outcome from one or more predictors, with optional "
 "moderation and mediation. Three model types are available: **linear "
@@ -42,11 +42,11 @@ msgstr ""
 "**мультиноміальна логістична** для невпорядкованої залежної змінної з "
 "трьома або більше категоріями."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:14
+#: ../../analyses/regression.md:14
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:16
+#: ../../analyses/regression.md:16
 msgid ""
 "To model how an outcome depends on several variables at once – for "
 "example, predicting a test score from age and income – and to estimate "
@@ -56,11 +56,11 @@ msgstr ""
 " – наприклад, передбачити бал тесту за віком і доходом – та оцінити "
 "унікальний внесок кожної незалежної змінної."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:19
+#: ../../analyses/regression.md:19
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:21
+#: ../../analyses/regression.md:21
 msgid ""
 "**Dependent**: the outcome: numeric for linear, two categories for binary"
 " logistic, or three-plus categories for multinomial logistic. The "
@@ -70,15 +70,15 @@ msgstr ""
 "бінарної логістичної або три й більше категорій для мультиноміальної "
 "логістичної. Логістичні моделі приймають і текстову колонку."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:23
+#: ../../analyses/regression.md:23
 msgid "**Independent**: one or more predictors."
 msgstr "**Незалежна**: одна або кілька незалежних змінних."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:24
+#: ../../analyses/regression.md:24
 msgid "**Moderator Variable (optional)**: adds an interaction (moderation model)."
 msgstr "**Moderator Variable (optional)**: додає взаємодію (модель модерації)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:25
+#: ../../analyses/regression.md:25
 msgid ""
 "**Mediator Variable (optional)**: fits a mediation model with indirect "
 "paths."
@@ -86,19 +86,19 @@ msgstr ""
 "**Mediator Variable (optional)**: будує модель медіації з непрямими "
 "шляхами."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:27
+#: ../../analyses/regression.md:27
 msgid "Moderation and mediation are mutually exclusive."
 msgstr "Модерація і медіація є взаємовиключними."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:29
+#: ../../analyses/regression.md:29
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:31
+#: ../../analyses/regression.md:31
 msgid "**Model**: Linear (OLS), Logistic (binary), or Multinomial (logistic)."
 msgstr "**Модель**: Linear (OLS), Logistic (binary) або Multinomial (logistic)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:32
+#: ../../analyses/regression.md:32
 msgid ""
 "**Standardized coefficients**: reports standardized (β) alongside "
 "unstandardized estimates (linear model)."
@@ -106,7 +106,7 @@ msgstr ""
 "**Стандартизовані коефіцієнти**: повідомляє стандартизовані (β) поряд з "
 "нестандартизованими оцінками (лінійна модель)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:34
+#: ../../analyses/regression.md:34
 msgid ""
 "**Diagnostics**: an influence table (**Mahalanobis distance**, **Cook's "
 "distance**, **leverage**, **studentized residuals**, listing the "
@@ -122,7 +122,7 @@ msgstr ""
 "**Дарбіна–Вотсона** і графіки залишків. Це *лише звіт* – з моделі нічого "
 "не виключається."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:38
+#: ../../analyses/regression.md:38
 msgid ""
 "**Verbal indicators** (in-table columns), **Verbal report** (dropdown for"
 " how much written interpretation: None / Headline / Key findings / "
@@ -132,11 +132,11 @@ msgstr ""
 "для обсягу письмової інтерпретації: None / Headline / Key findings / "
 "Significant only / Full) та **Plots**."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:41
+#: ../../analyses/regression.md:41
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:43
+#: ../../analyses/regression.md:43
 msgid ""
 "A **model fit** table (R², adjusted R², F, *p* for OLS; pseudo-R² and a "
 "likelihood-ratio χ² for the logistic models)."
@@ -144,7 +144,7 @@ msgstr ""
 "Таблиця **відповідності моделі** (R², скоригований R², F, *p* для OLS; "
 "псевдо-R² та χ² відношення правдоподібності для логістичних моделей)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:45
+#: ../../analyses/regression.md:45
 msgid ""
 "A **coefficients** table (estimates, standard errors, *t*/*z*, *p*, CIs; "
 "standardized if requested; odds ratios for logistic). The multinomial "
@@ -157,7 +157,7 @@ msgstr ""
 " кожну нереферентну категорію, кожен з яких порівнюється з першою "
 "категорією як базовою."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:48
+#: ../../analyses/regression.md:48
 #, python-format
 msgid ""
 "**Path tables** for mediation (plus an **X → M → Y path diagram** for a "
@@ -177,7 +177,7 @@ msgstr ""
 "точкову оцінку; інтервал з'являється в письмовому звіті та на "
 "path-діаграмі."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:53
+#: ../../analyses/regression.md:53
 msgid ""
 "**Plots.** With a single predictor the plot is a scatter with the fitted "
 "line (plus simple slopes / mediation paths where relevant). With "
@@ -185,7 +185,9 @@ msgid ""
 "predicted** plot is drawn instead (each point is a case, plotted as its "
 "actual outcome against the model's prediction; points near the 45° line "
 "indicate a good fit). With a moderator, the lines are drawn for its mean "
-"and one SD below and above, on the predictor's original scale."
+"and one SD below and above, on the predictor's original scale. With a "
+"mediator, the plot shows the direct and the total effect, each with the "
+"standard-error band of its line."
 msgstr ""
 "**Plots.** З однією незалежною змінною графік є діаграмою розсіювання з "
 "підігнаною лінією (плюс прості нахили / шляхи медіації, де це доречно). З"
@@ -195,9 +197,10 @@ msgstr ""
 "передбачення моделі; точки поблизу лінії 45° вказують на добру "
 "відповідність). За наявності модератора лінії побудовано для його "
 "середнього та значень на одне SD нижче і вище, в оригінальній шкалі "
-"незалежної змінної."
+"незалежної змінної. За наявності медіатора графік показує прямий і "
+"загальний ефекти, кожен зі смугою стандартної похибки своєї лінії."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:60
+#: ../../analyses/regression.md:61
 msgid ""
 "If a predictor tells the outcome groups of a logistic or multinomial "
 "model apart (almost) perfectly, the coefficients have no finite values. "
@@ -207,11 +210,11 @@ msgstr ""
 "логістичній або мультиноміальній моделі, коефіцієнти не мають скінченних "
 "значень. Тоді замість таблиці аналіз пояснює, у чому проблема."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:63
+#: ../../analyses/regression.md:64
 msgid "Using categorical predictors"
 msgstr "Використання категорійних незалежних змінних"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:65
+#: ../../analyses/regression.md:66
 #, python-brace-format
 msgid ""
 "Regression accepts only **numeric / ordinal** predictors. To include a "
@@ -225,17 +228,17 @@ msgstr ""
 "processing/onehot`); отримані індикаторні колонки 0/1 можна потім вибрати"
 " як незалежні змінні."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:70
+#: ../../analyses/regression.md:71
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:72
+#: ../../analyses/regression.md:73
 msgid "Rows with any missing value in the used columns are dropped (list-wise)."
 msgstr ""
 "Рядки з будь-яким пропущеним значенням у використаних колонках "
 "відкидаються (list-wise, порядкове видалення)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:73
+#: ../../analyses/regression.md:74
 msgid ""
 "A predictor literally named `const` is not allowed (the model adds its "
 "own intercept)."
@@ -243,7 +246,7 @@ msgstr ""
 "Незалежна змінна з буквальною назвою `const` не допускається (модель "
 "додає власний вільний член)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/regression.md:74
+#: ../../analyses/regression.md:75
 msgid ""
 "In a **moderation** model the predictors and the moderator are **mean-"
 "centered** before the interaction term is formed (Aiken & West). This "

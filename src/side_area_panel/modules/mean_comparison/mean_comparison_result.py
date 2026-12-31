@@ -40,6 +40,7 @@ class MeanComparisonStudyConfig:
     plot_significant_only = attrs.field(default=True)
     bin_width = attrs.field(default=None)
     bin_reference = attrs.field(default=None)
+    plot_means = attrs.field(default=False)
 
     def __getstate__(self):
         return {field.name: getattr(self, field.name) for field in attrs.fields(type(self))}

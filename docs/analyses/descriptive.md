@@ -38,7 +38,7 @@ Tables
 Plots
 : **Distribution plots** (histogram, with an optional KDE smoothing curve and control over bin
   width), **Box plots** (optionally labeling outliers), **Q-Q plots**, **Frequency bar charts**, and
-  **Pie charts** (with their own color, legend and shape settings). Ordinal variables can also get a pie chart in their defined order.
+  **Pie charts** (click a chart to set its colors, legend and shape). Ordinal variables can also get a pie chart in their defined order.
 
 Verbal output
 : Two independent controls. **Verbal indicators in tables** adds in-table verbal columns (for
@@ -66,8 +66,9 @@ Other
   using those face values, and that row is flagged with a note. An ordinal column with
   non-numeric categories shows no mean/SD and is not normality-tested. Frequency tables and pie
   charts keep the original labels and order.
-- Pie charts always use a legend. Pie-chart settings include a **Colors** palette (Auto plus
-  matplotlib colormaps), legend **%** and **counts**, donut-hole size, slice gap, outline
-  width, shadow, hatch patterns, and legend spacing.
+- Pie charts always use a legend. Their look is set in the settings of the plot: colors, percents and
+  counts in the legend, donut hole, slice gap, outline width, shadow, pattern fill, and legend spacing.
+- Histogram bars are centered on whole numbers when they are narrow enough, and start at the lowest
+  value otherwise. **Manual bin reference** centers one of the bars on the value you enter instead.
 - Bin-width and KDE controls only apply when the distribution plot is shown. If the manual bin width
   is far too small for the data, the plot is replaced by a note asking for a larger one.

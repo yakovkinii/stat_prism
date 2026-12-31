@@ -51,7 +51,7 @@ class IISPWACReference(ItemInSidePanelWithAutoConfig):
             parent=parent_widget,
             inner_layout_class=HBoxLayout,
         )
-        self.layout.setContentsMargins(5, 5, 5, 5)
+        self.layout.setContentsMargins(0, 5, 2, 5)  # in line with the checkboxes and fields around it
         self.layout.setSpacing(5)
 
         self.check, _ = add_widget(parent=self.widget, outer_layout=self.layout, widget=QCheckBox(parent_widget))

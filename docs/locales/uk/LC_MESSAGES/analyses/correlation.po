@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:33+0100\n"
+"POT-Creation-Date: 2026-12-30 23:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -19,15 +19,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:1
+#: ../../analyses/correlation.md:1
 msgid "Correlation"
 msgstr "Кореляція"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:3
+#: ../../analyses/correlation.md:3
 msgid "Correlation heatmap example"
 msgstr "Приклад кореляційної heatmap"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:9
+#: ../../analyses/correlation.md:9
 msgid ""
 "Measures how strongly variables move together, as a correlation matrix "
 "with significance and (where defensible) confidence intervals."
@@ -35,11 +35,11 @@ msgstr ""
 "Вимірює, наскільки сильно змінні змінюються разом, у вигляді кореляційної"
 " матриці зі значущістю та (де це обґрунтовано) довірчими інтервалами."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:12
+#: ../../analyses/correlation.md:12
 msgid "When to use it"
 msgstr "Коли це використовувати"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:14
+#: ../../analyses/correlation.md:14
 msgid ""
 "To quantify the association between two or more variables – for example, "
 "whether higher scores on one item go with higher scores on another."
@@ -47,15 +47,15 @@ msgstr ""
 "Щоб кількісно оцінити зв'язок між двома або більше змінними – наприклад, "
 "чи відповідають вищі бали за одним пунктом вищим балам за іншим."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:17
+#: ../../analyses/correlation.md:17
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:19
+#: ../../analyses/correlation.md:19
 msgid "**Variables**: two or more columns for the main matrix."
 msgstr "**Змінні**: дві або більше колонок для основної матриці."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:20
+#: ../../analyses/correlation.md:20
 msgid ""
 "**Control for (optional)**: turns the analysis into a **partial "
 "correlation**, holding these constant (Pearson or Spearman only)."
@@ -63,7 +63,7 @@ msgstr ""
 "**Control for (optional)**: перетворює аналіз на **часткову кореляцію**, "
 "утримуючи ці змінні сталими (лише Pearson або Spearman)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:22
+#: ../../analyses/correlation.md:22
 msgid ""
 "**Correlate with (optional)**: produces a rectangular **cross** matrix of"
 " the first set against the second, instead of a square matrix."
@@ -71,15 +71,15 @@ msgstr ""
 "**Correlate with (optional)**: створює прямокутну **перехресну** матрицю "
 "першого набору проти другого замість квадратної матриці."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:25
+#: ../../analyses/correlation.md:25
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:27
+#: ../../analyses/correlation.md:27
 msgid "Coefficient"
 msgstr "Коефіцієнт"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:28
+#: ../../analyses/correlation.md:28
 msgid ""
 "**Pearson** (linear), **Spearman** and **Kendall** / **Kendall tau-c** "
 "(rank-based), **Phi** / **Tetrachoric** (binary), **Polychoric** "
@@ -89,29 +89,29 @@ msgstr ""
 "(рангові), **Phi** / **Tetrachoric** (бінарні), **Polychoric** "
 "(порядкові)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:31
+#: ../../analyses/correlation.md:31
 msgid "Table"
 msgstr "Таблиця"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:32
+#: ../../analyses/correlation.md:32
 msgid ""
 "**Compact** vs full layout (full layout is the default); **Confidence "
 "intervals** (95%, via the Fisher-z transform for Pearson and Spearman); "
 "**p-value correction** for the many pairwise tests in the matrix – "
 "**None**, **Holm**, or **FDR (BH)** (Benjamini–Hochberg); **Number "
-"columns** for wide matrices."
+"variables** for wide matrices."
 msgstr ""
 "**Compact**: компактне чи повне компонування (повне компонування за "
 "замовчуванням); **Confidence intervals** (95%, через перетворення "
 "Фішера-z для Pearson і Spearman); **p-value correction** для багатьох "
 "попарних тестів у матриці – **None**, **Holm** або **FDR (BH)** "
-"(Benjamini–Hochberg); **Number columns** для широких матриць."
+"(Benjamini–Hochberg); **Number variables** для широких матриць."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:37
+#: ../../analyses/correlation.md:37
 msgid "Verbal report"
 msgstr "Словесний звіт"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:38
+#: ../../analyses/correlation.md:38
 msgid ""
 "How much plain-language interpretation to write, as a single dropdown – "
 "**None**, **Headline**, **Key findings** (only strong correlations), "
@@ -123,11 +123,11 @@ msgstr ""
 "only** чи **Full** (називає також незначущі пари). Обсяг тексту залежить "
 "від того, скільки є що сказати."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:42
+#: ../../analyses/correlation.md:42
 msgid "Plots"
 msgstr "Графіки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:43
+#: ../../analyses/correlation.md:43
 msgid ""
 "**Heatmap** of the matrix, and pairwise **scatter plots** with a "
 "regression line and its standard-error band. **Plot only significant "
@@ -143,11 +143,11 @@ msgstr ""
 " інші двосторонні та односторонні шкали, зокрема придатні для людей із "
 "порушеннями сприйняття кольору та відтінки сірого)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:48
+#: ../../analyses/correlation.md:48
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:50
+#: ../../analyses/correlation.md:50
 msgid ""
 "The **correlation matrix** with coefficients, significance, degrees of "
 "freedom, and optional CIs."
@@ -155,19 +155,19 @@ msgstr ""
 "**Кореляційна матриця** з коефіцієнтами, значущістю, ступенями свободи та"
 " необов'язковими довірчими інтервалами."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:52
+#: ../../analyses/correlation.md:52
 msgid "A **verbal report** describing each association."
 msgstr "**Словесний звіт**, що описує кожен зв'язок."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:53
+#: ../../analyses/correlation.md:53
 msgid "Optional **heatmap** and **scatter** figures."
 msgstr "Необов'язкові графіки **heatmap** і **діаграми розсіювання**."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:55
+#: ../../analyses/correlation.md:55
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:57
+#: ../../analyses/correlation.md:57
 msgid ""
 "Confidence intervals are shown only for the coefficients where they are "
 "statistically defensible: Pearson and Spearman (the Spearman interval "
@@ -177,7 +177,7 @@ msgstr ""
 "статистично обґрунтовано: Pearson і Spearman (інтервал Spearman "
 "використовує стандартну похибку Bonett–Wright). Решта їх не показують."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:60
+#: ../../analyses/correlation.md:60
 msgid ""
 "A **p-value correction** is off by default. When set to Holm or FDR, all "
 "the pairwise significance values in the matrix are adjusted together as "
@@ -189,7 +189,7 @@ msgstr ""
 "родина, а примітка фіксує, який метод застосовано. Це стосується й "
 "матриці двох наборів (**Correlate with**)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:63
+#: ../../analyses/correlation.md:63
 msgid ""
 "A column with **no variance** (a single repeated value) has an undefined "
 "correlation; its cells show a dash (—) and a note explains why."
@@ -198,7 +198,7 @@ msgstr ""
 "невизначену кореляцію; її клітинки показують тире (—), а примітка пояснює"
 " чому."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:65
+#: ../../analyses/correlation.md:65
 msgid ""
 "Choosing Pearson on ordinal data shows a note, since rank-based "
 "coefficients are usually more appropriate there."
@@ -206,7 +206,7 @@ msgstr ""
 "Вибір Pearson для порядкових даних супроводжується приміткою, оскільки "
 "рангові коефіцієнти тут зазвичай доречніші."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/correlation.md:67
+#: ../../analyses/correlation.md:67
 msgid ""
 "For the **tetrachoric** coefficient the significance p-value comes from a"
 " likelihood-ratio test (the G² test of independence, df = 1), which stays"

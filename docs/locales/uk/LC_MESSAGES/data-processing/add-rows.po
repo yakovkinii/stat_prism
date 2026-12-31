@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 21:20+0100\n"
+"POT-Creation-Date: 2026-12-30 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -38,11 +38,11 @@ msgstr ""
 msgid ""
 "To start without a file, create a **Blank project**, define its columns "
 "with **Create empty dataset** (see {doc}`../importing-data`), and then "
-"click **Add Rows**."
+"add this step."
 msgstr ""
 "Щоб почати без файлу, створіть **Blank project**, задайте його колонки "
 "через **Create empty dataset** (див. {doc}`../importing-data`), а потім "
-"натисніть **Add Rows**."
+"додайте цей крок."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:9
 msgid "Add a respondent"
@@ -97,8 +97,16 @@ msgid "How each question is answered"
 msgstr "Як відповідати на кожне запитання"
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:25
-msgid "The list below the respondents sets the kind of answer for every column:"
-msgstr "Список під респондентами задає тип відповіді для кожної колонки:"
+msgid ""
+"The list of columns below the respondents shows the kind of answer for "
+"every column. Select one column, or several with **Ctrl-click** and "
+"**Shift-click**, and choose the kind under **Answer**. It applies to all "
+"selected columns:"
+msgstr ""
+"Список колонок під респондентами показує тип відповіді для кожної колонки."
+" Виберіть одну колонку або кілька за допомогою **Ctrl-click** і "
+"**Shift-click** та задайте тип у полі **Answer**. Він застосується до всіх"
+" вибраних колонок:"
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:27
 msgid "**Integer**, **Decimal**: a number pad. Both `1.5` and `1,5` are accepted."
@@ -112,13 +120,15 @@ msgstr "**Text (free)**: текстове поле."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:29
 msgid ""
-"**Text (free, with hints)**: a text field, plus buttons with the answers "
-"already in the data."
+"**Text (free, with hints)**: a text field, plus buttons with suggested "
+"answers: those you list under **Hints...**, the answers already in the "
+"data, and the answers of the respondents you added before."
 msgstr ""
-"**Text (free, with hints)**: текстове поле та кнопки з відповідями, що "
-"вже є в даних."
+"**Text (free, with hints)**: текстове поле та кнопки з підказками: ті, що"
+" ви задали в **Hints...**, відповіді, що вже є в даних, і відповіді "
+"респондентів, яких ви додали раніше."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:30
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:31
 msgid ""
 "**Text (choice)**: only buttons. **Allowed values...** lists them, one "
 "per line."
@@ -126,21 +136,22 @@ msgstr ""
 "**Text (choice)**: лише кнопки. Їхній перелік задає **Allowed "
 "values...**, по одному значенню в рядку."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:32
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:33
 msgid ""
-"StatPrism chooses a kind for each column from the data: a text column "
-"with fewer than 10 different answers gets buttons. **Auto-infer from "
-"data** repeats this and replaces your changes. The two arrows of a column"
-" copy the setting from the column above or below; the double arrow uses "
-"the setting of this column for all columns below it."
+"StatPrism chooses a kind for each column from the data: a text column with"
+" fewer than 10 different answers gets buttons. **Auto-infer from data** "
+"repeats this for every column and replaces your changes. To reuse the "
+"setting of one column, select it and click **Copy settings**, then select "
+"the others and click **Paste settings**."
 msgstr ""
 "StatPrism вибирає тип для кожної колонки за даними: текстова колонка, що "
 "має менше ніж 10 різних відповідей, отримує кнопки. **Auto-infer from "
-"data** повторює цей вибір і замінює ваші зміни. Дві стрілки біля колонки "
-"копіюють налаштування з колонки вище або нижче; подвійна стрілка "
-"застосовує налаштування цієї колонки до всіх колонок під нею."
+"data** повторює цей вибір для всіх колонок і замінює ваші зміни. Щоб "
+"використати налаштування однієї колонки для інших, виберіть її та "
+"натисніть **Copy settings**, потім виберіть інші й натисніть **Paste "
+"settings**."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:37
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:38
 msgid ""
 "These settings affect only how you enter answers. They never change the "
 "type or the values of a column that has data, so existing answers that do"
@@ -152,11 +163,11 @@ msgstr ""
 "відповіді, що їм не відповідають, залишаються. Колонка, яка ще порожня, "
 "стає числовою, коли ви вибираєте для неї **Integer** або **Decimal**."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:41
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:42
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:43
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:44
 msgid ""
 "You can add several of these steps, for example one per batch. A later "
 "step starts with the settings of the earlier one."
@@ -164,7 +175,7 @@ msgstr ""
 "Таких кроків можна додати кілька, наприклад по одному на кожну партію "
 "анкет. Пізніший крок починається з налаштувань попереднього."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:45
+#: ../../../../../../../../../../pc/stat_prism/docs/data-processing/add-rows.md:46
 msgid ""
 "If a column is renamed or deleted in an earlier step, the answers entered"
 " for it are kept but not used, and the card names the column. They return"

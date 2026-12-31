@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 18:38+0100\n"
+"POT-Creation-Date: 2026-12-30 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -61,8 +61,8 @@ msgstr ""
 "StatPrism автоматично додає колонку **ID** на початку."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:15
-msgid "2. Tidy the items with Preprocess"
-msgstr "2. Упорядкуйте пункти за допомогою Preprocess"
+msgid "2. Tidy the items with Column Properties"
+msgstr "2. Упорядкуйте пункти за допомогою Column Properties"
 
 #: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:17
 #, python-brace-format
@@ -172,18 +172,22 @@ msgstr "За бажанням задайте **колір** нової коло�
 #: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:45
 msgid ""
 "A new `Wellbeing` column appears, with Q2 and Q4 reversed before "
-"aggregation. The step's summary states how many items were combined, and "
-"the source items can be kept, deleted, or auto-renamed."
+"aggregation. The inverted answers are added as `Q2 (inverted)` and `Q4 "
+"(inverted)`; use these, not the originals, to check the reliability. The "
+"step's summary states how many items were combined, and the source items "
+"can be kept, deleted, or auto-renamed."
 msgstr ""
 "З'являється нова колонка `Wellbeing`, де Q2 та Q4 інвертовано перед "
-"агрегуванням. У підсумку кроку зазначено, скільки пунктів об'єднано, а "
-"вихідні пункти можна зберегти, видалити або автоматично перейменувати."
+"агрегуванням. Інвертовані відповіді додаються як `Q2 (inverted)` та `Q4 "
+"(inverted)`; для перевірки надійності використовуйте їх, а не оригінали. "
+"У підсумку кроку зазначено, скільки пунктів об'єднано, а вихідні пункти "
+"можна зберегти, видалити або автоматично перейменувати."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:49
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:50
 msgid "4. Use the scale"
 msgstr "4. Використайте шкалу"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:51
+#: ../../../../../../../../../../pc/stat_prism/docs/guides/reverse-keyed-scale.md:52
 #, python-brace-format
 msgid ""
 "Point any analysis (for example {doc}`../analyses/descriptive`, "

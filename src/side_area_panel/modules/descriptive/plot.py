@@ -38,6 +38,7 @@ from src.side_area_panel.modules.common.result.plot_result import (
     PlotV2,
     Scatter,
     ScatterPlotConfig,
+    reference_line,
 )
 from src.side_area_panel.modules.common.utility import round_to_one_sig_fig
 
@@ -98,30 +99,45 @@ def histogram_bar_count(series: pd.Series, bin_width) -> int:
     return int(np.ceil((float(data.max()) - float(data.min())) / bin_width))
 
 
-def _histogram_edges(series: pd.Series, bin_width, bin_reference=None):
-    """Histogram bin edges for a series. A blank width defaults to (max - min) / 5 rounded to
-    one significant figure; a blank reference defaults to 0. The reference is the center of one
-    bin, so the bars align to it (e.g. reference 0 + width 1 centers a bar on every integer)."""
+def histogram_bins(series: pd.Series, bin_width, bin_reference=None):
+    """The bin edges of a histogram and whether its bars are centered on values. A blank width defaults to
+    (max - min) / 5 rounded to one significant figure. A reference is the center of one bin (e.g. reference 0
+    and width 1 center a bar on every integer). Without one, whole numbers get a bar centered on each if the
+    bars are narrow enough; otherwise the bars start at the lowest value (half a unit below it for whole numbers,
+    so that every bar covers equally many of them)."""
     data = series.dropna()
     if data.empty:
-        return None
+        return None, False
     lo, hi = float(data.min()), float(data.max())
+    is_whole = bool((data == data.round()).all())
     if bin_width and bin_width > 0:
         w = bin_width
     else:
         span = hi - lo
         w = round_to_one_sig_fig(span / 5.0) if span > 0 else 0
         # Integer data gets an integer default bin width (at least 1) so bars line up on whole numbers.
-        if w > 0 and bool((data == data.round()).all()):
+        if w > 0 and is_whole:
             w = max(1.0, float(round(w)))
         if w <= 0:  # constant column (or degenerate span) -> fall back to automatic bins
             _, edges = np.histogram(data, bins="auto")
-            return edges
-    reference = bin_reference if bin_reference is not None else 0.0
+            return edges, False
+    if bin_reference is None and not (is_whole and w <= 1):
+        if is_whole and w == round(w):
+            lo, hi = lo - 0.5, hi + 0.5
+        edges = lo + np.arange(max(1, int(np.ceil((hi - lo) / w - 1e-9))) + 1) * w
+        edges[-1] = max(edges[-1], hi)  # rounding must not leave the highest value out
+        return edges, False
+    reference = bin_reference if bin_reference is not None else lo
     k_start = int(np.floor((lo - reference) / w))
     k_end = int(np.ceil((hi - reference) / w))
     centers = reference + np.arange(k_start, k_end + 1) * w
-    return np.append(centers - w / 2.0, centers[-1] + w / 2.0)
+    return np.append(centers - w / 2.0, centers[-1] + w / 2.0), True
+
+
+def group_bar_heights(series: pd.Series, edges, offset, is_centered):
+    """Densities for the bars of one group, drawn `offset` away from the bin centers so that the groups stand
+    side by side. Bars that are centered on values count the interval they are drawn over."""
+    return np.histogram(series.dropna(), bins=edges + offset if is_centered else edges, density=True)[0]
 
 
 def _kde_curve(series: pd.Series, edges, kde_smoothing):
@@ -147,7 +163,9 @@ def make_distribution_plot(
     x_axis_tick_labels=None,
 ):
     """Histogram (density) + optional KDE; overlaid per group when grouping is set."""
-    edges = _histogram_edges(df[col], bin_width, bin_reference)
+    if x_axis_tick_labels and bin_reference is None:
+        bin_reference = 0.0  # the axis names each category at its own number
+    edges, is_centered = histogram_bins(df[col], bin_width, bin_reference)
     if edges is None or len(edges) < 2:
         return None
 
@@ -191,11 +209,8 @@ def make_distribution_plot(
                             legend_string=str(groupby_value),
                         )
                     )
-            # Offset of this group's dodged bar from the bin center. Count the group on bins
-            # shifted by that offset so each bar is centered on the interval it was computed
-            # from, rather than dodged away from the shared bin center.
             offset = -bin_w / 2.0 + gap + width / 2.0 + i * (width + gap)
-            counts, _ = np.histogram(subset[col].dropna(), bins=edges + offset, density=True)
+            counts = group_bar_heights(subset[col], edges, offset, is_centered)
             items.append(
                 Bar(
                     x=centers + offset,
@@ -292,12 +307,7 @@ def make_qq_plot(series: pd.Series, col: str, y_axis_tick_labels=None):
     colors = Colors()
     scatter = Scatter(x=osm, y=osr, label="Q-Q points", config=ScatterPlotConfig(color=colors.get_color_list()))
     line_x = np.array([osm.min(), osm.max()])
-    line = Line(
-        x=line_x,
-        y=intercept + slope * line_x,
-        label="Reference line",
-        config=LinePlotConfig(color=colors.get_color_list()),
-    )
+    line = reference_line(line_x, intercept + slope * line_x, label="Reference line", classic_color_index=1)
     title = t("descriptive.plot.qq", col=col)
     return PlotV2(
         items=[scatter, line],
@@ -330,6 +340,7 @@ def make_frequency_bar_plot(df, col: str, groupby_column=None, groupby_values=No
                 width=0.8,
                 label="Frequency",
                 config=BarPlotConfig(color=colors.get_color_list()),
+                percents=100.0 * value_counts.values / value_counts.sum(),
             )
         ]
     else:
@@ -352,6 +363,7 @@ def make_frequency_bar_plot(df, col: str, groupby_column=None, groupby_values=No
                     label=str(groupby_value),
                     legend_string=str(groupby_value),
                     config=BarPlotConfig(color=colors.get_color_list()),
+                    percents=100.0 * np.array(y) / max(sum(y), 1),
                 )
             )
 

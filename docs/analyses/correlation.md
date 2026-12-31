@@ -31,7 +31,7 @@ Coefficient
 Table
 : **Compact** vs full layout (full layout is the default); **Confidence intervals** (95%, via
   the Fisher-z transform for Pearson and Spearman); **p-value correction** for the many pairwise
-  tests in the matrix – **None**, **Holm**, or **FDR (BH)** (Benjamini–Hochberg); **Number columns**
+  tests in the matrix – **None**, **Holm**, or **FDR (BH)** (Benjamini–Hochberg); **Number variables**
   for wide matrices.
 
 Verbal report

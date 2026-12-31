@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 16:56+0100\n"
+"POT-Creation-Date: 2026-12-31 16:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -19,15 +19,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:1
+#: ../../analyses/mean-comparison.md:1
 msgid "Comparing groups (t-test / ANOVA)"
 msgstr "Порівняння груп (t-тест / ANOVA)"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:3
+#: ../../analyses/mean-comparison.md:3
 msgid "Group comparison plot example"
 msgstr "Приклад графіка порівняння груп"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:9
+#: ../../analyses/mean-comparison.md:9
 msgid ""
 "Compares a numeric measure across **independent groups** and routes "
 "automatically to the right test family: two groups → a t-test, three or "
@@ -37,11 +37,11 @@ msgstr ""
 "спрямовує до відповідної родини тестів: дві групи → t-тест, три або "
 "більше → ANOVA."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:12
+#: ../../analyses/mean-comparison.md:12
 msgid "When to use it"
 msgstr "Коли використовувати"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:14
+#: ../../analyses/mean-comparison.md:14
 msgid ""
 "When a grouping variable splits respondents into separate groups (e.g. "
 "passed vs. failed, or region A/B/C) and you want to know whether a "
@@ -51,29 +51,29 @@ msgstr ""
 "(наприклад, склав проти не склав, або регіон A/B/C) і ви хочете "
 "дізнатися, чи відрізняється показник між ними."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:17
+#: ../../analyses/mean-comparison.md:17
 msgid "Inputs"
 msgstr "Вхідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:19
+#: ../../analyses/mean-comparison.md:19
 msgid "**Variable(s)**: the numeric measure(s) to compare. You can list several."
 msgstr ""
 "**Variable(s)**: числовий показник (показники) для порівняння. Можна "
 "вказати кілька."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:20
+#: ../../analyses/mean-comparison.md:20
 msgid "**Grouping Column**: exactly one categorical column defining the groups."
 msgstr "**Grouping Column**: рівно одна категоріальна колонка, що визначає групи."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:22
+#: ../../analyses/mean-comparison.md:22
 msgid "Options"
 msgstr "Параметри"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:24
+#: ../../analyses/mean-comparison.md:24
 msgid "Method"
 msgstr "Метод"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:25
+#: ../../analyses/mean-comparison.md:25
 msgid ""
 "**Detect automatically**, **Parametric homogeneous** (Student's t / "
 "standard ANOVA), **Parametric inhomogeneous** (Welch's), or **Non-"
@@ -84,11 +84,11 @@ msgstr ""
 "parametric** (Манна–Вітні для двох груп / Краскела–Волліса для більшої "
 "кількості)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:29
+#: ../../analyses/mean-comparison.md:29
 msgid "Assumption checks"
 msgstr "Перевірка припущень"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:30
+#: ../../analyses/mean-comparison.md:30
 msgid ""
 "**Auto / Yes / No** – runs checks such as Levene's test for equal "
 "variances and a normality check. (With *Detect automatically*, assumption"
@@ -98,45 +98,52 @@ msgstr ""
 "дисперсій і перевірку нормальності. (З *Detect automatically* перевірка "
 "припущень має бути увімкнена, щоб можна було обрати метод.)"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:34
+#: ../../analyses/mean-comparison.md:34
 msgid "Other"
 msgstr "Інше"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:35
+#: ../../analyses/mean-comparison.md:35
 msgid ""
 "**Effect size** (Cohen's *d* for two groups; η² **and the less upward-"
 "biased ω²** for one-way ANOVA), **Confidence intervals**, handling of "
 "**missing grouping values**, **Verbal indicators** (in-table columns), "
 "**Verbal report** (dropdown for how much written interpretation: None / "
-"Headline / Key findings / Significant only / Full), **Number columns**, "
-"and **Plots**. When plots are on, **Plot significant only** is on by "
+"Headline / Key findings / Significant only / Full), **Number variables**,"
+" and **Plots**. When plots are on, **Plot significant only** is on by "
 "default and limits distribution/box plots to variables whose selected "
-"test is significant. **Manual bin width** sets the width of the histogram"
-" bars (chosen from the data when it is off; use 1 for Likert-type "
-"answers), and **Bin reference** is the value one of the bars is centered "
-"on."
+"test is significant. **Group means with 95% CI** adds a plot of the mean "
+"of each group with its confidence interval, in front of the answers of "
+"all respondents. **Manual bin width** sets the width of the histogram "
+"bars (chosen from the data when it is off; use 1 for Likert-type "
+"answers). Whole numbers get a bar centered on each when the bars are "
+"narrow enough; wider bars start at the lowest value. **Manual bin "
+"reference** centers one of the bars on the value you enter instead."
 msgstr ""
 "**Effect size** (*d* Коена для двох груп; η² **та менш зміщена вгору ω²**"
 " для однофакторної ANOVA), **Confidence intervals**, обробка **пропущених"
 " значень групування**, **Verbal indicators** (колонки в таблиці), "
 "**Verbal report** (dropdown для вибору обсягу письмової інтерпретації: "
 "None / Headline / Key findings / Significant only / Full), **Number "
-"columns** та **Plots**. Коли графіки увімкнено, **Plot significant only**"
-" увімкнено за замовчуванням і обмежує графіки розподілу/box-плоти "
-"змінними, чий обраний тест є значущим. **Manual bin width** задає ширину "
+"variables** та **Plots**. Коли графіки увімкнено, **Plot significant "
+"only** увімкнено за замовчуванням і обмежує графіки розподілу/box-плоти "
+"змінними, чий обраний тест є значущим. **Group means with 95% CI** додає "
+"графік середнього кожної групи з його довірчим інтервалом на тлі "
+"відповідей усіх респондентів. **Manual bin width** задає ширину "
 "стовпчиків гістограми (якщо вимкнено, її обирають за даними; для "
-"відповідей типу Лайкерта вкажіть 1), а **Bin reference** — значення, на "
-"якому центровано один зі стовпчиків."
+"відповідей типу Лайкерта вкажіть 1). Цілі числа мають стовпчик із центром"
+" на кожному, якщо стовпчики достатньо вузькі; ширші стовпчики починаються"
+" з найменшого значення. **Manual bin reference** натомість центрує один "
+"зі стовпчиків на введеному вами значенні."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:45
+#: ../../analyses/mean-comparison.md:47
 msgid "Output"
 msgstr "Вихідні дані"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:47
+#: ../../analyses/mean-comparison.md:49
 msgid "A **descriptives-by-group** table."
 msgstr "Таблиця **описових статистик за групами**."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:48
+#: ../../analyses/mean-comparison.md:50
 msgid ""
 "The **test** result with statistic, df, *p*, and (if requested) effect "
 "size and CI."
@@ -144,15 +151,15 @@ msgstr ""
 "Результат **тесту** зі статистикою, df, *p* і (за запитом) розміром "
 "ефекту та ДІ."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:49
+#: ../../analyses/mean-comparison.md:51
 msgid "**Assumption-check** results when enabled."
 msgstr "Результати **перевірки припущень**, коли її ввімкнено."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:50
+#: ../../analyses/mean-comparison.md:52
 msgid "A post-hoc comparison for ANOVA where applicable."
 msgstr "Post-hoc порівняння для ANOVA, де це застосовно."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:51
+#: ../../analyses/mean-comparison.md:53
 msgid ""
 "Plot outputs, when requested, for all tested variables or only "
 "significant variables depending on the plot filter."
@@ -160,11 +167,26 @@ msgstr ""
 "Графіки, за запитом, для всіх перевірених змінних або лише для значущих "
 "змінних залежно від фільтра графіків."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:54
+#: ../../analyses/mean-comparison.md:56
 msgid "Notes"
 msgstr "Примітки"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:56
+#: ../../analyses/mean-comparison.md:58
+#, python-format
+msgid ""
+"The plot of the group means is drawn for numeric variables only, because "
+"ordered answers have no mean. The interval is based on the *t* "
+"distribution and on the respondents of that group alone. In the settings "
+"of the plot, **Spread points X** and **Spread points Y** move respondents"
+" with equal values apart, and a **Point opacity** of 0% hides them."
+msgstr ""
+"Графік середніх груп будується лише для числових змінних, бо впорядковані"
+" відповіді не мають середнього. Інтервал ґрунтується на *t*-розподілі та "
+"лише на респондентах цієї групи. У налаштуваннях графіка **Spread points "
+"X** і **Spread points Y** розсувають респондентів з однаковими "
+"значеннями, а **Point opacity** 0% приховує їх."
+
+#: ../../analyses/mean-comparison.md:62
 msgid ""
 "Each group needs a minimum number of cases; very small groups are "
 "reported as insufficient."
@@ -172,7 +194,7 @@ msgstr ""
 "Кожна група потребує мінімальної кількості спостережень; дуже малі групи "
 "позначаються як недостатні."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:57
+#: ../../analyses/mean-comparison.md:63
 msgid ""
 "The equal-variance check uses **Levene's test with median-centering** "
 "(Brown–Forsythe), which is more robust to non-normal data."
@@ -180,7 +202,7 @@ msgstr ""
 "Перевірка рівності дисперсій використовує **тест Левена з центруванням за"
 " медіаною** (Brown–Forsythe), стійкіший до ненормальних даних."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:59
+#: ../../analyses/mean-comparison.md:65
 msgid ""
 "Parametric and non-parametric tables order the groups the same way (by "
 "the grouping variable's defined order), so the group columns line up "
@@ -190,7 +212,7 @@ msgstr ""
 "заданим порядком змінної групування), тож колонки груп збігаються в межах"
 " дослідження."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/mean-comparison.md:61
+#: ../../analyses/mean-comparison.md:67
 #, python-brace-format
 msgid ""
 "For comparing **conditions measured on the same people** (repeated "

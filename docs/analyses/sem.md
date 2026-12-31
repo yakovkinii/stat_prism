@@ -63,3 +63,6 @@ fit, which paths are significant and the strongest effect.
   measurement model. All other combinations are allowed, including an observed item predicting a
   factor (a MIMIC-style cause), a factor predicting another factor's item (a cross-loading), and
   item-with-item covariances (correlated residuals).
+- The variances and covariances of observed predictors are taken from the data, not estimated, so they
+  use no degrees of freedom. With **DWLS** there is no likelihood, so AIC, BIC and the log-likelihood
+  are not shown.

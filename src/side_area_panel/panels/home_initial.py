@@ -114,7 +114,7 @@ class HomeInitial(BasePanel):
         self.root_class.set_current_file_path(None)
         self.root_class.clear_dirty()
         self.root_class.autosave.mark_raw_changed()
-        # Open the Raw Data step so its "Create empty dataset" / "Replace Data" buttons are in view.
+        # Open the Raw Data step so its "Create empty dataset" / "Load from file" buttons are in view.
         self.root_class.action_activate_panel_by_index(raw_module.settings_stacked_widget_index)
 
     @log_method

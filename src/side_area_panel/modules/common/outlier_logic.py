@@ -48,6 +48,15 @@ def _limits(series: pd.Series, method: str, k: float):
     return q1 - k * (q3 - q1), q3 + k * (q3 - q1)
 
 
+def plain_number(value: float, digits: int = 4) -> str:
+    """``value`` with about ``digits`` significant digits, never in the 1e+05 form or with a rounded
+    whole part."""
+    if not np.isfinite(value):
+        return str(value)
+    digits = max(digits, len(str(int(abs(value)))))
+    return np.format_float_positional(value, precision=digits, unique=False, fractional=False, trim="-")
+
+
 def _add_reasons(reasons: dict, series: pd.Series, suffix: str, method: str):
     """Note for every outlier of ``series`` why it is one, under its row label in ``reasons``. The value
     comes first: the list is narrow, and a long column name would push it out of view."""
@@ -55,8 +64,8 @@ def _add_reasons(reasons: dict, series: pd.Series, suffix: str, method: str):
     flagged = series[_univariate_mask(series, method, k).fillna(False)]
     low, high = _limits(series, method, k)
     for row, value in flagged.items():
-        limit = f"above {high:.4g}" if value > high else f"below {low:.4g}"
-        reasons.setdefault(row, []).append(f"{value:.4g} ({limit}){suffix}")
+        limit = f"above {plain_number(high)}" if value > high else f"below {plain_number(low)}"
+        reasons.setdefault(row, []).append(f"{plain_number(value)} ({limit}){suffix}")
 
 
 def _reasons_by_id(data, reasons: dict, index) -> dict:

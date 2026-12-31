@@ -30,19 +30,17 @@ import pandas as pd
 import pyreadstat
 import qtawesome as qta
 from PySide6 import QtWidgets
-from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 
 from src.common.constant import ID_COLUMN_NAME, ColumnType, argb_to_hex
 from src.common.decorators import log_method, log_method_noarg
-from src.common.messages import Message, MessageType
+from src.common.messages import MessageType
 from src.common.progress import run_in_separate_thread
 from src.data.data import Data, DataColumn
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.controls import flat_button, style_color_swatch, style_field
+from src.pyside_ext.controls import flat_button, style_field
 from src.pyside_ext.elements.button_large import LargeButton
 from src.pyside_ext.markup import css
-from src.pyside_ext.overlay_popup import show_color_picker
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.side_area_panel.blueprint.registry import PanelRegistry
@@ -233,7 +231,7 @@ def _read_stats_file(file_path: str) -> pd.DataFrame:
     return _tidy_stats_df(dataframe)
 
 
-# Open-dialog filters for data files, shared by Home > Open and Replace Data so both offer the same.
+# Open-dialog filters for data files, shared by Home > Open and Load from file so both offer the same.
 _DATA_PATTERNS = "*.omv *.xlsx *.csv *.tsv *.tab *.sav *.zsav *.por *.dta *.sas7bdat *.xpt"
 _DATA_TYPE_FILTERS = (
     "Excel (*.xlsx);;CSV / TSV (*.csv *.tsv *.tab);;jamovi (*.omv);;SPSS (*.sav *.zsav *.por);;"
@@ -310,14 +308,16 @@ def _explain_open_error(file_path, error) -> str:
 
 
 class _DefineColumnsDialog(QtWidgets.QDialog):
-    """Collect the columns for a dataset built from scratch: a name and an optional color tag per
-    column. Columns start as text; Add Rows, which adds the rows afterwards, makes those numeric that get
-    a number pad. `columns` are the (name, color) pairs to start with."""
+    """Collect the column names for a dataset built from scratch. Columns start as text; Add Rows, which
+    adds the rows afterwards, makes those numeric that get a number pad. `columns` are the (name, color)
+    pairs to start with; colors are only kept, they are set in Column Properties."""
 
     def __init__(self, parent=None, columns=()):
         super().__init__(parent)
         self.setWindowTitle("Create empty dataset")
-        self.setMinimumWidth(440)
+        self.setMinimumWidth(320)
+        self.setSizeGripEnabled(True)  # shows that the window can be made larger
+        self.resize(460, 420)
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(16, 14, 16, 14)
         outer.setSpacing(10)
@@ -337,7 +337,7 @@ class _DefineColumnsDialog(QtWidgets.QDialog):
         self._scroll = scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._rows_host)
-        scroll.setMinimumHeight(220)
+        scroll.setMinimumHeight(120)
         set_stylesheet(scroll, css(border="none"))
         outer.addWidget(scroll, 1)
 
@@ -380,7 +380,7 @@ class _DefineColumnsDialog(QtWidgets.QDialog):
         rows = [entry["row"] for entry in self._rows]
         index = rows.index(row)
         if index + 1 < len(rows):
-            self._rows[index + 1]["name"].setFocus()
+            self._show_row(self._rows[index + 1])
         elif self._rows[index]["name"].text().strip():
             self._add_row()
 
@@ -394,32 +394,26 @@ class _DefineColumnsDialog(QtWidgets.QDialog):
         name_edit.setText(name)
         style_field(name_edit)
         name_edit.returnPressed.connect(lambda r=row: self._next_row(r))
-        color_button = QtWidgets.QPushButton(row)
-        color_button.setToolTip("Color tag for this column (optional)")
         remove = flat_button("", row, tooltip="Remove this column")
         remove.setIcon(qta.icon("mdi6.close", color=Style.Color.SecondaryText.value))
         remove.setFixedWidth(28)
         remove.clicked.connect(lambda _c=False, r=row: self._remove_row(r))
-        for button in (color_button, remove):
-            button.setAutoDefault(False)
+        remove.setAutoDefault(False)
         line.addWidget(name_edit, 1)
-        line.addWidget(color_button)
         line.addWidget(remove)
         self._rows_layout.insertWidget(self._rows_layout.count() - 1, row)  # above the trailing stretch
-        entry = {"row": row, "name": name_edit, "color": color, "button": color_button}
+        entry = {"row": row, "name": name_edit, "color": color}
         self._rows.append(entry)
-        color_button.clicked.connect(lambda _c=False, e=entry: self._open_color(e))
-        style_color_swatch(color_button, color)
-        name_edit.setFocus()
-        bar = self._scroll.verticalScrollBar()
-        QTimer.singleShot(0, self, lambda: bar.setValue(bar.maximum()))
+        self._show_row(entry)
 
-    def _open_color(self, entry):
-        def choose(color):
-            entry["color"] = color  # hex string, or None for "no color"
-            style_color_swatch(entry["button"], color)
-
-        show_color_picker(self, choose, near=entry["button"], dim=False, current=entry["color"])
+    def _show_row(self, entry):
+        """Put the cursor in a name field and scroll to it. A new row has no place yet: it gets one now, or
+        the list would scroll to where the row is not."""
+        entry["row"].show()
+        entry["name"].setFocus()
+        self._rows_layout.activate()
+        self._rows_host.resize(self._rows_host.width(), self._rows_host.sizeHint().height())
+        self._scroll.ensureWidgetVisible(entry["row"], 0, 6)
 
     def _remove_row(self, row):
         for index, entry in enumerate(self._rows):
@@ -448,16 +442,12 @@ class RawData(BaseModulePanel):
     def setup_ui(self):
         self.elements = {
             "open": LargeButton(
-                label_text="Replace data",
-                icon_path="ph.arrows-clockwise",
+                label_text="Load from file",
+                icon_path="msc.folder-opened",
             ),
             "create": LargeButton(
                 label_text="Create empty dataset",
                 icon_path="mdi6.table-plus",
-            ),
-            "add_rows": LargeButton(
-                label_text="Add Rows",
-                icon_path="mdi6.table-row-plus-after",
             ),
         }
         self.setup(stretch=True, label="Raw Data")
@@ -467,8 +457,6 @@ class RawData(BaseModulePanel):
         self.configuring = True
         self.result_id = result_id
         self.set_recalculate_button_highlight(RESULTS[result_id].needs_update)
-        # The next step for a table that has columns but no rows yet.
-        self.elements["add_rows"].widget.setVisible(self._is_empty_table())
         self.configuring = False
 
     def _is_empty_table(self):
@@ -527,7 +515,7 @@ class RawData(BaseModulePanel):
     def open_handler(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self.widget,
-            "Replace data",
+            "Load from file",
             "",
             DATA_FILE_FILTER,
         )
@@ -553,7 +541,7 @@ class RawData(BaseModulePanel):
         """Read a data file into the current raw data card. `before` and `after` are called around putting
         the data in place, once the file has been read."""
         # Sheet selection happens here (on the main thread, before the worker starts) so every
-        # entry point -- "Replace data", first open, and sample load -- gets the same prompt.
+        # entry point -- "Load from file", first open, and sample load -- gets the same prompt.
         try:
             sheet_name = self._choose_sheet(file_path)
         except Exception as error:  # a damaged or password-protected workbook cannot even be listed
@@ -616,7 +604,7 @@ class RawData(BaseModulePanel):
     @log_method
     def _open_file_failed(self, file_path, error):
         """Say why the file did not load. A failed first import leaves no data behind, so return to the
-        start screen; a failed Replace keeps the current dataset."""
+        start screen; a failed later load keeps the current dataset."""
         self.root_class.settings_panel.set_busy(False)
         self._discard_empty_import()
         QtWidgets.QMessageBox.warning(
@@ -635,7 +623,7 @@ class RawData(BaseModulePanel):
 
     @log_method_noarg
     def create_empty_handler(self):
-        """Build a dataset from scratch: ask for the columns (name + optional colour) and install an
+        """Build a dataset from scratch: ask for the column names and install an
         empty table. Rows are then added with Add Rows. While there are none, the columns can be edited."""
         existing = []
         if self._is_empty_table():
@@ -675,9 +663,5 @@ class RawData(BaseModulePanel):
                 self.open_handler()
             elif message.caller_id == "create":
                 self.create_empty_handler()
-            elif message.caller_id == "add_rows":
-                PanelRegistry.SELECT_DATA_PROCESSING.value.ui_instance.handler(
-                    Message(message_type=MessageType.CLICKED, caller_id="MANUAL_ENTRY")
-                )
             return
         super().handler(message)

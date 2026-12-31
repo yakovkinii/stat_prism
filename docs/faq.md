@@ -2,7 +2,7 @@
 
 **A column I want is not offered in a selector.**
 : Selectors only show columns of a compatible type. Check the column's **type** in the data
-  table – for example, a numeric summary will not list a text column. Use **Preprocess**
+  table – for example, a numeric summary will not list a text column. Use **Column Properties**
   to change a column's type (see {doc}`data-processing/preprocess`).
 
 **My nominal variable will not go into a regression.**

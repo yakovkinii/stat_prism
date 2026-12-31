@@ -45,6 +45,7 @@ from src.side_area_panel.modules.common.utility import (
     format_r_apa,
     format_statistic_apa,
     format_value_apa,
+    indefinite_article,
     ordinal_cast_error_message,
     ordinal_numeric_cast_warning,
 )
@@ -60,8 +61,21 @@ def _fail(result: ClusterAnalysisResult, message: str) -> ClusterAnalysisResult:
 
 
 # Clusters whose largest and smallest share differ by at most this many percentage points are
-# described as comparable in size.
+# described as comparable in size, unless the largest is more than twice the smallest (many small clusters).
 _BALANCED_SPREAD = 15.0
+_BALANCED_RATIO = 2.0
+
+
+def _cut_tree(linkage_matrix, k: int):
+    """Cluster number of every respondent, for ``k`` clusters or, with ties, the nearest number below."""
+    labels = fcluster(linkage_matrix, t=k, criterion="maxclust")
+    if len(np.unique(labels)) < k:  # scipy can miss a cut when k is close to the number of respondents
+        merges = len(linkage_matrix) + 1 - k
+        height = linkage_matrix[merges - 1, 2] if merges else 0.0
+        by_height = fcluster(linkage_matrix, t=height, criterion="distance")
+        if len(np.unique(by_height)) > len(np.unique(labels)):
+            labels = by_height
+    return labels - 1
 
 
 def _silhouette_key(score: float) -> str:
@@ -137,7 +151,7 @@ def recalculate_cluster_analysis_study(elements, result: ClusterAnalysisResult, 
     inertia = None
     if method == ClusterMethod.HIERARCHICAL:
         linkage_matrix = scipy_linkage(x, method=linkage_method)
-        labels = fcluster(linkage_matrix, t=k, criterion="maxclust") - 1
+        labels = _cut_tree(linkage_matrix, k)
     else:
         kmeans = KMeans(n_clusters=k, n_init=10, random_state=0)
         labels = kmeans.fit_predict(x)
@@ -205,14 +219,18 @@ def recalculate_cluster_analysis_study(elements, result: ClusterAnalysisResult, 
     if prose_enabled(detail):
         sil_label = t(f"cluster.sil.{_silhouette_key(silhouette)}") if not np.isnan(silhouette) else ""
         parts = [
-            t("cluster.report.headline", k=k, label=sil_label) if sil_label else t("cluster.report.headline_plain", k=k)
+            (
+                t("cluster.report.headline", article=indefinite_article(k), k=k, label=sil_label)
+                if sil_label
+                else t("cluster.report.headline_plain", article=indefinite_article(k), k=k)
+            )
         ]
         if prose_at_least(detail, ProseDetail.KEY) and k >= 2:
             pct = 100.0 * counts / n_rows
             max_pct, min_pct = float(pct.max()), float(pct.min())
             # Check comparability first: a small spread is "balanced" even when the larger share
             # happens to exceed 50% (e.g. a 55/45 two-cluster split is comparable, not dominated).
-            if max_pct - min_pct <= _BALANCED_SPREAD:
+            if max_pct - min_pct <= _BALANCED_SPREAD and max_pct <= _BALANCED_RATIO * min_pct:
                 parts.append(t("cluster.report.balanced"))
             elif max_pct > 50.0:
                 parts.append(
@@ -361,7 +379,7 @@ def _k_selection_plots(x, method, linkage_method, linkage_matrix, n_rows, update
     inertias = []
     for step, candidate_k in enumerate(ks):
         if method == ClusterMethod.HIERARCHICAL:
-            labels_k = fcluster(linkage_matrix, t=candidate_k, criterion="maxclust") - 1
+            labels_k = _cut_tree(linkage_matrix, candidate_k)
         else:
             model_k = KMeans(n_clusters=candidate_k, n_init=10, random_state=0)
             labels_k = model_k.fit_predict(x)

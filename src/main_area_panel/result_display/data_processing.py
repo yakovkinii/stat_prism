@@ -33,7 +33,7 @@ from src.main_area_panel.result_display.export import export_data_to_excel
 from src.main_area_panel.show_in_main_area_popup import view_text_in_popup
 from src.pyside_ext.elements.toggle_switch import ToggleSwitch
 from src.pyside_ext.elements.utility.layout_helpers import empty_widget, widget_in_layout
-from src.pyside_ext.elements.utility.primitive_elements import QLabelClickable, QWidgetClickable
+from src.pyside_ext.elements.utility.primitive_elements import ElidedLabelClickable, QLabelClickable, QWidgetClickable
 from src.pyside_ext.markup import css
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
@@ -162,10 +162,10 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         self.title_row_layout.addStretch()
 
         # One muted summary line (what the step did), always on a single line -- any overflow is
-        # clipped (Ignored width policy gives it only the leftover space). Matches the Raw Data
+        # cut off with an ellipsis (Ignored width policy gives it only the leftover space). Matches the Raw Data
         # card's metadata line.
         self.summary_label = widget_in_layout(
-            widget=QLabelClickable(self.text_widget),
+            widget=ElidedLabelClickable(self.text_widget),
             layout=self.text_layout,
             setup=lambda w, l: [
                 w.setWordWrap(False),
@@ -403,10 +403,10 @@ class DataProcessingResultDisplay(BaseResultDisplay):
         # flattened to dot separators (a plain-text label would render <br> / newlines as hard
         # breaks and balloon the header).
         flat = (result.description or "").replace("<br/>", "\n").replace("<br>", "\n")
-        parts = [p.strip() for p in flat.splitlines() if p.strip()]
-        summary = (f"  {DOT}  ".join(parts)).replace("&times;", TIMES)
+        parts = [p.strip() for p in flat.replace("&times;", TIMES).splitlines() if p.strip()]
+        summary = f"  {DOT}  ".join(parts)
         self.summary_label.setText(summary)
-        self.summary_label.setToolTip("<br>".join(parts) if len(parts) > 1 else "")  # a long line is cut off
+        self.summary_label.setToolTip(f"<span>{'<br>'.join(map(html.escape, parts))}</span>")  # a long line is cut off
         self.summary_label.setVisible(bool(summary))
 
         # A validation error (red) or non-fatal warning (orange), shown as a small coloured chip in

@@ -24,7 +24,7 @@ Step 1 – the imported data, with column types and the added ID column.
 
 Add the processing steps you need (each becomes a card in the chain):
 
-- **Preprocess** to shorten long questions into column names and to turn text answers into numbers.
+- **Column Properties** to shorten long questions into column names and to turn text answers into numbers.
 - **Impute Missing** on income with **Median**, to fill the few skipped answers.
 - **Filter** to drop test rows – for example, keep only rows where age **is not empty**.
 - **Outliers** (IQR) on income, if you want to exclude extreme values. Toggle it off later
@@ -87,5 +87,5 @@ analyses – later.
 ---
 
 This completes the workflow: **import → clean → derive → analyze → export**. Once it is set
-up, re-running with new responses only takes **Replace data** on the Raw Data card: every
+up, re-running with new responses only takes **Load from file** on the Raw Data card: every
 step and analysis is kept and applied to the new file.

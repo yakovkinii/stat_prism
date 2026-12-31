@@ -35,12 +35,13 @@ _METHODOLOGY = (
     "<i>Allow up to max %</i> aggregates over the present items as long as the share "
     "of missing items is within <b>Max missing %</b> (0% = complete cases only, 100% = aggregate "
     "over whatever is present). Columns placed in <b>Invert first</b> are inverted "
-    "(reverse-scored, using the same reference rule as <i>Invert</i> in Preprocess) before being aggregated "
-    "with the rest; with <b>Replace these columns with inverted</b> on, the inverted values are written "
-    "back (renamed &lsquo;&hellip; (inverted)&rsquo; unless the questions are auto-renamed), and a star on "
-    "the type icon marks them, so they are used as they are in e.g. a reliability analysis. "
+    "(reverse-scored, using the same reference rule as <i>Invert</i> in Column Properties) before being aggregated "
+    "with the rest; with <b>Save inverted</b> on, the inverted questions are also added to the data, under "
+    "their name with the <b>suffix</b>, in place of the original ones unless <b>Keep original</b> is on. A star "
+    "on the type icon marks them, so they are used as they are in e.g. a reliability analysis. "
     "<b>Several scales</b> can be calculated in one step; each is computed from the data that enters "
-    "the step, so the scales do not affect each other."
+    "the step, so the scales do not affect each other. Scales that invert the same question with different "
+    "references need different suffixes to save it."
 )
 
 
@@ -49,7 +50,11 @@ class CalculateScaleStudyConfig:
     data_source = attrs.field(default=None)
     column_selector = attrs.field(default=None)
     flip_reference = attrs.field(default=None)
-    replace_flipped = attrs.field(default=None)
+    # Whether the inverted questions are written to the data, under their name + the suffix, and whether the
+    # original ones stay beside them.
+    save_inverted = attrs.field(default=True)
+    keep_original = attrs.field(default=True)
+    inverted_suffix = attrs.field(default=" (inverted)")
     name = attrs.field(default=None)
     method = attrs.field(default=None)
     scale = attrs.field(default=None)
@@ -57,16 +62,28 @@ class CalculateScaleStudyConfig:
     missing_values = attrs.field(default=None)
     missing_threshold = attrs.field(default=None)
     color = attrs.field(default=None)
-    inverted_label = attrs.field(default="inverted")
+    # Only in projects saved by 1.4.0 or older, where the inverted questions always replaced the original ones.
+    replace_flipped = attrs.field(default=None)
+    inverted_label = attrs.field(default=None)
     # Several scales in one step: {"items": [settings of each scale], "active": index}. The fields above
     # belong to the active scale (the one open in the panel), whose entry in "items" is only a placeholder.
-    # None = a single scale, as in projects older than 1.4.0.
+    # None = a single scale, as in projects older than 1.4.0. "first_inversion_wins" marks a step saved by 1.4.0,
+    # where a question inverted by several scales got the values of the first one.
     scales = attrs.field(default=None)
 
+    def __attrs_post_init__(self):
+        if self.inverted_label is not None:
+            self.save_inverted = self.replace_flipped is not False
+            self.keep_original = False
+            self.inverted_suffix = f" ({self.inverted_label})"
+            if self.scales:  # the other scales of the step, which need not name the label themselves
+                items = [{"inverted_label": self.inverted_label, **item} for item in self.scales["items"]]
+                self.scales = {**self.scales, "items": items, "first_inversion_wins": True}
+            self.replace_flipped = self.inverted_label = None
 
-SCALE_FIELDS = [
-    field.name for field in attrs.fields(CalculateScaleStudyConfig) if field.name not in ("data_source", "scales")
-]
+
+_NOT_PER_SCALE = ("data_source", "scales", "replace_flipped", "inverted_label")
+SCALE_FIELDS = [field.name for field in attrs.fields(CalculateScaleStudyConfig) if field.name not in _NOT_PER_SCALE]
 
 
 def scale_configs(config) -> list:
@@ -80,11 +97,13 @@ def scale_configs(config) -> list:
     ]
 
 
-def combine_scales(items, active, data_source) -> CalculateScaleStudyConfig:
+def combine_scales(items, active, data_source, first_inversion_wins=False) -> CalculateScaleStudyConfig:
     """The step's config for a list of per-scale settings, with scale number `active` open in the panel."""
     scales = None
     if len(items) > 1:
         scales = {"items": [{} if i == active else item for i, item in enumerate(items)], "active": active}
+        if first_inversion_wins:
+            scales["first_inversion_wins"] = True
     return CalculateScaleStudyConfig(data_source=data_source, scales=scales, **items[active])
 
 

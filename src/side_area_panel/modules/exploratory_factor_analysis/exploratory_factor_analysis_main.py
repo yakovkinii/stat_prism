@@ -38,13 +38,21 @@ from src.side_area_panel.modules.common.mathematics.correlation.matrix_smoothing
 from src.side_area_panel.modules.common.mathematics.factor_direction import factor_directions
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_at_least, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
-from src.side_area_panel.modules.common.result.plot_result import Heatmap, Line, LinePlotConfig, PlotV2, Scatter
+from src.side_area_panel.modules.common.result.plot_result import (
+    Heatmap,
+    Line,
+    LinePlotConfig,
+    PlotV2,
+    Scatter,
+    reference_line,
+)
 from src.side_area_panel.modules.common.utility import (
     format_p_apa,
     format_p_apa_prose,
     format_r_apa,
     format_statistic_apa,
     format_value_apa,
+    indefinite_article,
     ordinal_cast_error_message,
     ordinal_numeric_cast_warning,
     smart_comma_join,
@@ -97,9 +105,9 @@ def _structure_prose(
     findings* up); how evenly the factors are filled (*Significant only* up); and the inter-factor
     correlation of an oblique solution plus the extraction/input methods note (*Full*)."""
     if rotation_value and rotation_value != RotationType.NONE.value:
-        parts = [t("efa.report.rotation", m=m, rotation=_rotation_name(rotation_value))]
+        parts = [t("efa.report.rotation", article=indefinite_article(m), m=m, rotation=_rotation_name(rotation_value))]
     else:
-        parts = [t("efa.report.rotation_none", m=m)]
+        parts = [t("efa.report.rotation_none", article=indefinite_article(m), m=m)]
 
     abs_load = np.abs(loadings)
     cross_items, low_items = [], []
@@ -113,7 +121,7 @@ def _structure_prose(
         if cross_items:
             cross_names = smart_comma_join([t("common.quoted", name=item) for item in cross_items])
             parts.append(t("verbal.structure.cross", items=cross_names))
-        else:
+        elif m > 1 and not low_items:
             parts.append(t("verbal.structure.simple"))
         if low_items:
             low_names = smart_comma_join([t("common.quoted", name=item) for item in low_items])
@@ -258,8 +266,8 @@ def _kmo_bartlett(R: np.ndarray, n_samples: int) -> Tuple[float, np.ndarray, flo
     kmo_overall = kmo_num / kmo_den if kmo_den != 0 else np.nan
     msa = 1.0 - (np.sum(p2, axis=0) / (np.sum(p2, axis=0) + np.sum(r2, axis=0)))
 
-    detR = max(np.linalg.det(R), 1e-16)  # numerical guard
-    chi2_stat = -(n_samples - 1 - (2 * p + 5) / 6) * np.log(detR)
+    # The logarithm directly: the determinant of many variables is too small for a number.
+    chi2_stat = -(n_samples - 1 - (2 * p + 5) / 6) * np.linalg.slogdet(R)[1]
     p_value = 1 - chi2.cdf(chi2_stat, dof)
     return kmo_overall, msa, chi2_stat, p_value, dof
 
@@ -361,6 +369,8 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
         m = cfg.n_factors
         if m > n_cols:
             return _fail(result, t("efa.error.too_many_factors", m=m, n=n_cols))
+    if (mode, n_kaiser) == ("Kaiser-Guttman", 0) or (mode, n_parallel) == ("Parallel analysis", 0):
+        result.set_note(t("efa.note.no_factors"))
     factor_names = _resolve_factor_names(getattr(cfg, "factor_names", None), m)
 
     suggest_table = HTMLTableV2(table_caption=t("efa.caption.suggested"))
@@ -372,7 +382,8 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
         Row([Cell(t("efa.row.parallel"), push_to_left=True), Cell(str(n_parallel), center=True)])
     )
     if prose_at_least(cfg.interpretation, ProseDetail.KEY):
-        suggest_table.add_text(t("efa.report.suggested", kaiser=n_kaiser, parallel=n_parallel))
+        key = "efa.report.suggested" if cfg.plots else "efa.report.suggested_no_plot"
+        suggest_table.add_text(t(key, kaiser=n_kaiser, parallel=n_parallel))
     result.update_and_add_element(suggest_table, "efa suggested")
 
     # ----- Sampling adequacy (KMO + Bartlett) -----
@@ -484,12 +495,12 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
                 config=LinePlotConfig(color=scree_color),
             ),
             Scatter(x=component_axis, y=eigenvalues, label=t("efa.col.eigenvalue")),
-            Line(
-                x=np.array([1, len(eigenvalues)]),
-                y=np.array([1.0, 1.0]),
+            reference_line(
+                np.array([1, len(eigenvalues)]),
+                np.array([1.0, 1.0]),
                 label=t("efa.plot.kaiser_line"),
                 legend_string=t("efa.plot.kaiser_line"),
-                config=LinePlotConfig(color=colors.get_color_list()),
+                classic_color_index=1,
             ),
         ]
         result.update_and_add_element(
@@ -531,6 +542,7 @@ def recalculate_factor_analysis_study(elements, result: FactorAnalysisResult, up
     # phi_ in the old order. As structure = loadings @ phi, the two matrices give phi in the right order.
     structure = fa.structure_ * directions if is_oblique else loadings
     phi = np.linalg.lstsq(loadings, structure, rcond=None)[0] if is_oblique else np.eye(m)
+    np.fill_diagonal(phi, 1.0)  # also for a factor without loadings
     # With correlated factors the squared loadings alone are not the explained variance of an item.
     communalities = np.sum(loadings * structure, axis=1)
     uniquenesses = 1.0 - communalities

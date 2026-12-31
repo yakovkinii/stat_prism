@@ -22,7 +22,7 @@ from src.data.data import Data
 from src.side_area_panel.modules.common.result.registry import BaseResult
 
 _METHODOLOGY = (
-    "<b>Preprocess</b><br>"
+    "<b>Column Properties</b><br>"
     "Per-column cleanup before analysis. Select one column or several and edit them together; "
     "the source data is never changed. For each column, in this order:"
     "<ol>"
@@ -56,7 +56,7 @@ class PreprocessResult(BaseResult):
     def __init__(self, unique_id, settings_panel_index, config: PreprocessStudyConfig):
         super().__init__(unique_id)
         self.unique_id: int = unique_id
-        self.title = "Preprocess"
+        self.title = "Column Properties"
         self.title_context = ""
         self.settings_panel_index = settings_panel_index
         self.config_class = PreprocessStudyConfig

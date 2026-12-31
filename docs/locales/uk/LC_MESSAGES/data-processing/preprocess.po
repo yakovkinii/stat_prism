@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 18:38+0100\n"
+"POT-Creation-Date: 2026-12-30 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -20,8 +20,8 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:1
-msgid "Preprocess"
-msgstr "Попередня обробка"
+msgid "Column Properties"
+msgstr "Властивості колонок"
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:3
 msgid ""
@@ -107,13 +107,15 @@ msgstr "**Mark as inverted**: для колонки, яку інвертувал
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:26
 msgid ""
-"The buttons at the top right copy the settings of the column above, reset"
-" the selection to its original state, or delete it. A deleted column "
-"stays in the list, so you can restore it."
+"The buttons at the top right copy the settings of a column, paste them to"
+" the selection (everything except the name), reset the selection to its "
+"original state, or delete it. A deleted column stays in the list, so you "
+"can restore it."
 msgstr ""
-"Кнопки вгорі праворуч копіюють налаштування колонки вище, повертають "
-"вибране до початкового стану або видаляють його. Видалена колонка "
-"залишається у списку, тож її можна відновити."
+"Кнопки вгорі праворуч копіюють налаштування колонки, вставляють їх у "
+"вибрані колонки (усе, крім назви), повертають вибране до початкового "
+"стану або видаляють його. Видалена колонка залишається у списку, тож її "
+"можна відновити."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:29
 msgid "Tags next to a name show what was changed."
@@ -168,8 +170,10 @@ msgstr ""
 "першими, бо саме їх потрібно виправити."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:45
-msgid "Clicking outside a pop-up cancels it."
-msgstr "Клацання поза вікном скасовує зміни в ньому."
+msgid "Clicking outside a pop-up cancels it. Drag its edges to resize it."
+msgstr ""
+"Клацання поза вікном скасовує зміни в ньому. Щоб змінити розмір вікна, "
+"перетягніть його край."
 
 #: ../../../../../../../../../../pc/stat_prism/docs/data-processing/preprocess.md:47
 msgid "Rename many columns"

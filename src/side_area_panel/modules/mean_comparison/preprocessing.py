@@ -24,7 +24,7 @@ import pandas as pd
 
 from src.common.constant import MDASH, ColumnType
 from src.data.data import Data, category_display_series, is_empty_value, sorted_numeric_or_alpha
-from src.side_area_panel.modules.common.utility import format_value_apa
+from src.side_area_panel.modules.common.utility import decimals_for_spread, format_value_apa
 from src.side_area_panel.modules.mean_comparison.constant import MeanComparisonMethod, MissingValuesInGrouping
 
 if TYPE_CHECKING:
@@ -147,9 +147,10 @@ def median_iqr_display(data: Data, column_name: str, series: pd.Series):
     if clean.empty:
         return MDASH, MDASH
     if data[column_name].column_type != ColumnType.ORDINAL:
+        decimals = decimals_for_spread(clean.std())
         return (
-            format_value_apa(clean.median()),
-            format_value_apa(clean.quantile(0.75) - clean.quantile(0.25)),
+            format_value_apa(clean.median(), decimals),
+            format_value_apa(clean.quantile(0.75) - clean.quantile(0.25), decimals),
         )
 
     # Non-interpolating quantiles so each is a real category (never an averaged code), shown as its

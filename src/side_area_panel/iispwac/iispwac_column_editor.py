@@ -16,38 +16,15 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-import sys
+import copy
 
-import qtawesome as qta
-from PySide6.QtCore import QEvent, QSize, Qt
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QPushButton,
-    QScrollArea,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton
 
-from src.common.constant import ID_COLUMN_NAME, RARROW, ColumnType, column_text_color, column_type_icon
-from src.common.decorators import log_method_noarg
+from src.common.constant import ID_COLUMN_NAME, RARROW, ColumnType
 from src.data.data import category_display_value, is_empty_value, sorted_numeric_or_alpha
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.controls import (
-    CONTROL_HEIGHT,
-    ElidedLabel,
-    ResizeWatcher,
-    flat_button,
-    style_color_swatch,
-    style_combo,
-    style_field,
-    style_flat_button,
-)
+from src.pyside_ext.controls import flat_button, style_color_swatch, style_field
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
 from src.pyside_ext.markup import css
 from src.pyside_ext.overlay_popup import show_color_picker
@@ -60,24 +37,12 @@ from src.pyside_ext.value_popups import (
     show_recode_popup,
     show_rename_popup,
 )
-from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
+from src.side_area_panel.iispwac.column_list_editor import ColumnListEditor, tooltip_css
 from src.side_area_panel.modules.common.utility import NORMALIZATION_METHODS, unique_values
 
 _TYPES = [ColumnType.NOMINAL.value, ColumnType.ORDINAL.value, ColumnType.NUMERIC.value]
 _NO_NORMALIZATION = NORMALIZATION_METHODS[0]
-_CTRL = "Cmd" if sys.platform == "darwin" else "Ctrl"  # what Qt calls Control is the Cmd key on a Mac
-_ROW_HEIGHT = 28  # fixed, so a row does not jump when it gains a change badge
-_MIN_LIST_ROWS = 6  # the column list never gets shorter than this
 _INVERT_AFFIXES = {"prefix": "inv_", "suffix": "_inv"}  # where the new name differs -> its default text
-
-
-def _tooltip_css():
-    # Explicit readable tooltip colors: a widget stylesheet that sets `color` otherwise bleeds into
-    # that widget's own QToolTip (QTipLabel is a QLabel), which would make a chip tooltip unreadable.
-    return (
-        f"QToolTip{{color:{Style.Color.Text};background:{Style.Color.BackgroundElevated};"
-        f"border:1px solid {Style.Color.BorderElevated};padding:3px;}}"
-    )
 
 
 def _to_python(value):
@@ -143,7 +108,7 @@ class _EditableColumnName(QLineEdit):
         set_stylesheet(
             self,
             css(background="transparent", border="none", padding="0", font_size=Style.FontSize.regular),
-            _tooltip_css(),
+            tooltip_css(),
         )
         font = self.font()
         font.setBold(bool(self._new_name))  # emphasise only a renamed column, not every title
@@ -186,25 +151,9 @@ class _EditableColumnName(QLineEdit):
         return super().event(e)
 
 
-class _ColumnRow(QFrame):
-    """A row in the master list. Reports clicks (with keyboard modifiers) so the editor can run
-    single / toggle (Ctrl) / range (Shift) selection."""
-
-    def __init__(self, parent, name, on_click):
-        super().__init__(parent)
-        self._name = name
-        self._on_click = on_click
-
-    def mousePressEvent(self, event):
-        self._on_click(self._name, event.modifiers())
-        super().mousePressEvent(event)
-
-
-class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
-    """Preprocess column editor (variant C): a scannable master LIST of columns on top, and an
-    INSPECTOR below that edits the current selection. Several columns can be selected at once
-    (click = one, Ctrl/Cmd-click = toggle, Shift-click = range) and then a type, color, mapping,
-    order, inversion, normalization or delete is applied to all of them in one go -- e.g. recode or
+class IISPWACColumnEditor(ColumnListEditor):
+    """The editor of Column Properties: a type, color, mapping, order, inversion, normalization or
+    delete is applied to all the selected columns in one go -- e.g. recode or
     reverse-score a whole block of Likert items at once. Each column is shown the app's standard way:
     the type icon and the name on the column's color tag. The optional "invert" and "normalize" spec
     keys are absent from older projects, which load unchanged."""
@@ -219,27 +168,8 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
         self.original_colors = {}  # original_name -> the column's upstream color ("no change" baseline)
         self._upstream_ordered = set()  # original names that arrive with an assigned category order
         self._upstream_inverted = set()  # original names that arrive already marked as inverted
-        self.order = []  # current column order (original names)
-        self.row_widgets = {}  # original_name -> {row, icon, name, flags}
-        self._row_state = {}  # original_name -> last-rendered visual state tuple (refresh skip cache)
-        self.selection = []  # currently selected original names (the inspector edits these)
-        self._anchor = None  # anchor for Shift-range selection
-        self._last_clicked = None
-        self._alert_names = set()
         self._built_columns = None
         self._built_result_id = None
-        self._suppress = False
-        self.list_scroll = None
-        self._viewport = None  # the panel's scroll viewport: the column list grows to fill it
-        self._watcher = None
-
-    # ------------------------------------------------------------------ layout
-    def post_init(self, name, parent_widget):
-        self.name = name
-        self.widget = QWidget(parent_widget)
-        self.layout = QVBoxLayout(self.widget)
-        self.layout.setContentsMargins(0, 0, 0, 0)
-        self.layout.setSpacing(6)
 
     def configure(self, **kwargs):
         data_label = kwargs.get("data_source") or "Auto"
@@ -391,253 +321,23 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
         values = self._mapped_unique_values(name)
         return values if name in self._upstream_ordered else sorted_numeric_or_alpha(values)
 
-    # ------------------------------------------------------------------ build
-    def _rebuild(self):
-        self.widget.setUpdatesEnabled(False)  # batch the teardown + rebuild into one repaint (no flicker)
-        while self.layout.count():
-            item = self.layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()  # not setParent(None): that would make it a floating top-level window
-                widget.deleteLater()
-            elif item.layout() is not None:
-                self._clear_layout(item.layout())
-        self.row_widgets = {}
-        self._row_state = {}  # widgets are new; force a full restyle on the next refresh
+    # ------------------------------------------------------------------ rows
+    def _row_look(self, name):
+        spec = self.specs[name]
+        return {
+            "type": ColumnType(spec["type"]),
+            "inverted": self._is_inverted(name),
+            "color": self._effective_color(name) or None,
+            "text": self._effective_name(name),
+            "tooltip": self._row_tooltip(name),
+            "bold": bool((spec.get("new_name") or "").strip()),
+            "strike": bool(spec.get("remove")),
+            "badges": [(icon_name, text) for icon_name, text in self._changes(name) if icon_name is not None],
+        }
 
-        if not self.order:
-            hint = QLabel("Connect a data source above to edit its columns.", self.widget)
-            set_stylesheet(hint, css(font_size=Style.FontSize.smaller, color=Style.Color.SecondaryText))
-            self.layout.addWidget(hint)
-            self.inspector = None
-            self.widget.setUpdatesEnabled(True)
-            return
-
-        # Toolbar: selection count + select-all / none helpers.
-        toolbar = QHBoxLayout()
-        toolbar.setContentsMargins(2, 0, 2, 0)
-        toolbar.setSpacing(6)
-        self.count_label = QLabel("", self.widget)
-        self.count_label.setToolTip(f"Click to select a column, {_CTRL}-click to add one, Shift-click for a range")
-        set_stylesheet(
-            self.count_label, css(font_size=Style.FontSize.smaller, color=Style.Color.SecondaryText), _tooltip_css()
-        )
-        toolbar.addWidget(self.count_label)
-        toolbar.addStretch(1)
-        for text, tooltip, action in (
-            ("All", "Select all columns", self._select_all),
-            ("None", "Clear the selection", self._select_none),
-        ):
-            button = flat_button(text, self.widget, tooltip=tooltip)
-            button.setFixedWidth(56)
-            button.clicked.connect(lambda _=False, a=action: a())
-            toolbar.addWidget(button)
-        self.layout.addLayout(toolbar)
-
-        # Master list, in its own scroll area; it takes the panel height the inspector leaves free.
-        scroll = QScrollArea(self.widget)
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        set_stylesheet(
-            scroll,
-            css(
-                border=f"1px solid {Style.Color.BorderElevated}",
-                border_radius="6px",
-                background=Style.Color.BackgroundEdit,
-            ),
-        )
-        list_container = QWidget()
-        set_stylesheet(list_container, css(background="transparent"))
-        self.list_layout = QVBoxLayout(list_container)
-        self.list_layout.setContentsMargins(4, 4, 4, 4)
-        self.list_layout.setSpacing(2)
-        for name in self.order:
-            self.list_layout.addWidget(self._build_row(name, list_container))
-        self.list_layout.addStretch(1)
-        scroll.setWidget(list_container)
-        self.list_scroll = scroll
-        self.layout.addWidget(scroll)
-        scroll.setFixedHeight(_MIN_LIST_ROWS * (_ROW_HEIGHT + 2) + 8)  # until the first _fit_list_height
-
-        hint = QLabel(f"{_CTRL}-click or Shift-click to select several", self.widget)
-        hint.setContentsMargins(2, 0, 2, 0)
-        set_stylesheet(hint, css(font_size=Style.FontSize.smallest, color=Style.Color.SecondaryText))
-        self.layout.addWidget(hint)
-
-        # Inspector frame (contents rebuilt per selection).
-        self.inspector = QFrame(self.widget)
-        set_stylesheet(
-            self.inspector,
-            css(
-                border=f"1px solid {Style.Color.BorderElevated}",
-                border_radius="6px",
-                background=Style.Color.BackgroundPanel,
-            ),
-        )
-        self.inspector_layout = QVBoxLayout(self.inspector)
-        self.inspector_layout.setContentsMargins(10, 9, 10, 10)
-        self.inspector_layout.setSpacing(8)
-        self.layout.addWidget(self.inspector)
-
-        if not self.selection and self.order:
-            self.selection = [self.order[0]]
-            self._anchor = self.order[0]
-        self._watch_viewport()
-        self._refresh_list()
-        self._refresh_inspector()
-        self.widget.setUpdatesEnabled(True)
-
-    def _watch_viewport(self):
-        if self._watcher is not None:
-            return
-        ancestor = self.widget.parentWidget()
-        while ancestor is not None and not isinstance(ancestor, QScrollArea):
-            ancestor = ancestor.parentWidget()
-        if ancestor is not None:
-            self._viewport = ancestor.viewport()
-            self._watcher = ResizeWatcher(self.widget, self._fit_list_height)
-            self._viewport.installEventFilter(self._watcher)
-
-    def _fit_list_height(self):
-        """Give the column list all the panel height the other controls leave, whatever the screen: the
-        list ends where the inspector begins, and the inspector where the panel ends. Short lists stay
-        short; when even the minimum does not fit, the panel scrolls."""
-        if self.list_scroll is None or self._viewport is None:
-            return
-        holder = self.widget.parentWidget().layout()
-        self.inspector_layout.activate()
-        self.layout.activate()
-        holder.activate()
-        width = self._viewport.width()
-        total = holder.totalHeightForWidth(width) if holder.hasHeightForWidth() else holder.totalSizeHint().height()
-        room = self._viewport.height() - (total - self.list_scroll.height())
-        row = _ROW_HEIGHT + 2
-        content = len(self.order) * row + 8
-        height = min(content, max(min(len(self.order), _MIN_LIST_ROWS) * row + 8, room))
-        if height != self.list_scroll.height():
-            self.list_scroll.setFixedHeight(height)
-            if self._last_clicked in self.row_widgets:  # a shorter list must not hide the row being edited
-                self.list_scroll.ensureWidgetVisible(self.row_widgets[self._last_clicked]["row"], 0, 4)
-
-    def _build_row(self, name, parent):
-        # One flat row painted the app's standard way: the type icon and the name on the column's
-        # color tag (the whole row is the tag, like the column selector), with change badges at the
-        # right. Flat (no nested frame) so the name can clip at its END without pushing them off.
-        row = _ColumnRow(parent, name, self._on_row_click)
-        row.setCursor(Qt.CursorShape.PointingHandCursor)
-        row.setFixedHeight(_ROW_HEIGHT)
-        row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(6, 0, 4, 0)
-        row_layout.setSpacing(6)
-
-        tick = QLabel(row)
-        tick.setFixedSize(14, 16)
-        set_stylesheet(tick, css(background="transparent", border="none"))
-        row_layout.addWidget(tick)
-
-        icon = QLabel(row)
-        icon.setFixedSize(16, 16)
-        set_stylesheet(icon, css(background="transparent", border="none"))
-        row_layout.addWidget(icon)
-
-        name_label = ElidedLabel(name, row)
-        name_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        name_label.setMinimumWidth(0)
-        row_layout.addWidget(name_label, 1)
-
-        flags = QHBoxLayout()
-        flags.setContentsMargins(0, 0, 0, 0)
-        flags.setSpacing(3)
-        row_layout.addLayout(flags)
-
-        self.row_widgets[name] = {"row": row, "tick": tick, "icon": icon, "name": name_label, "flags": flags}
-        return row
-
-    # ------------------------------------------------------------------ list refresh
-    def _refresh_list(self):
-        selected = set(self.selection)
-        for name in self.order:
-            widgets = self.row_widgets.get(name)
-            if widgets is None:
-                continue
-            spec = self.specs.get(name, {})
-            is_sel = name in selected
-            removed = bool(spec.get("remove"))
-            color = self._effective_color(name)
-            has_color = isinstance(color, str) and bool(color)
-
-            # Skip rows whose visible state is unchanged: a plain selection click then only restyles
-            # the one or two rows that gained/lost selection, instead of every row (which thrashes
-            # setStyleSheet and makes the panel feel slow with many columns).
-            state = (
-                is_sel,
-                name in self._alert_names,
-                removed,
-                color,
-                spec.get("type"),
-                self._effective_name(name),
-                bool((spec.get("new_name") or "").strip()),
-                self._has_mapping(spec),
-                bool(spec.get("order")),
-                str(spec.get("invert")),
-                spec.get("normalize"),
-                self._is_inverted(name),
-            )
-            if self._row_state.get(name) == state:
-                continue
-            self._row_state[name] = state
-
-            # Row paint: the color tag fills the row (transparent when none); selection and the
-            # broken-cast alert are shown as a border so they read on top of any tag color.
-            if name in self._alert_names:
-                border = "2px solid red"
-            elif is_sel:
-                border = f"2px solid {Style.Color.Highlight}"
-            else:
-                border = "2px solid transparent"
-            if has_color:
-                background = color
-            elif is_sel:
-                background = Style.Color.Selection
-            else:
-                background = "transparent"
-            set_stylesheet(widgets["row"], css(background=background, border=border, border_radius="5px"))
-
-            # Type icon suited to the tag (dark icon on a light tag, light on a dark one).
-            try:
-                ctype = ColumnType(spec.get("type"))
-            except ValueError:
-                ctype = ColumnType.NOMINAL
-            widgets["icon"].setPixmap(column_type_icon(ctype, color, self._is_inverted(name)).pixmap(16, 16))
-
-            text_color = column_text_color(color) or (
-                str(Style.Color.SecondaryText) if removed else str(Style.Color.Text)
-            )
-            # A tick as well as the border: the border alone is hard to see next to some tag colors.
-            widgets["tick"].setPixmap(
-                qta.icon("mdi6.check-bold", color=text_color).pixmap(14, 14) if is_sel else QPixmap()
-            )
-
-            # Name: effective name; struck through when removed; a color-suited text color on a tag.
-            effective = self._effective_name(name)
-            widgets["name"].setText(effective)
-            tooltip = self._row_tooltip(name)
-            widgets["name"].setToolTip(tooltip)
-            widgets["icon"].setToolTip(tooltip)
-            font = widgets["name"].font()
-            font.setBold(bool((spec.get("new_name") or "").strip()))
-            font.setStrikeOut(removed)
-            widgets["name"].setFont(font)
-            set_stylesheet(
-                widgets["name"],
-                css(background="transparent", border="none", color=text_color),
-                _tooltip_css(),
-            )
-
-            self._fill_pills(widgets["flags"], widgets["row"], name)
-        if getattr(self, "count_label", None) is not None:
-            self.count_label.setText(f"{len(self.selection)} of {len(self.order)} columns selected")
+    def _on_picked(self, name):
+        if self.handler_column_picked is not None:
+            self.handler_column_picked(self._effective_name(name))
 
     def _changes(self, name):
         """The column's edits as (icon, text) pairs, for the row badges and tooltip. The type has no
@@ -675,109 +375,15 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
             lines.append("Inverted (reverse-scored)")
         return "\n".join(lines + [text for _, text in self._changes(name)])
 
-    def _fill_pills(self, layout, parent, name):
-        self._clear_layout(layout)
-        for icon_name, text in self._changes(name):
-            if icon_name is None:
-                continue
-            badge = QLabel(parent)
-            badge.setFixedSize(20, 18)
-            badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            badge.setPixmap(qta.icon(icon_name, color=Style.Color.Text.value).pixmap(14, 14))
-            badge.setToolTip(text)
-            set_stylesheet(
-                badge,
-                css(
-                    background=Style.Color.BackgroundEdit,
-                    border=f"1px solid {Style.Color.BorderElevated}",
-                    border_radius="5px",
-                ),
-                _tooltip_css(),
-            )
-            layout.addWidget(badge)
-
-    # ------------------------------------------------------------------ selection
-    def _on_row_click(self, name, modifiers):
-        self._last_clicked = name
-        shift = bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
-        toggle = bool(modifiers & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier))
-        if shift and self._anchor in self.order:
-            a, b = self.order.index(self._anchor), self.order.index(name)
-            lo, hi = sorted((a, b))
-            chosen = set(self.order[lo : hi + 1])
-        elif toggle:
-            chosen = set(self.selection)
-            chosen.discard(name) if name in chosen else chosen.add(name)
-            self._anchor = name
-        else:
-            chosen = {name}
-            self._anchor = name
-        self.selection = [n for n in self.order if n in chosen]
-        self._refresh_list()
-        self._refresh_inspector()
-        if name in chosen and self.handler_column_picked is not None:
-            shown = self.selection[0] if shift else name  # a range is shown from its start
-            self.handler_column_picked(self._effective_name(shown))
-
-    def _select_all(self):
-        self.selection = list(self.order)
-        self._anchor = self.order[0] if self.order else None
-        self._refresh_list()
-        self._refresh_inspector()
-
-    def _select_none(self):
-        self.selection = []
-        self._refresh_list()
-        self._refresh_inspector()
-
     # ------------------------------------------------------------------ inspector
-    def _clear_inspector(self):
-        self._clear_layout(self.inspector_layout)
-
-    def _clear_layout(self, layout):
-        while layout.count():
-            item = layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                # hide() now, then deleteLater() (which is async): a widget taken out of its layout
-                # but still shown keeps painting until the event loop deletes it. Must NOT setParent(None)
-                # -- a parentless visible widget becomes a top-level WINDOW, and if a slow recompute then
-                # blocks the event loop it floats on screen as a tiny detached window until deleteLater runs.
-                widget.hide()
-                widget.deleteLater()
-            elif item.layout() is not None:
-                self._clear_layout(item.layout())
-
-    def _refresh_inspector(self):
-        if getattr(self, "inspector", None) is None:
-            return
-        self._build_inspector()
-        self._fit_list_height()
-
-    def _build_inspector(self):
-        self.inspector.setUpdatesEnabled(False)  # batch teardown + rebuild -> no flash of ghost widgets
-        self._suppress = True
-        self._clear_inspector()
-        sel = self.selection
-        if not sel:
-            hint = QLabel("Select one or more columns above to edit them.", self.inspector)
-            set_stylesheet(hint, css(font_size=Style.FontSize.smaller, color=Style.Color.SecondaryText, border="none"))
-            self.inspector_layout.addWidget(hint)
-            self._suppress = False
-            self.inspector.setUpdatesEnabled(True)
-            return
-
+    def _fill_inspector(self, sel):
         multi = len(sel) > 1
 
         # Header: the name itself (editable when a single column) + per-selection actions.
         header = QHBoxLayout()
         header.setSpacing(6)
         if multi:
-            title = QLabel(f"{len(sel)} columns selected", self.inspector)
-            title.setToolTip(", ".join(sel))
-            title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            set_stylesheet(title, css(border="none", font_size=Style.FontSize.regular), _tooltip_css())
-            header.addWidget(title, 1)
+            header.addWidget(self._selection_title(sel), 1)
         else:
             name_field = _EditableColumnName(
                 self.inspector,
@@ -786,13 +392,7 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
                 on_commit=lambda value, n=sel[0]: self._rename(n, value),
             )
             header.addWidget(name_field, 1)
-            index = self.order.index(sel[0])
-            copy_btn = self._icon_button("mdi6.content-copy", "Copy the settings of the column above")
-            copy_btn.setEnabled(index > 0)
-            if index == 0:
-                copy_btn.setToolTip("No column above")
-            copy_btn.clicked.connect(lambda _=False, n=sel[0]: self._copy_from_above(n))
-            header.addWidget(copy_btn)
+        self._add_copy_paste(header, sel)
 
         reset_btn = self._icon_button("mdi6.backup-restore", "Undo every change to the selection")
         reset_btn.clicked.connect(self._reset_selected)
@@ -816,8 +416,6 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
             restore = flat_button("Restore", self.inspector)
             restore.clicked.connect(lambda _=False: self._set_removed(list(self.selection), False))
             self.inspector_layout.addWidget(restore)
-            self._suppress = False
-            self.inspector.setUpdatesEnabled(True)
             return
 
         # Type + color.
@@ -894,37 +492,9 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
                 "For data that was already inverted, e.g. before the import. Adds the star to the\n"
                 "column's type icon everywhere; the values stay as they are."
             )
-            set_stylesheet(mark, css(border="none"), _tooltip_css())
+            set_stylesheet(mark, css(border="none"), tooltip_css())
             mark.clicked.connect(lambda _=False, on=not all(marked): self._mark_inverted(on))
             self.inspector_layout.addWidget(mark)
-
-        self._suppress = False
-        self.inspector.setUpdatesEnabled(True)
-
-    @staticmethod
-    def _show_common_value(combo, values):
-        """Show the one value the selected columns share, or a "(mixed)" placeholder."""
-        combo.setFixedHeight(CONTROL_HEIGHT)
-        style_combo(combo)
-        if len(values) == 1:
-            combo.setCurrentText(next(iter(values)))
-        else:
-            combo.setPlaceholderText("(mixed)")
-            combo.setCurrentIndex(-1)
-
-    def _add_field_row(self, layout, text, field, trailing=None, tooltip=""):
-        """[label][field][trailing] with the labels in one aligned column."""
-        row = QHBoxLayout()
-        row.setSpacing(6)
-        label = QLabel(text, self.inspector)
-        label.setFixedSize(70, CONTROL_HEIGHT)
-        label.setToolTip(tooltip)
-        set_stylesheet(label, css(border="none", color=Style.Color.SecondaryText), _tooltip_css())
-        row.addWidget(label)
-        row.addWidget(field, 1)
-        if trailing is not None:
-            row.addWidget(trailing)
-        layout.addLayout(row)
 
     def _cast_problem(self, sel):
         """What a Numeric type would lose in the selected columns: labels that are not numbers."""
@@ -947,7 +517,7 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
         checkbox = QCheckBox("Invert (reverse-score)", self.inspector)
         checkbox.setChecked(any_inv)
         checkbox.setToolTip("New value = reference - value")
-        set_stylesheet(checkbox, css(border="none"), _tooltip_css())
+        set_stylesheet(checkbox, css(border="none"), tooltip_css())
         checkbox.toggled.connect(self._toggle_invert)
         self.inspector_layout.addWidget(checkbox)
         if not any_inv:
@@ -1012,13 +582,6 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
         if preview:
             self._add_note(preview)
 
-    def _add_note(self, text):
-        note = QLabel(text, self.inspector)
-        note.setTextFormat(Qt.TextFormat.PlainText)
-        note.setWordWrap(True)
-        set_stylesheet(note, css(border="none", color=Style.Color.SecondaryText, font_size=Style.FontSize.smaller))
-        self.inspector_layout.addWidget(note)
-
     def _invert_preview(self, names):
         """The resulting recode of a short scale ("0 -> 4   1 -> 3 ..."), plus a note when columns
         inverted with one automatic reference do not span the same range (common: an extreme answer may
@@ -1045,15 +608,6 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
                 "same reference."
             )
         return "\n".join(lines)
-
-    def _icon_button(self, icon_name, tooltip):
-        button = QPushButton(self.inspector)
-        button.setIcon(qta.icon(icon_name, color=str(Style.Color.Text)))
-        button.setIconSize(QSize(16, 16))
-        button.setFixedSize(28, CONTROL_HEIGHT)
-        button.setToolTip(tooltip)
-        style_flat_button(button)
-        return button
 
     def _style_color_button(self, button):
         sel = self.selection
@@ -1136,31 +690,31 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
             spec.pop("color", None)
         self._after_change()
 
-    def _copy_from_above(self, name):
-        index = self.order.index(name)
-        if index == 0:
-            return
-        previous = self.specs[self.order[index - 1]]
-        uniques = self.unique_values.get(name, [])
-        spec = self.specs[name]
-        spec["type"] = previous["type"]
-        spec["invert"] = _normalized_invert(previous.get("invert"))
-        spec["mark_inverted"] = previous.get("mark_inverted")
-        spec["normalize"] = previous.get("normalize")
-        if "color" in previous:
-            spec["color"] = previous["color"]
-        else:
-            spec.pop("color", None)
-        if previous["mapping"]:
-            spec["mapping"] = [[f, t] for f, t in previous["mapping"] if f in uniques] or None
-        else:
-            spec["mapping"] = None
-        if previous["order"]:
+    def _copy_settings(self, name):
+        self._copied = copy.deepcopy(self.specs[name])
+        self._refresh_inspector()  # there is something to paste now
+
+    def _paste_settings(self):
+        """Give every selected column the copied settings, except the name. Recoded values and ordered
+        categories that a column does not have are left out."""
+        copied = self._copied
+        for name in self.selection:
+            uniques = self.unique_values.get(name, [])
+            spec = self.specs[name]
+            for key in ("type", "mark_inverted", "normalize"):
+                spec[key] = copied[key]
+            invert = _normalized_invert(copied["invert"])
+            if invert:
+                invert["pool"] = list(dict.fromkeys([*invert["pool"], *self.selection]))
+            spec["invert"] = invert
+            if "color" in copied:
+                spec["color"] = copied["color"]
+            else:
+                spec.pop("color", None)
+            spec["mapping"] = [[f, t] for f, t in copied["mapping"] or [] if f in uniques] or None
             mapped = self._mapped_unique_values(name)
-            kept = [v for v in previous["order"] if v in mapped]
-            spec["order"] = (kept + [v for v in mapped if v not in kept]) or None
-        else:
-            spec["order"] = None
+            kept = [value for value in copied["order"] or [] if value in mapped]
+            spec["order"] = kept + [value for value in mapped if value not in kept] if kept else None
         self._after_change()
 
     def _open_color_picker(self, near=None):
@@ -1368,17 +922,3 @@ class IISPWACColumnEditor(ItemInSidePanelWithAutoConfig):
 
     def set_handler_column_picked(self, handler):
         self.handler_column_picked = handler
-
-    def set_alert(self, column_names):
-        """Outline the given (original) columns in red (e.g. a failed Numeric cast). The selection stays
-        where the user put it: this runs on every recompute, also while they edit another column."""
-        self._alert_names = set(column_names or [])
-        self._refresh_list()
-        self._refresh_inspector()
-
-    @log_method_noarg
-    def clear_alert(self):
-        if not self._alert_names:
-            return
-        self._alert_names = set()
-        self._refresh_list()

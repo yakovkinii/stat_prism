@@ -22,7 +22,7 @@ from src.data.data import Data
 from src.side_area_panel.modules.common.result.registry import BaseResult
 
 _METHODOLOGY = (
-    "<b>Arrange columns</b><br>"
+    "<b>Reorder columns</b><br>"
     "Sets the dataset's column order by dragging every column into place in one list &mdash; no "
     "column selector. The ID column always stays first, and any columns added by a later step "
     "appear at the end until you move them. Only the order changes; the values are untouched."
@@ -39,7 +39,7 @@ class ArrangeColumnsResult(BaseResult):
     def __init__(self, unique_id, settings_panel_index, config: ArrangeColumnsStudyConfig):
         super().__init__(unique_id)
         self.unique_id: int = unique_id
-        self.title = "Arrange Columns"
+        self.title = "Reorder Columns"
         self.title_context = ""
         self.settings_panel_index = settings_panel_index
         self.config_class = ArrangeColumnsStudyConfig

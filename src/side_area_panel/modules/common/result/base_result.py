@@ -52,6 +52,8 @@ class BaseResult:
         self.old_result_elements: Dict[str, BaseResultElement] = dict()
         # What the project file has for the elements, by name; those switched off are not above yet.
         self._saved_element_settings: Dict[str, dict] = {}
+        # Read from a project that was saved before 1.4.1: its plots keep the look they had.
+        self.has_classic_plots = False
 
         self.description = ""
         # Validation / status message for data-processing cards. Shown (red) in the card's

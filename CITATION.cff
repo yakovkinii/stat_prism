@@ -22,8 +22,8 @@ authors:
     given-names: I. I.
     orcid: "https://orcid.org/0000-0003-1563-8528"
     affiliation: "Institute of Physics of the National Academy of Sciences of Ukraine, Kyiv, Ukraine"
-version: 1.4.0
-date-released: 2026-12-26
+version: 1.4.1
+date-released: 2026-12-31
 license: GPL-3.0-or-later
 repository-code: "https://github.com/yakovkinii/stat_prism"
 url: "https://www.yakovkinii.com/stat_prism/"
@@ -54,6 +54,6 @@ preferred-citation:
       orcid: "https://orcid.org/0000-0003-1563-8528"
       affiliation: "Institute of Physics of the National Academy of Sciences of Ukraine, Kyiv, Ukraine"
   year: 2023
-  version: 1.4.0
+  version: 1.4.1
   url: "https://www.yakovkinii.com/stat_prism/"
   doi: "10.5281/zenodo.24532261"

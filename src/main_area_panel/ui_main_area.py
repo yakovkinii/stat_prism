@@ -482,12 +482,21 @@ class MainAreaClass:
     def scroll_position(self) -> int:
         return self.widget.verticalScrollBar().value()
 
-    def restore_scroll_position(self, value, checks_left=5):
-        """Return to a scroll position once the rebuilt cards are laid out and the range reaches it."""
+    def restore_scroll_position(self, value):
+        """Return to a scroll position after the cards were rebuilt. While they are laid out, the range shrinks to
+        nothing for a moment and grows again, which would leave the list at the top."""
         bar = self.widget.verticalScrollBar()
-        bar.setValue(value)
-        if bar.value() != value and checks_left:
-            QTimer.singleShot(50, lambda: self.restore_scroll_position(value, checks_left - 1))
+
+        def apply(*_):
+            bar.setValue(value)
+
+        def stop():
+            if shiboken6.isValid(bar):
+                bar.rangeChanged.disconnect(apply)
+
+        apply()
+        bar.rangeChanged.connect(apply)
+        QTimer.singleShot(1000, stop)
 
     def _animate_scroll_to(self, target_widget, align_bottom=False):
         """The target is measured again at every step: a card that has just been filled may still be

@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from src.common.constant import ColumnType, column_text_color, column_type_icon
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.controls import flat_button, scroll_sideways
+from src.pyside_ext.controls import ElidedLabel, flat_button, scroll_sideways
 from src.pyside_ext.overlay_popup import OverlayPopup
 from src.pyside_ext.styling import Style
 from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
@@ -71,7 +71,7 @@ class IISPWACManualRows(ItemInSidePanelWithAutoConfig):
         self.col_inverted = {}
         self.col_colors = {}
         self.col_modes = {}  # column_name -> schema entry_mode ("int"/"float"/"free"/"hints"/"choice") or None
-        self.col_choices = {}  # column_name -> legal answers for a "choice" column
+        self.col_choices = {}  # column_name -> the answers listed in the schema (choices or hints)
         self.col_seen = {}  # column_name -> distinct values already present (suggestions for "hints")
         self._popout = None
         self._popout_outer = None
@@ -84,6 +84,8 @@ class IISPWACManualRows(ItemInSidePanelWithAutoConfig):
     def post_init(self, name, parent_widget):
         self.name = name
         self.widget = QWidget(parent_widget)
+        # Spare height of the panel stays below, instead of spreading the list of respondents.
+        self.widget.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.layout = QVBoxLayout(self.widget)
         self.layout.setContentsMargins(0, 0, 0, 0)
         self.layout.setSpacing(6)
@@ -168,7 +170,10 @@ class IISPWACManualRows(ItemInSidePanelWithAutoConfig):
         if mode == "choice":
             return "choice", self.col_choices.get(col, []), False
         if mode == "hints":
-            return "hints", self.col_seen.get(col, []), False
+            # The hints from the schema, then the answers of earlier respondents (also those added here).
+            added = [str(row.get(col, "")).strip() for row in self.rows]
+            hints = dict.fromkeys([*self.col_choices.get(col, []), *self.col_seen.get(col, []), *added])
+            return "hints", [hint for hint in hints if hint], False
         if mode == "free":
             return "free", [], False
         if mode in ("int", "float"):
@@ -222,9 +227,9 @@ class IISPWACManualRows(ItemInSidePanelWithAutoConfig):
         icon.setStyleSheet("QLabel{border:none;background:transparent;}")
         row.addWidget(icon)
         text_color = column_text_color(color)
-        name = QLabel(col, chip)
-        name.setWordWrap(False)
-        name.setToolTip(col)  # full column name on hover (it may be clipped)
+        name = ElidedLabel(col, chip)
+        name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        name.setToolTip(col)  # full column name on hover (it may be shortened)
         # Scope to QLabel, and give QToolTip its own readable colours, so the chip's (black/white)
         # text colour does not bleed into this widget's tooltip (which would be unreadable).
         name.setStyleSheet(
@@ -652,6 +657,7 @@ class IISPWACManualRows(ItemInSidePanelWithAutoConfig):
         # Questions in a wide, horizontally-scrolling (mouse-wheel) row.
         qscroll = _HScrollArea()
         qscroll.setWidgetResizable(True)
+        qscroll.setCornerWidget(QWidget(qscroll))  # the native corner paints a stray edge
         qscroll.setStyleSheet("QScrollArea{border:none;}")
         qcontainer = QWidget()
         qrow = QHBoxLayout(qcontainer)

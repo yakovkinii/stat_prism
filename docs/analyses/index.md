@@ -30,10 +30,11 @@ Pick the analysis that matches your question:
 
 descriptive
 multiple-response
-contingency
-correlation
+rose-plot
 mean-comparison
 paired
+contingency
+correlation
 regression
 reliability
 exploratory-factor-analysis
@@ -41,7 +42,6 @@ confirmatory-factor-analysis
 sem
 cluster
 power-analysis
-rose-plot
 ```
 
 ## Common options
@@ -66,7 +66,7 @@ Most analyses share several common options:
   algorithm and linkage, and any applied modifications). (Power analysis is the exception: its
   single solved value carries the same short interpretation at every setting.) When only one test
   was made – two variables, one predictor – the report simply states its result.
-- **Number columns**: replaces long variable names with numbered references in big tables
+- **Number variables**: replaces long variable names with numbered references in big tables
   and adds a legend, keeping wide tables readable.
 - **Plots**: optional figures (histograms, box plots, heatmaps, scatter plots, …). Plots
   embed directly in copied/exported output. Where a plot can **number the variables** (a

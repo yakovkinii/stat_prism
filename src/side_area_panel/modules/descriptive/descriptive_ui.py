@@ -27,9 +27,9 @@ from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_float_protected_spin import IISPWACFloatProtectedSpin
 from src.side_area_panel.iispwac.iispwac_float_spin import IISPWACFloatSpin
 from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
+from src.side_area_panel.iispwac.iispwac_stored_value import IISPWACStoredValue
 from src.side_area_panel.modules.base.base import BaseModulePanel
 from src.side_area_panel.modules.common.prose import PROSE_LABEL, PROSE_LEVELS
-from src.side_area_panel.modules.common.result.plot_result import PIE_COLORMAPS
 
 NORMALITY_TESTS = ["Shapiro-Wilk", "Kolmogorov-Smirnov", "Anderson-Darling"]
 
@@ -122,9 +122,13 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         items=NORMALITY_TESTS,
         visible_when=lambda kwargs: kwargs.get("show_normality") is not False and _has_quantitative(kwargs),
     )
-    verbal_indicators = IISPWACCheckBox(label_text="Verbal indicators in tables", default_state=False)
+    verbal_indicators = IISPWACCheckBox(
+        label_text="Verbal indicators in tables", default_state=False, visible_when=_has_quantitative
+    )
     interpretation = IISPWACComboBox(label_text=PROSE_LABEL, items=PROSE_LEVELS)
-    number_columns = IISPWACCheckBox(label_text="Number variables in tables", default_state=False)
+    number_columns = IISPWACCheckBox(
+        label_text="Number variables in tables", default_state=False, visible_when=_has_quantitative
+    )
     # --- Plots (each opt-in) ---
     show_distribution = IISPWACCheckBox(
         label_text="Distribution plots", default_state=False, visible_when=_has_quantitative
@@ -139,78 +143,18 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         label_text="Frequency bar charts", default_state=False, visible_when=_has_plottable_categories
     )
     show_pie = IISPWACCheckBox(label_text="Pie charts", default_state=False, visible_when=_has_plottable_categories)
-    pie_colormap = IISPWACComboBox(
-        label_text="Pie colors:",
-        items=PIE_COLORMAPS,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_show_percent = IISPWACCheckBox(
-        label_text="Pie legend: %",
-        default_state=True,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_show_counts = IISPWACCheckBox(
-        label_text="Pie legend: counts",
-        default_state=False,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_donut_hole = IISPWACFloatSpin(
-        label_text="Pie donut hole:",
-        min_value=0.0,
-        max_value=0.8,
-        default_value=0.42,
-        decimals=2,
-        step=0.1,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_gap = IISPWACFloatSpin(
-        label_text="Pie slice gap:",
-        min_value=0.0,
-        max_value=0.16,
-        default_value=0.08,
-        decimals=2,
-        step=0.01,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_outline_width = IISPWACFloatSpin(
-        label_text="Pie outline width:",
-        min_value=0.0,
-        max_value=5.0,
-        default_value=1.5,
-        decimals=1,
-        step=0.5,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_shadow = IISPWACCheckBox(
-        label_text="Pie shadow",
-        default_state=True,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_shadow_size = IISPWACFloatSpin(
-        label_text="Pie shadow size:",
-        min_value=0.005,
-        max_value=0.08,
-        default_value=0.01,
-        decimals=3,
-        step=0.005,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie"))
-        and bool(kwargs.get("pie_shadow"))
-        and _has_plottable_categories(kwargs),
-    )
-    pie_hatch = IISPWACCheckBox(
-        label_text="Pie hatch",
-        default_state=True,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
-    pie_legend_spacing = IISPWACFloatSpin(
-        label_text="Pie legend spacing:",
-        min_value=0.1,
-        max_value=2.0,
-        default_value=0.75,
-        decimals=2,
-        step=0.1,
-        visible_when=lambda kwargs: bool(kwargs.get("show_pie")) and _has_plottable_categories(kwargs),
-    )
+    # The look of a pie is set in the settings of the plot. These were here before 1.4.1: a project that has them
+    # keeps its look.
+    pie_colormap = IISPWACStoredValue(default="Auto")
+    pie_show_percent = IISPWACStoredValue(default=True)
+    pie_show_counts = IISPWACStoredValue(default=False)
+    pie_donut_hole = IISPWACStoredValue(default=0.42)
+    pie_gap = IISPWACStoredValue(default=0.08)
+    pie_outline_width = IISPWACStoredValue(default=1.5)
+    pie_shadow = IISPWACStoredValue(default=True)
+    pie_shadow_size = IISPWACStoredValue(default=0.01)
+    pie_hatch = IISPWACStoredValue(default=True)
+    pie_legend_spacing = IISPWACStoredValue(default=0.75)
     show_qq = IISPWACCheckBox(label_text="Q-Q plots", default_state=False, visible_when=_has_quantitative)
     # --- Distribution-plot controls ---
     show_kde = IISPWACCheckBox(
@@ -220,9 +164,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
     # Bin / KDE controls only apply while distribution plots (and KDE) are shown, and only for
     # quantitative variables.
-    # Bin width has no clean default (auto = data-dependent), so it is off by default and the manual
-    # spin is greyed until ticked. Bin reference has a clean default (0) and KDE smoothing a clean
-    # default (1), so those are plain always-on spins.
+    # The automatic bins depend on the data, so the manual spins are off by default and greyed until ticked.
     bin_width = IISPWACFloatProtectedSpin(
         label_text="Manual bin width",
         min_value=0.0001,
@@ -232,8 +174,8 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         step=1.0,
         visible_when=lambda kwargs: bool(kwargs.get("show_distribution")) and _has_quantitative(kwargs),
     )
-    bin_reference = IISPWACFloatSpin(
-        label_text="Bin reference:",
+    bin_reference = IISPWACFloatProtectedSpin(
+        label_text="Manual bin reference",
         min_value=-1000000.0,
         max_value=1000000.0,
         default_value=0.0,

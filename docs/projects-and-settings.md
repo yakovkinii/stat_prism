@@ -47,8 +47,8 @@ and **Ukrainian**; menus and settings stay in English. Switching re-renders exis
 
 ## Plot theme
 
-**Settings ▸ Plot theme** offers several looks for figures (*Default*, *Strict*, *Dark*, and
-*Grayscale*). To restyle a single figure instead, use the **Style** section of its settings.
+**Settings ▸ Plot theme** offers several looks for figures (*Default*, *Strict*, *Dark*,
+*Grayscale*, and *Journal*). To restyle a single figure instead, use the **Style** section of its settings.
 Changing the theme redraws all plots and returns you to the home view. Your choice is remembered
 between sessions.
 

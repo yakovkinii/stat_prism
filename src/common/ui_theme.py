@@ -60,6 +60,8 @@ LIGHT = {
     "type_nominal": "darkred",
     "type_ordinal": "darkgreen",
     "type_id": "#6a1b9a",
+    # Groups of related modules in the "add study" menus
+    "module_groups": ("#40618f", "#3d7355", "#806233", "#8f4a5a", "#675289"),
 }
 
 DARK = {
@@ -97,6 +99,8 @@ DARK = {
     "type_nominal": "#e57373",
     "type_ordinal": "#81c784",
     "type_id": "#b388d9",
+    # Groups of related modules in the "add study" menus
+    "module_groups": ("#9db9d8", "#9cc7ab", "#d0b88a", "#d6a3ab", "#b9aad6"),
 }
 
 _THEMES = {"light": LIGHT, "dark": DARK}

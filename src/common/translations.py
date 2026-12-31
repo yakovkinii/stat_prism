@@ -32,11 +32,11 @@ TRANSLATIONS = {
     "ordinal.error.non_numeric": {
         "en": (
             "Column '{column}' is ordinal with non-numeric categories. Convert it to numeric first, "
-            "or use a method that supports ordinal data (e.g. Spearman / polychoric)."
+            "or choose a method for ordinal data if this analysis has one."
         ),
         "ua": (
             "Стовпець '{column}' є порядковим з нечисловими категоріями. Спочатку перетворіть його на "
-            "числовий або скористайтеся методом, що підтримує порядкові дані (напр., Спірмен / поліхорика)."
+            "числовий або виберіть метод для порядкових даних, якщо він є в цьому аналізі."
         ),
     },
     "common.and": {
@@ -503,6 +503,11 @@ TRANSLATIONS = {
     },
     "ttest.plot.box_tab": {"en": "Box plot: {col}", "ua": "Діаграма розмаху: {col}"},
     "ttest.plot.box": {"en": "{col} by {group}", "ua": "{col} за {group}"},
+    "ttest.plot.means_tab": {"en": "Means with 95% CI: {col}", "ua": "Середні з 95% ДІ: {col}"},
+    "ttest.plot.means": {
+        "en": "{col} by {group}: means with 95% CI",
+        "ua": "{col} за {group}: середні з 95% ДІ",
+    },
     "ttest.warning.constant": {
         "en": "Everyone gave the same answer, so there is nothing to compare: {columns}.",
         "ua": "Усі відповіли однаково, тому порівнювати нічого: {columns}.",
@@ -584,11 +589,11 @@ TRANSLATIONS = {
     "paired.error.order_conflict": {
         "en": (
             "The answers of these columns have different or unclear orders, so they cannot be compared. Set the "
-            "same order for all of them in Preprocess."
+            "same order for all of them in Column Properties."
         ),
         "ua": (
             "Відповіді в цих колонках мають різний або нез'ясований порядок, тому порівняти їх неможливо. "
-            "Задайте для всіх однаковий порядок у Preprocess."
+            "Задайте для всіх однаковий порядок у Column Properties."
         ),
     },
     "paired.error.insufficient": {
@@ -677,6 +682,16 @@ TRANSLATIONS = {
         "ua": (
             "Сферичність порушено (критерій Маучлі: {p}), тому df і p наведено з поправкою Грінхауса–Гайссера, ε "
             "= {eps}."
+        ),
+    },
+    "paired.note.gg_untested": {
+        "en": (
+            "Sphericity cannot be tested with these data, so the df and p are Greenhouse–Geisser corrected, ε = "
+            "{eps}."
+        ),
+        "ua": (
+            "Перевірити сферичність за цими даними неможливо, тому df і p наведено з поправкою "
+            "Грінхауса–Гайссера, ε = {eps}."
         ),
     },
     "paired.caption.posthoc_param": {
@@ -848,6 +863,14 @@ TRANSLATIONS = {
         "en": "{items} correlates weakly with the rest of the scale (item&ndash;total r &lt; .30). ",
         "ua": "{items} слабко корелює з рештою шкали (кореляція пункт&ndash;сума r &lt; .30). ",
     },
+    "reliability.report.item_negative": {
+        "en": "{items} correlate negatively with the rest of the scale; check whether they need to be inverted. ",
+        "ua": "{items} негативно корелюють із рештою шкали; перевірте, чи не потрібно їх інвертувати. ",
+    },
+    "reliability.report.item_negative_one": {
+        "en": "{items} correlates negatively with the rest of the scale; check whether it needs to be inverted. ",
+        "ua": "{items} негативно корелює з рештою шкали; перевірте, чи не потрібно його інвертувати. ",
+    },
     "reliability.report.method": {
         "en": "The estimate is based on the {corr}. ",
         "ua": "Для оцінювання використано {corr}. ",
@@ -895,6 +918,10 @@ TRANSLATIONS = {
     "regression.caption.coefficients": {"en": "Coefficients", "ua": "Коефіцієнти"},
     "regression.caption.paths": {"en": "Path estimates", "ua": "Оцінки шляхів"},
     "regression.note.dependent": {"en": "Dependent variable: {dv}", "ua": "Залежна змінна: {dv}"},
+    "regression.note.centered": {
+        "en": "Predictors and the moderator are mean-centered.",
+        "ua": "Предиктори та модератор центровано за середнім.",
+    },
     "regression.row.model": {"en": "Model", "ua": "Модель"},
     "regression.row.intercept": {"en": "Intercept", "ua": "Вільний член"},
     "regression.col.n": {"en": "N", "ua": "N"},
@@ -940,6 +967,18 @@ TRANSLATIONS = {
         "ua": (
             "Кожен B &mdash; очікувана зміна «{dv}» на одиницю зростання предиктора за інших "
             "незмінних; він значущий, коли p &lt; .05. "
+        ),
+    },
+    "regression.report.coef_intro_moderated": {
+        "en": (
+            "Each B is the expected change in “{dv}” per one-unit increase in that predictor, with the other "
+            "predictors held constant and, as an interaction is included, for an average value of the variable "
+            "it interacts with; it is significant when p &lt; .05. "
+        ),
+        "ua": (
+            "Кожен B &mdash; очікувана зміна «{dv}» на одиницю зростання предиктора за інших незмінних і, "
+            "оскільки враховано взаємодію, за середнього значення змінної, з якою він взаємодіє; він значущий, "
+            "коли p &lt; .05. "
         ),
     },
     "regression.report.coef_none": {
@@ -1070,24 +1109,36 @@ TRANSLATIONS = {
     "regression.error.text_outcome": {
         "en": (
             "Linear regression predicts numbers, but “{column}” is text. Choose a logistic model, or recode the "
-            "column to numbers in Preprocess."
+            "column to numbers in Column Properties."
         ),
         "ua": (
             "Лінійна регресія прогнозує числа, а «{column}» — текст. Виберіть логістичну модель або перекодуйте "
-            "стовпець у числа в Preprocess."
+            "стовпець у числа у Column Properties."
         ),
     },
     "regression.error.not_binary": {
-        "en": "Logistic regression needs a binary dependent variable (exactly two distinct values; found {values}).",
-        "ua": "Логістична регресія потребує бінарної залежної змінної (рівно два різні значення; знайдено {values}).",
+        "en": (
+            "Logistic regression needs a dependent variable with exactly two different values (found {values}). "
+            "For three or more, choose the model “Multinomial (logistic)”."
+        ),
+        "ua": (
+            "Логістична регресія потребує залежної змінної рівно з двома різними значеннями (знайдено {values}). "
+            "Для трьох і більше виберіть модель «Multinomial (logistic)»."
+        ),
     },
     "regression.error.logit_no_mediation": {
         "en": "Mediation is not supported for logistic regression. Remove the mediator variable.",
         "ua": "Медіація не підтримується для логістичної регресії. Вилучіть змінну-медіатор.",
     },
     "regression.error.not_multinomial": {
-        "en": "Multinomial regression needs a dependent variable with at least three categories (found {values}).",
-        "ua": "Мультиноміальна регресія потребує залежної змінної щонайменше з трьома категоріями (знайдено {values}).",
+        "en": (
+            "Multinomial regression needs a dependent variable with at least three categories (found {values}). "
+            "For two, choose the model “Logistic (binary)”."
+        ),
+        "ua": (
+            "Мультиноміальна регресія потребує залежної змінної щонайменше з трьома категоріями (знайдено {values}). "
+            "Для двох виберіть модель «Logistic (binary)»."
+        ),
     },
     "regression.multinom.vs_base": {
         "en": "{cat} vs {base} (reference)",
@@ -1222,6 +1273,23 @@ TRANSLATIONS = {
             "кам’янистого осипу нижче) зазвичай надійніший."
         ),
     },
+    "efa.note.no_factors": {
+        "en": "The chosen criterion suggests no factors, so the variables may have little in common. "
+        "One factor was extracted.",
+        "ua": "За вибраним критерієм факторів немає, тож змінні можуть мати мало спільного. "
+        "Виокремлено один фактор.",
+    },
+    "efa.report.suggested_no_plot": {
+        "en": (
+            "Suggested number of factors: {kaiser} by Kaiser's rule, {parallel} by parallel analysis. "
+            "Kaiser tends to over-extract, so parallel analysis is usually the better guide."
+        ),
+        "ua": (
+            "Орієнтир щодо кількості факторів: правило Кайзера рекомендує {kaiser}, а паралельний "
+            "аналіз — {parallel}. Кайзер зазвичай завищує кількість, тож паралельний аналіз зазвичай "
+            "надійніший."
+        ),
+    },
     "efa.caption.kmo": {"en": "KMO and Bartlett's test", "ua": "Тест KMO і Бартлетта"},
     "efa.caption.eigen": {"en": "Eigenvalues", "ua": "Власні значення"},
     "efa.caption.loadings": {"en": "Factor loadings ({rotation})", "ua": "Факторні навантаження ({rotation})"},
@@ -1284,11 +1352,11 @@ TRANSLATIONS = {
         "графіком осипу або паралельним аналізом. ",
     },
     "efa.report.rotation": {
-        "en": "A {m}-factor solution was extracted with {rotation} rotation. ",
+        "en": "{article} {m}-factor solution was extracted with {rotation} rotation. ",
         "ua": "Виокремлено рішення з обертанням {rotation}; факторів: {m}. ",
     },
     "efa.report.rotation_none": {
-        "en": "A {m}-factor solution was extracted without rotation. ",
+        "en": "{article} {m}-factor solution was extracted without rotation. ",
         "ua": "Виокремлено рішення без обертання; факторів: {m}. ",
     },
     "efa.report.phi": {
@@ -1566,11 +1634,11 @@ TRANSLATIONS = {
     "cluster.sil.weak": {"en": "weak structure", "ua": "слабка структура"},
     "cluster.sil.none": {"en": "no substantial structure", "ua": "немає суттєвої структури"},
     "cluster.report.headline": {
-        "en": "A {k}-cluster solution was obtained ({label}). ",
+        "en": "{article} {k}-cluster solution was obtained ({label}). ",
         "ua": "Отримано рішення з {k} кластерів ({label}). ",
     },
     "cluster.report.headline_plain": {
-        "en": "A {k}-cluster solution was obtained. ",
+        "en": "{article} {k}-cluster solution was obtained. ",
         "ua": "Отримано рішення з {k} кластерів. ",
     },
     "cluster.note.fewer": {
@@ -1714,6 +1782,10 @@ TRANSLATIONS = {
     "verbal.compact.most_notable_one": {
         "en": "The most notable was {items}. ",
         "ua": "Найпомітнішим є {items}. ",
+    },
+    "verbal.compact.remaining_nonsig_one": {
+        "en": "{items} was not statistically significant. ",
+        "ua": "Не досягає статистичної значущості {items}. ",
     },
     "verbal.compact.remaining_nonsig": {
         "en": "The remaining {noun} were not statistically significant: {items}. ",
@@ -2059,7 +2131,7 @@ TRANSLATIONS = {
         "en": (
             "<h2>Descriptive Statistics</h2>"
             "<h3>Description</h3>"
-            "<div>Summarises the selected variables. Numeric variables get a summary table "
+            "<div>Summarizes the selected variables. Numeric variables get a summary table "
             "(N, missing, mean, SD, min, max, Shapiro&ndash;Wilk; optionally median, IQR, "
             "SE, skewness and kurtosis); categorical variables get frequency tables.</div>"
             "<div>Optional plots (each opt-in): distribution histograms with a KDE curve, "
@@ -2122,7 +2194,7 @@ TRANSLATIONS = {
             "<li><b>Two-set (cross) correlation.</b> If &lsquo;Correlate with&rsquo; variables are given, "
             "a rectangular matrix is produced instead of the square one: every variable in the first "
             "set (rows) against every variable in the second set (columns), with all cells filled. It "
-            "honours the same coefficient choice, the partial-correlation controls, the heatmap and "
+            "honors the same coefficient choice, the partial-correlation controls, the heatmap and "
             "the pairwise plots; a variable paired with itself (when it appears in both sets) is "
             "skipped in the verbal summary.</li>"
             "<li><b>Missing data.</b> Pairwise deletion &mdash; each pair uses only rows where both "
@@ -2134,7 +2206,7 @@ TRANSLATIONS = {
             "<li><b>Reporting.</b> Significance stars: * p &lt; .05, ** p &lt; .01, *** p &lt; .001; "
             "the verbal summary uses &alpha; = .05. Strength of |r|: &gt; .5 strong, &gt; .3 moderate, "
             "&gt; .1 weak, otherwise very weak. All tests are two-sided.</li>"
-            "<li><b>Numbered columns.</b> &lsquo;Number columns in tables&rsquo; replaces the variable "
+            "<li><b>Numbered columns.</b> &lsquo;Number variables in tables&rsquo; replaces the variable "
             "names in the tables with numbers (1, 2, 3&hellip;) and adds a numbered legend to each "
             "table&rsquo;s note; the verbal summary keeps the real names.</li>"
             "</ul>"
@@ -2186,7 +2258,7 @@ TRANSLATIONS = {
             "<li><b>Звітування.</b> Зірочки значущості: * p &lt; .05, ** p &lt; .01, *** p &lt; .001; "
             "словесний підсумок використовує &alpha; = .05. Сила |r|: &gt; .5 сильна, &gt; .3 помірна, "
             "&gt; .1 слабка, інакше дуже слабка. Усі тести двосторонні.</li>"
-            "<li><b>Нумерація стовпців.</b> &lsquo;Number columns in tables&rsquo; замінює назви "
+            "<li><b>Нумерація стовпців.</b> &lsquo;Number variables in tables&rsquo; замінює назви "
             "змінних у таблицях номерами (1, 2, 3&hellip;) і додає нумеровану легенду до примітки "
             "кожної таблиці; словесний підсумок зберігає справжні назви.</li>"
             "</ul>"
@@ -2244,7 +2316,9 @@ TRANSLATIONS = {
             "ANOVA &rarr; Tukey HSD; Welch&rsquo;s ANOVA &rarr; Tamhane&rsquo;s T2; "
             "Kruskal&ndash;Wallis &rarr; Dunn&rsquo;s test with Holm correction.</li>"
             "<li><b>Plots.</b> When plots are enabled, &lsquo;Plot significant only&rsquo; is on by "
-            "default and limits distribution/box plots to variables whose selected test is significant.</li>"
+            "default and limits distribution/box plots to variables whose selected test is significant. "
+            "&lsquo;Group means with 95% CI&rsquo; adds, for numeric variables, the mean of each group with its "
+            "t-based confidence interval in front of all respondents.</li>"
             "<li><b>Threshold.</b> All tests are two-sided and use &alpha; = .05.</li>"
             "<li><b>Missing data.</b> Missing values are dropped per variable before each test; "
             "missing group labels follow the &ldquo;Missing in grouping&rdquo; setting.</li>"
@@ -2305,7 +2379,9 @@ TRANSLATIONS = {
             "однофакторний ANOVA &rarr; HSD Тьюкі; ANOVA Велча &rarr; T2 Тамхейна; "
             "Краскел&ndash;Уолліс &rarr; тест Данна з поправкою Холма.</li>"
             "<li><b>Графіки.</b> Якщо графіки увімкнено, &lsquo;Plot significant only&rsquo; (увімкнено за "
-            "замовчуванням) залишає графіки лише для змінних, для яких обраний тест значущий.</li>"
+            "замовчуванням) залишає графіки лише для змінних, для яких обраний тест значущий. "
+            "&lsquo;Group means with 95% CI&rsquo; додає для числових змінних середнє кожної групи з довірчим "
+            "інтервалом на основі t-розподілу на тлі всіх респондентів.</li>"
             "<li><b>Поріг.</b> Усі тести двосторонні та використовують &alpha; = .05.</li>"
             "<li><b>Пропущені дані.</b> Пропущені значення вилучаються для кожної змінної перед "
             "кожним тестом; пропущені мітки груп підпорядковуються налаштуванню "
@@ -2347,7 +2423,7 @@ TRANSLATIONS = {
             "<li><b>Interpretation.</b> &alpha; &gt; .9 excellent, &gt; .8 good, &gt; .7 acceptable, "
             "&gt; .6 questionable, &gt; .5 poor, otherwise unacceptable. &alpha; reflects only the "
             "correlation among items, not whether they belong together in content &mdash; that "
-            "remains the researcher&rsquo;s judgement.</li>"
+            "remains the researcher&rsquo;s judgment.</li>"
             "<li><b>Verbal indicators.</b> &lsquo;Verbal indicators in tables&rsquo; adds plain-language "
             "columns: the interpretation band next to &alpha;, and an &lsquo;Improves &alpha;?&rsquo; "
             "yes/no on the item table (yes = removing that item would raise &alpha;).</li>"
@@ -2429,7 +2505,7 @@ TRANSLATIONS = {
             "<li><b>Coefficients.</b> Unstandardized B with its standard error (SE), the standardized "
             "coefficient &beta;, the t statistic and its p-value.</li>"
             "<li><b>Table symbols.</b> <b>N</b> sample size (complete rows); <b>R&sup2;</b> share of "
-            "the outcome's variance explained; <b>adjusted R&sup2;</b> the same, penalised for the "
+            "the outcome's variance explained; <b>adjusted R&sup2;</b> the same, penalized for the "
             "number of predictors; <b>F</b> the overall model test statistic with degrees of freedom "
             "<b>df</b> = (predictors, residual); <b>B</b> the unstandardized coefficient (expected "
             "change in the outcome per one-unit increase in the predictor, holding the others "
@@ -2478,7 +2554,7 @@ TRANSLATIONS = {
             "<li><b>Assumptions (not checked here).</b> OLS assumes a roughly linear relationship, "
             "independent and constant-variance (homoscedastic) errors, and &mdash; for exact small-"
             "sample inference &mdash; approximately normal residuals. These are not tested in this "
-            "module; inspect residuals / use judgement if in doubt.</li>"
+            "module; inspect residuals / use judgment if in doubt.</li>"
             "<li><b>Threshold.</b> Tests are two-sided and use &alpha; = .05.</li>"
             "</ul>"
         ),
@@ -2701,7 +2777,7 @@ TRANSLATIONS = {
             "approximations, not exact Lagrange-multiplier modification indices. Tick a suggestion under "
             "&lsquo;Apply cross-loadings&rsquo; or &lsquo;Apply correlated residuals&rsquo; to add it to "
             "the model and refit.</li>"
-            "<li><b>Reproducibility.</b> Optimisation uses a fixed random seed, so re-running the same "
+            "<li><b>Reproducibility.</b> Optimization uses a fixed random seed, so re-running the same "
             "model gives the same solution. A non-convergence warning means the estimate may be "
             "unreliable.</li>"
             "</ul>"
@@ -2767,13 +2843,13 @@ TRANSLATIONS = {
         "en": (
             "<b>Methodology &amp; assumptions</b>"
             "<ul>"
-            "<li><b>Algorithm.</b> <b>K-means</b> (Lloyd's algorithm, 10 random initialisations, fixed "
+            "<li><b>Algorithm.</b> <b>K-means</b> (Lloyd's algorithm, 10 random initializations, fixed "
             "seed so a re-run reproduces the result) or <b>Hierarchical</b> agglomerative clustering "
             "(Ward / average / complete / single linkage, cut to k clusters), which also draws a "
             "dendrogram. You set the number of clusters k in advance. Rows with any missing value are "
             "dropped (list-wise) and ordinal items are scored numerically.</li>"
-            "<li><b>Standardisation.</b> K-means uses Euclidean distance, so variables on larger scales "
-            "dominate. &lsquo;Standardise variables&rsquo; z-scores each variable first (recommended "
+            "<li><b>Standardization.</b> K-means uses Euclidean distance, so variables on larger scales "
+            "dominate. &lsquo;Standardize variables&rsquo; z-scores each variable first (recommended "
             "when variables are on different scales); centroids are always reported back in the "
             "original units.</li>"
             "<li><b>Quality.</b> The mean silhouette (&minus;1..1) measures how well each point sits in "
@@ -2838,7 +2914,7 @@ TRANSLATIONS = {
             "<li><b>Parametric, 2 conditions.</b> Paired-samples t-test; effect size Cohen&rsquo;s "
             "d<sub>z</sub> = mean(difference) / SD(difference).</li>"
             "<li><b>Parametric, 3+ conditions.</b> One-way repeated-measures ANOVA; effect size "
-            "generalised &eta;&sup2;<sub>G</sub>. Sphericity is tested with Mauchly&rsquo;s test and "
+            "generalized &eta;&sup2;<sub>G</sub>. Sphericity is tested with Mauchly&rsquo;s test and "
             "when it is violated, the degrees of freedom and the p-value are "
             "Greenhouse&ndash;Geisser corrected; otherwise the corrected p-value is given in the note.</li>"
             "<li><b>Non-parametric, 2 conditions.</b> Wilcoxon signed-rank test; effect size the "
@@ -2994,8 +3070,9 @@ TRANSLATIONS = {
             "tables can also be shown for ordinal variables and for exact numeric values.</li>"
             "<li><b>Histograms.</b> Densities. Bin width defaults to (max &minus; min) / 5 rounded to "
             "one significant figure unless a Bin width is given &mdash; set it to 1 for Likert-type "
-            "scales so each value is its own bar. A Bin reference value (default 0) becomes the center "
-            "of one bin (the rest follow the width).</li>"
+            "scales so each value is its own bar. By default whole "
+            "numbers get a bar centered on each, and wider bars start at the lowest value; a manual bin "
+            "reference becomes the center of one bin (the rest follow the width).</li>"
             "<li><b>KDE.</b> Gaussian kernel, Scott&rsquo;s-rule bandwidth multiplied by the KDE "
             "smoothing factor (1 = default; raise it to avoid a spiky curve on discrete/Likert "
             "data).</li>"
@@ -3007,7 +3084,7 @@ TRANSLATIONS = {
             "reference line.</li>"
             "<li><b>Pie charts.</b> Pie charts always use a legend. The plot settings control "
             "legend percentages/counts, donut hole, slice gap, outline width, shadow, hatch patterns, "
-            "legend spacing and colour palette.</li>"
+            "legend spacing and color palette.</li>"
             "<li><b>Verbal indicators.</b> &lsquo;Verbal indicators in tables&rsquo; adds plain-language "
             "columns (e.g. the Normal? conclusion) to the tables; untick it for numbers only.</li>"
             "<li><b>Grouping.</b> A grouping column splits the numeric summary, distribution plots, "
@@ -3049,8 +3126,9 @@ TRANSLATIONS = {
             "<li><b>Гістограми.</b> Густини розподілу. Ширина інтервалу за замовчуванням дорівнює "
             "(max &minus; min) / 5, округленій до однієї значущої цифри, якщо не задано Ширину "
             "інтервалу &mdash; встановіть її 1 для шкал типу Лайкерта, щоб кожне значення мало власний "
-            "стовпчик. Опорне значення інтервалу (за замовчуванням 0) стає центром одного інтервалу "
-            "(решта йдуть за шириною).</li>"
+            "стовпчик. За замовчуванням цілі числа мають стовпчик із центром на кожному, а ширші "
+            "стовпчики починаються з найменшого значення; задане вручну опорне значення стає центром "
+            "одного інтервалу (решта йдуть за шириною).</li>"
             "<li><b>KDE.</b> Гаусове ядро, ширина смуги за правилом Скотта, помножена на коефіцієнт "
             "згладжування KDE (1 = за замовчуванням; підвищіть його, щоб уникнути гострої кривої на "
             "дискретних/Лайкертових даних).</li>"
@@ -3172,6 +3250,10 @@ TRANSLATIONS = {
     "power.error.effect": {
         "en": "Effect size must be a non-zero number.",
         "ua": "Розмір ефекту має бути числом, відмінним від нуля.",
+    },
+    "power.error.correlation": {
+        "en": "A correlation must be between -1 and 1.",
+        "ua": "Кореляція має бути від -1 до 1.",
     },
     "power.error.sample": {
         "en": "Sample size must be a number of at least {smallest}.",
@@ -3405,7 +3487,7 @@ TRANSLATIONS = {
     # ----- Multiple response -----
     "multiple_response.description": {
         "en": (
-            "Summarises a multi-select (&lsquo;checkbox&rsquo;) question whose options have been "
+            "Summarizes a multi-select (&lsquo;checkbox&rsquo;) question whose options have been "
             "split into 0/1 indicator columns (see the <b>Split Multi-Select</b> step). Select all "
             "the indicator columns that came from one question; the table reports, per option, how "
             "many respondents chose it and the share of responses and of respondents."
@@ -3441,6 +3523,12 @@ TRANSLATIONS = {
     "multiple_response.hint": {
         "en": "Select the 0/1 indicator columns that make up one multi-select question.",
         "ua": ("Виберіть стовпці-індикатори 0/1, що належать одному питанню з кількома варіантами " "відповіді."),
+    },
+    "multiple_response.note.not_indicators": {
+        "en": "Every value except 0 counts as selected, also a 2 that stands for “no”. "
+        "Columns with values other than 0 and 1: {columns}.",
+        "ua": "Обраним вважається кожне значення, крім 0, зокрема й 2, що означає «ні». "
+        "Стовпці зі значеннями, відмінними від 0 та 1: {columns}.",
     },
     "multiple_response.error.none_selected": {
         "en": "No selections found in the chosen columns (all values are 0 or missing).",
@@ -3488,7 +3576,7 @@ TRANSLATIONS = {
             "columns are read as their numeric face values and non-numeric cells are "
             "ignored.</li><li><b>Scale min / max</b> set the radial axis limits. Left blank, they are "
             "chosen automatically from the data (minimum clamped to 0 when all values are "
-            "non-negative).</li><li>Each ray is identified by its colour (see the legend); its "
+            "non-negative).</li><li>Each ray is identified by its color (see the legend); its "
             "aggregate value is printed just outside the rim &mdash; rounded to a fixed number of "
             "decimal places (by default one more than the data carries), and moved further out with "
             "the value-label distance.</li><li>With many columns, <b>group shading</b> can shade "
@@ -3515,6 +3603,18 @@ TRANSLATIONS = {
     "rose.error.no_values": {
         "en": "The selected columns have no numeric values to aggregate.",
         "ua": "У вибраних стовпцях немає числових значень для підсумку.",
+    },
+    "rose.note.not_numeric": {
+        "en": "Answers that are not numbers are left out: {columns}.",
+        "ua": "Нечислові відповіді не враховано: {columns}.",
+    },
+    "rose.note.scale_number": {
+        "en": "“{text}” is not a number, so this end of the scale is set automatically.",
+        "ua": "«{text}» не є числом, тому цю межу шкали визначено автоматично.",
+    },
+    "rose.note.scale_order": {
+        "en": "The minimum of the scale is not below its maximum, so both are set automatically.",
+        "ua": "Мінімум шкали не менший за максимум, тому обидві межі визначено автоматично.",
     },
     "rose.plot.title": {"en": "Rose plot", "ua": "Роза"},
 }

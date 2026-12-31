@@ -1,4 +1,4 @@
-# Preprocess
+# Column Properties
 
 Set up columns in one place, right after import: recode answers, set types, rename, invert, color
 and delete.
@@ -23,8 +23,8 @@ Only the settings that make sense for the selection are shown:
   plus the highest answer of the columns inverted together; type it if an extreme answer never occurs
   (6 for a 1–5 scale).
 - **Mark as inverted**: for a column that was already inverted before the import.
-- The buttons at the top right copy the settings of the column above, reset the selection to its
-  original state, or delete it. A deleted column stays in the list, so you can restore it.
+- The buttons at the top right copy the settings of a column, paste them to the selection (everything
+  except the name), reset the selection to its original state, or delete it. A deleted column stays in the list, so you can restore it.
 
 Tags next to a name show what was changed.
 
@@ -42,7 +42,7 @@ You can also type a new value next to each answer; an empty field makes the valu
 column is mostly numbers, the few values that are *not* numbers ("22 years", "forty") are listed
 first, because those are the ones to fix.
 
-Clicking outside a pop-up cancels it.
+Clicking outside a pop-up cancels it. Drag its edges to resize it.
 
 ## Rename many columns
 

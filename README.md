@@ -69,5 +69,5 @@ project management). Project page: https://www.yakovkinii.com/stat_prism/
 If you use StatPrism in your research, please cite it (see [CITATION.cff](CITATION.cff) —
 GitHub's "Cite this repository" button generates APA/BibTeX from it):
 
-> Balashevych, O. K., Petrova, N. V., & Yakovkin, I. I. (2023). *StatPrism* (Version 1.4.0)
+> Balashevych, O. K., Petrova, N. V., & Yakovkin, I. I. (2023). *StatPrism* (Version 1.4.1)
 > [Computer software]. https://doi.org/10.5281/zenodo.24532261

@@ -20,17 +20,7 @@ import numpy as np
 import pandas as pd
 import semopy
 from scipy.stats import chi2 as _chi2
-from semopy.stats import (
-    calc_agfi,
-    calc_cfi,
-    calc_chi2,
-    calc_dof,
-    calc_gfi,
-    calc_nfi,
-    calc_rmsea,
-    calc_tli,
-    get_baseline_model,
-)
+from semopy.stats import calc_cfi, calc_chi2, calc_dof, calc_nfi, calc_rmsea, calc_tli, get_baseline_model
 
 from src.side_area_panel.modules.common.mathematics.correlation.matrix_smoothing import smooth_to_positive_definite
 from src.side_area_panel.modules.common.mathematics.factor_direction import factor_directions
@@ -100,9 +90,15 @@ def _sb_scaled_chi2(model, naive_chi2, dof):
     statistic has mean ``k1 = tr(U Gamma)`` and variance ``2 k2 = 2 tr((U Gamma)^2)``; matching the
     first two moments of a chi-square gives scaled df ``k1^2 / k2`` and scaled statistic
     ``naive * k1 / k2``."""
+    if dof <= 0:  # nothing to test; the rescaling would hide it behind a positive df
+        return naive_chi2, dof
     _, (m, c) = model.calc_sigma()
     inds = model.inds_triu_sigma
     delta = np.array([g[inds] for g in model.calc_sigma_grad(m, c)]).T  # (n_moments, n_params)
+    predictors = _observed_predictors(model)
+    if predictors:  # their moments are fitted exactly, as if each had a parameter of its own
+        given = np.isin(inds[0], predictors) & np.isin(inds[1], predictors)
+        delta = np.hstack([delta, np.eye(len(given))[:, given]])
     gamma = model.mx_w
     weight = np.diag(model.mx_w_inv) if np.ndim(model.mx_w_inv) == 1 else model.mx_w_inv
     wd = weight @ delta
@@ -248,7 +244,7 @@ def _semopy_fit_indices(model, srmr, sample_cov=None, codes=None, order=None):
             "df": float(stats["DoF"]),
             "p-value": float(stats["chi2 p-value"]),
             "RMSEA": float(stats["RMSEA"]),
-            "CFI": float(stats["CFI"]),
+            "CFI": min(1.0, float(stats["CFI"])),  # semopy does not limit it
             "TLI": float(stats["TLI"]),
             "SRMR": srmr,
         }
@@ -282,35 +278,89 @@ def _semopy_fit_indices(model, srmr, sample_cov=None, codes=None, order=None):
     }
 
 
-def calc_stats_scaled(model):
-    """``semopy.calc_stats``, but for a DWLS fit every chi-square-derived index (chi2, CFI, TLI,
-    RMSEA, GFI, AGFI, NFI) is replaced by its Satorra-Bentler mean-and-variance-adjusted (WLSMV)
-    value -- the naive DWLS chi-square is not chi-square distributed, so the raw indices are not
-    valid. For ML it is calc_stats unchanged. AIC / BIC / LogLik are likelihood-based and left as
-    reported. Shared by the SEM module so its DWLS fit indices are correct too."""
-    stats = semopy.calc_stats(model)
-    if str(getattr(model.last_result, "name_obj", "")).upper() != "DWLS":
-        return stats
+def _observed_predictors(model) -> list:
+    """Positions of the observed variables that only predict. Their variances and covariances are taken from
+    the data, not estimated."""
+    return [i for i, name in enumerate(model.vars["observed"]) if name in model.vars["exogenous"]]
 
-    dof = calc_dof(model)
-    chi2_model, dof = _sb_scaled_chi2(model, calc_chi2(model, dof)[0], dof)
-    base = get_baseline_model(model)
-    base.fit(obj=model.last_result.name_obj)
-    dof_base = calc_dof(base)
-    chi2_base, dof_base = _sb_scaled_chi2(base, calc_chi2(base, dof_base)[0], dof_base)
+
+def _independence_statistic(cov) -> float:
+    """Chi-square per case of "these variables are uncorrelated"."""
+    return float(np.log(np.diag(cov)).sum() - np.linalg.slogdet(cov)[1]) if len(cov) else 0.0
+
+
+def _log_likelihood(sigma, cov, n) -> float:
+    """Normal log-likelihood of ``n`` cases with the covariance matrix ``cov`` under the model's ``sigma``."""
+    p = len(cov)
+    if not p:
+        return 0.0
+    return -n / 2 * (p * np.log(2 * np.pi) + np.linalg.slogdet(sigma)[1] + np.trace(np.linalg.solve(sigma, cov)))
+
+
+def _goodness_of_fit(model, sigma, cov, is_dwls) -> float:
+    """GFI: the share of the (weighted) sample moments that the model reproduces."""
+    if is_dwls:
+        inds = model.inds_triu_sigma
+        weight = model.mx_w_inv
+        return 1 - float(weight @ (cov - sigma)[inds] ** 2) / float(weight @ cov[inds] ** 2)
+    ratio = np.linalg.solve(sigma, cov)
+    residual = ratio - np.eye(len(cov))
+    return 1 - float(np.trace(residual @ residual) / np.trace(ratio @ ratio))
+
+
+def calc_sem_stats(model):
+    """Fit statistics of a structural equation model as lavaan defines them, in the layout of
+    ``semopy.calc_stats``. semopy's own table differs in three ways: it puts the misfit in place of the
+    log-likelihood (and so in AIC and BIC), it counts the variances and covariances of observed predictors as
+    if the model explained them (degrees of freedom, baseline model), and its GFI repeats the NFI.
+
+    A DWLS chi-square is not chi-square distributed, so it is replaced by its Satorra-Bentler
+    mean-and-variance-adjusted (WLSMV) value. DWLS has no likelihood, so there is no AIC or BIC either."""
+    stats = semopy.calc_stats(model)
+    is_dwls = str(getattr(model.last_result, "name_obj", "")).upper() == "DWLS"
+    n, cov = model.n_samples, model.mx_cov
+    sigma = model.calc_sigma()[0]
+    predictors = _observed_predictors(model)
+    block = np.ix_(predictors, predictors)
+    p, q = len(cov), len(predictors)
+    given = q * (q + 1) // 2
+    names = {model.vars["observed"][i] for i in predictors}
+    n_params = len(model.param_vals) - sum(  # a covariance of two predictors that the user added is given, too
+        parameter.active
+        and any(
+            place.matrix is model.mx_psi and {model.names_psi[0][i] for i in place.indices} <= names
+            for place in parameter.locations
+        )
+        for parameter in model.parameters.values()
+    )
+    dof = p * (p + 1) // 2 - given - n_params
+    dof_base = p * (p + 1) // 2 - given - (p - q)
 
     row = stats.iloc[0].copy()
-    row["DoF"] = dof
+    if is_dwls:
+        base = get_baseline_model(model)
+        base.fit(obj=model.last_result.name_obj)
+        chi2_model, dof_used = _sb_scaled_chi2(model, calc_chi2(model, dof)[0], dof)
+        chi2_base, dof_base = _sb_scaled_chi2(base, calc_chi2(base, dof_base)[0], dof_base)
+        row = row.drop(["LogLik", "AIC", "BIC"])
+    else:
+        chi2_model, dof_used = float(row["chi2"]), dof
+        chi2_base = float(row["chi2 Baseline"]) - n * _independence_statistic(cov[block])
+        log_likelihood = _log_likelihood(sigma, cov, n) - _log_likelihood(cov[block], cov[block], n)
+        row["LogLik"] = log_likelihood
+        row["AIC"] = 2 * n_params - 2 * log_likelihood
+        row["BIC"] = np.log(n) * n_params - 2 * log_likelihood
+    row["DoF"] = dof_used
     row["DoF Baseline"] = dof_base
     row["chi2"] = chi2_model
-    row["chi2 p-value"] = float(1 - _chi2.cdf(chi2_model, dof)) if dof > 0 else np.nan
+    row["chi2 p-value"] = float(_chi2.sf(chi2_model, dof_used)) if dof > 0 else np.nan
     row["chi2 Baseline"] = chi2_base
-    row["CFI"] = calc_cfi(model, dof, chi2_model, dof_base, chi2_base)
-    row["TLI"] = calc_tli(model, dof, chi2_model, dof_base, chi2_base)
-    row["RMSEA"] = calc_rmsea(model, chi2_model, dof)
-    row["GFI"] = calc_gfi(model, chi2_model, chi2_base)
-    row["AGFI"] = calc_agfi(model, dof, dof_base, row["GFI"])
+    row["CFI"] = min(1.0, calc_cfi(model, dof_used, chi2_model, dof_base, chi2_base))
+    row["TLI"] = calc_tli(model, dof_used, chi2_model, dof_base, chi2_base)
+    row["RMSEA"] = calc_rmsea(model, chi2_model, dof_used) if dof > 0 else np.nan
     row["NFI"] = calc_nfi(model, chi2_model, chi2_base)
+    row["GFI"] = _goodness_of_fit(model, sigma, cov, is_dwls)
+    row["AGFI"] = 1 - p * (p + 1) / 2 / dof * (1 - row["GFI"]) if dof > 0 else np.nan
     return pd.DataFrame([row], index=stats.index)
 
 

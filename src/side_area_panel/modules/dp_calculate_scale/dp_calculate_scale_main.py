@@ -57,9 +57,22 @@ def _restore_flipped_face_dtype(column, flipped):
     return flipped, "float"
 
 
+def _set_inverted(column, values):
+    """Reverse-keying an ordinal changes its displayed face values but does not make the question numeric.
+    With no prescribed order, downstream ordinal analysis infers the new order from those face values."""
+    column.data_series, column.column_dtype = _restore_flipped_face_dtype(column, values)
+    column.order = {}
+    column.automatically_update_order()
+    column.inverted = not column.inverted
+
+
+# The suffixes of 1.4.0 and older, where a question was inverted only once in a step.
+_OLD_SUFFIXES = (" (inverted)", " (flipped)")
+
+
 class _ScaleProblem(Exception):
     """Why one scale cannot be calculated. `incomplete`: an input is only still missing; `field`: the
-    column field to outline in the panel, or "name"."""
+    column field to outline in the panel, or the name of another control."""
 
     def __init__(self, message, field, incomplete=False):
         super().__init__(message)
@@ -72,10 +85,14 @@ class _Output:
     """The step's output data, shared by its scales: columns keep being found by the name they came in
     with, whatever another scale has renamed them to."""
 
-    def __init__(self, data):
+    def __init__(self, data, first_inversion_wins=False):
+        self.source = data
+        self.first_inversion_wins = first_inversion_wins
         self.data = data.copy()
         self.names = {name: name for name in data.column_names()}  # input name -> current name
-        self.inverted = set()  # input names already replaced with their inverted values
+        self.saved = {}  # (input name, suffix) -> (reference, scale) of the inverted columns written so far
+        self.replaced = set()  # input names of the columns that now hold their inverted values
+        self.conflicts = {}  # input name -> the scales that invert it differently, and how
         self.to_delete = []
 
     def column(self, name):
@@ -86,6 +103,23 @@ class _Output:
         if wanted != current:
             self.names[name] = unique_name(wanted, set(self.data.column_names()) - {current})
             self.data.rename_column(current, self.names[name])
+
+    def claim_inverted(self, name, suffix, reference, scale, keep_original):
+        """Whether the inverted column still has to be written. Another scale may have saved the same one
+        already; if that was with another reference, the two would need different names."""
+        if self.first_inversion_wins and not keep_original and suffix in _OLD_SUFFIXES:
+            return self.saved.setdefault((name, None), scale) == scale
+        first = self.saved.setdefault((name, suffix), (reference, scale))
+        if first[0] != reference:
+            self.conflicts.setdefault(name, [first]).append((reference, scale))
+        return first == (reference, scale)
+
+    def add_inverted_copy(self, name, suffix, values):
+        copy = self.source[name].copy()
+        copy.color = self.column(name).color
+        _set_inverted(copy, values)
+        copy.rename(unique_name(self.names[name] + suffix, set(self.data.column_names())))
+        self.data.add_column_after(self.names[name], copy)
 
 
 @log_function
@@ -101,20 +135,39 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
 
     # Every scale is computed from the incoming data, so the scales do not affect each other. One that
     # cannot be calculated (yet) is left out; the others are still added.
-    output = _Output(data)
+    output = _Output(data, bool((cfg.scales or {}).get("first_inversion_wins")))
     scales = scale_configs(cfg)
     active = cfg.scales["active"] if cfg.scales else 0
     problems = []
+    kept = {column for scale in scales if scale.save_inverted and scale.keep_original for column in _inverted_in(scale)}
     for index, scale in enumerate(scales):
-        prefix = f"{scale_label(scale, index)}: " if len(scales) > 1 else ""
+        label = scale_label(scale, index)
+        prefix = f"{label}: " if len(scales) > 1 else ""
         try:
-            _add_scale(result, data, output, scale, prefix)
+            _add_scale(result, data, output, scale, prefix, label, kept)
         except _ScaleProblem as problem:
             problems.append((prefix + problem.message, problem.incomplete))
-            if index == active and problem.field == "name":
-                elements.name.set_alert()
+            if index == active and isinstance(problem.field, str):
+                getattr(elements, problem.field).set_alert()
             elif index == active:
                 elements.column_selector.set_alert(problem.field)
+    if output.conflicts:
+        # Which values belong under the shared name is for the user to say, so the step does nothing.
+        result.warnings, result.notes = [], []
+        result.error_message = list_error(
+            "The inverted questions cannot be saved, because these scales use different references for the same "
+            "question and suffix:",
+            [
+                f"{name}: " + ", ".join(f"{scale} ({reference:g})" for reference, scale in uses)
+                for name, uses in output.conflicts.items()
+            ],
+            "Give the scales different suffixes or the same reference, or turn off Save inverted.",
+        )
+        shown = scale_label(scales[active], active)
+        if any(scale == shown for uses in output.conflicts.values() for _, scale in uses):
+            elements.inverted_suffix.set_alert()
+        result.data = data.copy()
+        return result
     for name in dict.fromkeys(output.to_delete):
         output.data.remove_column(output.names[name])
 
@@ -128,13 +181,20 @@ def dp_calculate_scale_main(elements: Elements, result: CalculateScaleResult, up
     return result
 
 
-def _add_scale(result, data, output, cfg, prefix):
+def _inverted_in(cfg) -> list:
+    """The questions a scale inverts first."""
+    selector = cfg.column_selector or []
+    return list((selector[1] if len(selector) > 1 else None) or [])
+
+
+def _add_scale(result, data, output, cfg, prefix, label, kept):
     """Calculate one scale from the incoming `data` and write it, with what it does to its items, to
-    `output`. Raises _ScaleProblem before changing anything."""
+    `output`. `kept`: the questions that stay as they are when their inverted values are saved. Raises
+    _ScaleProblem before changing anything."""
     selector = cfg.column_selector or []
     question_columns = (selector[0] if selector else None) or []
     # Optional reverse-keyed items (second selector field); flipped first, then pooled in.
-    flipped_columns = (selector[1] if len(selector) > 1 else None) or []
+    flipped_columns = _inverted_in(cfg)
     all_item_columns = list(question_columns) + list(flipped_columns)
     if not all_item_columns:
         raise _ScaleProblem("Select at least one item column.", 0, incomplete=True)
@@ -160,7 +220,7 @@ def _add_scale(result, data, output, cfg, prefix):
         raise _ScaleProblem(
             "Cannot invert ordinal column(s) with an assigned category order: "
             + smart_comma_join([str(c) for c in bad_flip])
-            + ". Set them to Numeric in Preprocess first.",
+            + ". Set them to Numeric in Column Properties first.",
             1,
         )
 
@@ -171,7 +231,13 @@ def _add_scale(result, data, output, cfg, prefix):
         # A new column cannot reuse an existing name.
         raise _ScaleProblem(f"A column named '{scale_name}' already exists.", "name")
 
-    # The easy mistake when items were already inverted upstream (e.g. in Preprocess).
+    action = cfg.questions_action or "Keep"
+    saves_inverted = bool(flipped_columns) and cfg.save_inverted and action != "Delete"
+    suffix = cfg.inverted_suffix or ""
+    if saves_inverted and cfg.keep_original and not suffix.strip():
+        raise _ScaleProblem("Enter a suffix, to tell the inverted questions from the original ones.", "inverted_suffix")
+
+    # The easy mistake when items were already inverted upstream (e.g. in Column Properties).
     already_inverted = [c for c in flipped_columns if data[c].inverted]
     if already_inverted:
         result.set_warning(
@@ -243,27 +309,16 @@ def _add_scale(result, data, output, cfg, prefix):
     last_item = max(all_item_columns, key=names.index)
     output.data.add_column_after(output.names[last_item], new_column)
 
-    # Reverse-scored source columns: when "Replace" is on (default), write the flipped values
-    # back into those columns in the output so they match what went into the scale. (Skipped
-    # for Delete, where the columns are removed anyway, and for a column another scale has already
-    # replaced.)
-    replace_flipped = cfg.replace_flipped if cfg.replace_flipped is not None else True
-    action = cfg.questions_action or "Keep"
-    replaced = set()
-    if replace_flipped and flip_reference is not None and action != "Delete":
-        replaced = {column for column in flipped_columns if column not in output.inverted}
-        output.inverted |= replaced
-        for column in flipped_columns:
-            if column not in replaced:
-                continue
-            source = output.column(column)
-            source.data_series, source.column_dtype = _restore_flipped_face_dtype(source, _flip(item_values[column]))
-            # Reverse-keying an ordinal changes its displayed face values but does not make the
-            # source question numeric. With no prescribed order, downstream ordinal analysis infers
-            # the new order from those flipped face values.
-            source.order = {}
-            source.automatically_update_order()
-            source.inverted = not source.inverted
+    # The inverted questions to save: in place of the original ones, or as new columns beside them.
+    to_save, replaced = [], set()
+    if saves_inverted and flip_reference is not None:
+        to_save = [
+            c for c in flipped_columns if output.claim_inverted(c, suffix, flip_reference, label, cfg.keep_original)
+        ]
+        replaced = {column for column in to_save if column not in kept and column not in output.replaced}
+        output.replaced |= replaced
+        for column in replaced:
+            _set_inverted(output.column(column), _flip(item_values[column]))
 
     # Decide what happens to the item columns the scale was built from.
     if cfg.color and action != "Delete":  # a blank (transparent) color leaves the items' tags unchanged
@@ -272,15 +327,17 @@ def _add_scale(result, data, output, cfg, prefix):
     if action == "Delete":
         output.to_delete += all_item_columns  # once all scales are done: another one may use them too
     elif action == "Auto-rename":
-        # Auto-rename already gives a fresh "<scale> Q{i}" name, so no "(inverted)" suffix.
+        # Auto-rename already gives a fresh "<scale> Q{i}" name, so a replaced question gets no suffix.
         for i, column in enumerate(all_item_columns, start=1):
             output.rename(column, f"{scale_name} Q{i}")
     elif action == "Keep":
-        label = cfg.inverted_label or "inverted"
         for column in flipped_columns:
             # Say in the name that a replaced column is inverted -- unless this only turned an already
             # inverted one back. (Projects older than 1.4.0 keep the names their later steps refer to.)
-            if column in replaced and (output.column(column).inverted or label == "flipped"):
-                output.rename(column, f"{column} ({label})")
+            if column in replaced and (output.column(column).inverted or suffix == " (flipped)"):
+                output.rename(column, column + suffix)
     else:
         raise ValueError(f"Unknown questions action: {action}")
+    for column in to_save:
+        if column not in replaced:
+            output.add_inverted_copy(column, suffix, _flip(item_values[column]))

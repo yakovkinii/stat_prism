@@ -8,20 +8,27 @@ import numpy as np
 import pandas as pd
 import pingouin as pg
 import pytest
+import semopy
 
-from src.common.constant import MDASH, ColumnType
+from src.common.constant import ID_COLUMN_NAME, MDASH, ColumnType
 from src.common.languages import LANGUAGE, Languages
 from src.data.data import Data
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.normality import is_normal, process_normality_check, shapiro_wilk
 from src.side_area_panel.modules.common.prose import ProseDetail
+from src.side_area_panel.modules.common.utility import decimals_for_spread
 from src.side_area_panel.modules.common.verbal.effect_size import correlation_magnitude
+from src.side_area_panel.modules.confirmatory_factor_analysis.cfa_semopy import OBJECTIVE_DWLS, _semopy_fit_indices
+from src.side_area_panel.modules.exploratory_factor_analysis.exploratory_factor_analysis_main import _kmo_bartlett
+from src.side_area_panel.modules.general_sem.general_sem_main import _in_model_order
 from src.side_area_panel.modules.mean_comparison.anova import _posthoc_text
+from src.side_area_panel.modules.paired.paired_main import _mauchly
 
 ORDINAL = ColumnType.ORDINAL
 PARAMETRIC = "Parametric (paired t / RM-ANOVA)"
 RNG = np.random.default_rng(0)
 STUDIES = {  # study: (folder, result class, settings class, function)
+    "descriptive": ("descriptive", "DescriptiveResult", "DescriptiveStudyConfig", "recalculate_descriptive_study"),
     "paired": ("paired", "PairedResult", "PairedStudyConfig", "recalculate_paired_study"),
     "groups": (
         "mean_comparison",
@@ -47,6 +54,12 @@ STUDIES = {  # study: (folder, result class, settings class, function)
         "recalculate_cluster_analysis_study",
     ),
     "power": ("power_analysis", "PowerAnalysisResult", "PowerAnalysisStudyConfig", "recalculate_power_analysis_study"),
+    "multiple response": (
+        "multiple_response",
+        "MultipleResponseResult",
+        "MultipleResponseStudyConfig",
+        "recalculate_multiple_response_study",
+    ),
     "reliability": ("reliability", "ReliabilityResult", "ReliabilityStudyConfig", "recalculate_reliability_study"),
 }
 
@@ -121,6 +134,23 @@ def test_violated_sphericity_is_corrected(study):
     assert "so the df and p are Greenhouse" in text and "F(2, 26)" not in text
 
 
+def test_sphericity_that_cannot_be_tested(study):
+    rng = np.random.default_rng(1)
+    subject = rng.normal(size=20)
+    few = {f"t{i}": subject[:5] + rng.normal(size=5) * (1 + i) + i for i in range(7)}
+    shifted = {"a": subject, "b": subject + 1, "c": subject + rng.normal(1, 0.5, 20)}
+    for frame in (few, shifted):
+        text = paired(study, frame, PARAMETRIC, ColumnType.NUMERIC)
+        assert "Sphericity cannot be tested" in text and "Greenhouse" in text
+
+
+def test_sphericity_does_not_depend_on_the_unit():
+    wide = pd.DataFrame(np.random.default_rng(2).normal(size=(15, 4)) * [1, 1, 2, 3])
+    expected = pg.sphericity(wide)
+    assert np.allclose(_mauchly(wide), (expected.W, expected.pval))
+    assert np.allclose(_mauchly(wide / 1000), (expected.W, expected.pval))
+
+
 # ---------------------------------------------------------------- groups
 def groups(study, frame, method="Detect automatically"):
     names = [name for name in frame if name != "g"]
@@ -179,6 +209,14 @@ def test_a_missing_outcome_is_not_a_category(study):
     assert "z = " in regression(study, {"y": binary, "x": x}, "Logistic (binary)")
 
 
+def test_moderation_says_that_predictors_are_centered(study):
+    rng = np.random.default_rng(1)
+    frame = {name: rng.normal(size=60) for name in ("y", "x", "m")}
+    note = "mean-centered"
+    assert note in study("regression", frame, column_selector=[["y"], ["x"], ["m"], []], model_type="Linear (OLS)")
+    assert note not in study("regression", frame, column_selector=[["y"], ["x"], [], []], model_type="Linear (OLS)")
+
+
 def test_moderate_collinearity_is_not_called_low(study):
     x = RNG.normal(size=100)
     frame = {"y": RNG.normal(size=100), "x": x, "z": x + RNG.normal(size=100) * 0.42}
@@ -224,6 +262,21 @@ def test_models_whose_fit_cannot_be_tested(study, model):
     assert "its fit cannot be tested" in text and "poor" not in text and "inf" not in text and "\u221e" not in text
     text = study(model, frame, column_selector=[["q0", "q1"]], n_factors=1, paths=[])
     assert "more parameters than the data can determine" in text
+
+
+def test_dwls_model_with_too_many_parameters(study):
+    text = study("sem", items(), column_selector=[["q0", "q1"]], n_factors=1, paths=[], estimator=OBJECTIVE_DWLS)
+    assert "more parameters than the data can determine" in text
+
+
+def test_cfi_is_at_most_one():
+    rng = np.random.default_rng(2)
+    factor = rng.normal(size=300)
+    model = semopy.Model("F =~ v0 + v1 + v2 + v3 + v4")
+    model.fit(pd.DataFrame({f"v{i}": 0.7 * factor + rng.normal(size=300) for i in range(5)}))
+    assert semopy.calc_stats(model)["CFI"].iloc[0] > 1  # the library does not limit it
+    indices = _semopy_fit_indices(model, 0.0)
+    assert indices["CFI"] == 1 and indices["TLI"] > 1  # TLI has no upper limit
 
 
 def test_efa_with_a_duplicated_item(study):
@@ -276,3 +329,109 @@ def test_identical_answers_are_not_normally_distributed():
     normal, not_normal, table = process_normality_check(df, ["score"], "group", verbal_indicators=True)
     assert (normal, not_normal) == ([], ["score"])
     assert MDASH in table.get_html()
+
+
+def test_outliers_are_listed_in_the_order_of_the_rows(study):
+    values = [1.0, 2.0, 3.0] * 10 + [90.0, 80.0, 70.0, 60.0]
+    text = study("descriptive", {ID_COLUMN_NAME: range(1, 35), "score": values}, column_selector=[["score"], []])
+    assert "#31 (90.00), #32 (80.00), #33 (70.00), and #34 (60.00)" in " ".join(text.split())
+
+
+def test_bartlett_with_many_variables():
+    correlation = np.full((60, 60), 0.6)
+    np.fill_diagonal(correlation, 1.0)
+    log_determinant = 59 * np.log(0.4) + np.log(1 + 59 * 0.6)
+    assert _kmo_bartlett(correlation, 500)[2] == pytest.approx(-(499 - 125 / 6) * log_determinant)
+
+
+def test_simple_structure_is_not_claimed_with_unassigned_items(study):
+    frame = {**items(), "noise": np.random.default_rng(9).normal(size=len(next(iter(items().values()))))}
+    options = {"correlation_method": "Pearson", "method": "Minimum Residual (MINRES)", "rotation": "varimax"}
+    text = study("efa", frame, column_selector=[list(frame)], n_factors=2, plots=False, **options)
+    assert "no substantial loading" in text and "clean simple structure" not in text
+    assert "scree plot below" not in text
+
+
+def test_power_with_small_samples_and_decimal_commas(study):
+    anova = {"test_type": "One-way ANOVA", "n_groups": "3", "alpha": "0,05", "power": "0,80"}
+    assert "f = 1.069" in study("power", solve_for="Effect size", sample_size="4", **anova)
+    correlation = {"test_type": "Correlation", "alpha": "0.05", "power": "0.80"}
+    assert "Required sample size: 4" in study("power", solve_for="Sample size", effect_size="0.99", **correlation)
+    wrong = study("power", solve_for="Power", effect_size="1.5", sample_size="30", **correlation)
+    assert "between -1 and 1" in wrong
+
+
+def test_many_small_clusters_are_not_comparable(study):
+    rng = np.random.default_rng(4)
+    sizes = [4, 17, 15, 17, 14, 15, 4, 14]
+    points = np.vstack([[30 * i, 30 * (i % 3)] + rng.normal(size=(n, 2)) for i, n in enumerate(sizes)])
+    options = {"method": "Hierarchical", "linkage": "Ward"}
+    frame = {"ID": range(len(points)), "x": points[:, 0], "y": points[:, 1]}
+    text = study("cluster", frame, column_selector=[["x", "y"]], n_clusters=8, **options)
+    assert "An 8-cluster solution" in text and "comparable in size" not in text
+    points = rng.normal(size=(10, 2))
+    frame = {"ID": range(10), "x": points[:, 0], "y": points[:, 1]}
+    assert "A 9-cluster solution" in study("cluster", frame, column_selector=[["x", "y"]], n_clusters=9, **options)
+
+
+def test_reversed_item_is_pointed_out(study):
+    base = np.random.default_rng(5).normal(size=(60, 1)) + np.random.default_rng(6).normal(size=(60, 6)) * 0.5
+    frame = {**{f"q{i}": base[:, i] for i in range(5)}, "rev": -base[:, 5]}
+    options = {"correlation_type": "Pearson", "item_deleted_table": True, "mcdonald_omega": True}
+    text = study("reliability", frame, column_selector=[list(frame)], **options)
+    assert "correlates negatively" in text and "weakly" not in text
+    text = study("reliability", {"a": base[:, 0], "b": base[:, 1]}, column_selector=[["a", "b"]], **options)
+    assert "Removing" not in text and ".00" not in text
+
+
+def test_moderation_explains_the_coefficients(study):
+    rng = np.random.default_rng(7)
+    frame = {name: rng.normal(size=50) for name in "yxm"}
+    text = study("regression", frame, column_selector=[["y"], ["x"], ["m"], []], model_type="Linear (OLS)")
+    assert "for an average value" in text
+
+
+def test_small_values_are_not_shown_as_zero(study):
+    values = np.random.default_rng(5).normal(size=(3, 20))
+    small = {name: 0.02 + 0.004 * column for name, column in zip("abc", values)}
+    usual = {name: 20 + 4 * column for name, column in zip("abc", values)}
+    group = {"g": ["x"] * 10 + ["y"] * 10}
+    sd = float(np.std(values[0], ddof=1))
+    text = paired(study, small, PARAMETRIC, ColumnType.NUMERIC)
+    assert f"{sd * 0.004:.4f}" in text
+    assert f"{sd * 4:.1f}" in paired(study, usual, PARAMETRIC, ColumnType.NUMERIC)
+    half = float(np.std(values[0][:10], ddof=1))
+    assert f"{half * 0.004:.4f}" in groups(study, {**small, **group})
+    assert f"{half * 4:.1f}" in groups(study, {**usual, **group})
+
+
+def test_decimals_follow_the_standard_deviation():
+    assert [decimals_for_spread(sd) for sd in (12, 0.1, 0.04, 0.004, 1e-7, 0, np.nan)] == [1, 1, 3, 4, 4, 1, 1]
+    assert decimals_for_spread(3, 0.04) == 3
+
+
+def test_one_factor_instead_of_none_is_explained(study):
+    noise = np.random.default_rng(2).normal(size=(60, 6))
+    frame = {f"q{i}": noise[:, i] for i in range(6)}
+    options = {"correlation_method": "Pearson", "method": "Minimum Residual (MINRES)", "n_factors": 1}
+    for mode, is_explained in (("Parallel analysis", True), ("Manual", False)):
+        text = study("efa", frame, column_selector=[list(frame)], factor_count_mode=mode, **options)
+        assert ("suggests no factors" in text) == is_explained
+
+
+def test_multiple_response_names_columns_that_are_not_indicators(study):
+    frame = {"tea": [1, 0, 1, np.nan], "milk": [1, 2, 2, 1]}
+    text = study("multiple response", frame, column_selector=[["tea", "milk"]])
+    assert "other than 0 and 1: milk." in text
+    LANGUAGE.set_language(Languages("ua"))
+    assert "від 0 та 1: milk." in study("multiple response", frame, column_selector=[["tea", "milk"]])
+    LANGUAGE.set_language(Languages("en"))
+    assert "other than 0 and 1" not in study("multiple response", frame, column_selector=[["tea"]])
+
+
+def test_covariances_follow_the_order_of_the_model():
+    rows = [("x1", "~", "F1", 0.5), ("F3", "~~", "F2", 0.3), ("F1", "~~", "F1", 1.0), ("F2", "~~", "F1", 0.1)]
+    frame = pd.DataFrame(rows, columns=["lval", "op", "rval", "Estimate"], index=[4, 2, 9, 7])
+    ordered = _in_model_order(frame, ["F1", "F2", "F3", "x1"])
+    expected = [rows[0], ("F1", "~~", "F2", 0.1), rows[2], ("F2", "~~", "F3", 0.3)]
+    assert list(ordered.itertuples(index=False, name=None)) == expected

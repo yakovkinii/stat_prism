@@ -32,6 +32,7 @@ from src.side_area_panel.modules.common.normality import process_normality_check
 from src.side_area_panel.modules.common.prose import ProseDetail, prose_enabled
 from src.side_area_panel.modules.common.result.html_result import Cell, HTMLTableV2, Row
 from src.side_area_panel.modules.common.utility import (
+    decimals_for_spread,
     format_p_apa,
     format_p_apa_prose,
     format_r_apa,
@@ -229,6 +230,7 @@ def recalculate_mean_comparison_anova(
         bin_width=cfg.bin_width,
         bin_reference=cfg.bin_reference,
         data=data,
+        with_means=cfg.plot_means,
     )
     return result
 
@@ -539,6 +541,7 @@ def process_non_homogeneous_anova(
 
         group_means = [group.mean() for group in group_data]
         group_stds = [group.std() for group in group_data]
+        decimals = decimals_for_spread(*group_stds)
 
         table.add_single_row_apa(
             Row(
@@ -552,7 +555,10 @@ def process_non_homogeneous_anova(
                     *[
                         _
                         for mean, std in zip(group_means, group_stds)
-                        for _ in (Cell(format_value_apa(mean), center=True), Cell(format_value_apa(std), center=True))
+                        for _ in (
+                            Cell(format_value_apa(mean, decimals), center=True),
+                            Cell(format_value_apa(std, decimals), center=True),
+                        )
                     ],
                     *([Cell(format_r_apa(eta_sq), center=True)] * show_eff),
                     *([Cell(_eta_squared_magnitude(eta_sq), center=True)] * show_eff_verbal),
@@ -744,6 +750,7 @@ def process_homogeneous_anova(
 
         group_means = [group.mean() for group in group_data]
         group_stds = [group.std() for group in group_data]
+        decimals = decimals_for_spread(*group_stds)
 
         # Adding the rows with calculated values
         table.add_single_row_apa(
@@ -758,7 +765,10 @@ def process_homogeneous_anova(
                     *[
                         _
                         for mean, std in zip(group_means, group_stds)
-                        for _ in (Cell(format_value_apa(mean), center=True), Cell(format_value_apa(std), center=True))
+                        for _ in (
+                            Cell(format_value_apa(mean, decimals), center=True),
+                            Cell(format_value_apa(std, decimals), center=True),
+                        )
                     ],
                     *([Cell(format_r_apa(eta_sq), center=True)] * show_eff),
                     *([Cell(format_r_apa(omega_sq), center=True)] * show_eff),

@@ -40,7 +40,7 @@ _METHODOLOGY = (
     "<i>within each subgroup</i> of the grouping column, so every value is judged against its own "
     "group's distribution.<br>"
     "&bull; <b>Multivariate</b> &mdash; flags joint (N-dimensional) outliers across two or more "
-    "columns using the <b>Mahalanobis distance</b> from the joint centre, with a chi-square cutoff "
+    "columns using the <b>Mahalanobis distance</b> from the joint center, with a chi-square cutoff "
     "(df = number of independent columns) at 95% confidence. This accounts for the correlations between the "
     "columns, unlike per-column thresholds."
 )

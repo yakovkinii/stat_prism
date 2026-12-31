@@ -45,7 +45,7 @@ a cleaning step everything downstream updates.
 
 1. **Import your data.** Drop your survey export onto the window, or use **File ▸ Open…**. The table
    appears at once. See {doc}`importing-data`.
-2. **(Optional) Clean it.** Add data-processing steps: *Preprocess* to set up the columns, then for
+2. **(Optional) Clean it.** Add data-processing steps: *Column Properties* to set up the columns, then for
    example *Filter* or *Impute Missing*.
    See {doc}`data-processing/index`.
 3. **Run an analysis.** Pick an analysis module (for example *Descriptive Statistics*),

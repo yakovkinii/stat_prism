@@ -92,17 +92,22 @@ def _config_from_dict(config_class, config_dict):
 
 def _serialize_element_settings(element):
     """The settings the user changed on a plot or table, by name."""
-    return {
+    values = {
         name: setting.get_current_value() for name, setting in element.named_settings().items() if setting.is_modified()
     }
+    if element.is_classic:
+        values["is_classic"] = True
+    return values
 
 
 def reapply_element_settings(result) -> bool:
-    saved = getattr(result, "_saved_element_settings", None)
-    if not saved:
-        return False
+    saved = getattr(result, "_saved_element_settings", None) or {}
+    has_classic_plots = getattr(result, "has_classic_plots", False)
     applied = False
     for name, element in getattr(result, "old_result_elements", {}).items():
+        if has_classic_plots:
+            element.use_classic_look()
+            applied = True
         if name in saved:
             element.apply_stored_settings(saved[name])
             applied = True
@@ -167,6 +172,7 @@ def build_project_dict(data_manager, results) -> dict:
     project = {
         "raw_data_result_id": data_manager.raw_data_result_id,
         "data_chain": list(data_manager.data_chain),
+        "marks_classic_plots": True,  # absent before 1.4.1: all plots are to keep their look then
         "results": [],
     }
     for result_id, result in results.items():
@@ -326,6 +332,14 @@ def load_project_json(temp_dir, file_version=None):
         if inline_filters:
             result.inline_filters = [_config_from_dict(FilterDataStudyConfig, f) for f in inline_filters]
         result._saved_element_settings = entry.get("element_settings") or {}
+        result.has_classic_plots = not project.get("marks_classic_plots", False)
+        if result.has_classic_plots:
+            # Also a plot that is switched off now and has settings is to come back as it was.
+            result._saved_element_settings = {
+                name: {**values, "is_classic": True} for name, values in result._saved_element_settings.items()
+            }
+            if getattr(config, "bin_reference", 0.0) in (None, ""):
+                config.bin_reference = 0.0  # what a blank one meant before 1.4.1
         if result_id == raw_data_result_id and raw_data is not None:
             result.data = raw_data
         results[result_id] = result

@@ -17,7 +17,7 @@
 
 
 """Per-variable distribution + box plots split by group, shared by the t-test and ANOVA
-result builders (which only differed in the element-name prefix)."""
+result builders (which only differed in the element-name prefix), and the plot of the group means."""
 
 import numpy as np
 
@@ -26,12 +26,21 @@ from src.common.qcolor import Colors
 from src.common.translations import t
 from src.data.data import infer_ordinal_order
 from src.side_area_panel.modules.common.mathematics.density import density_curve
-from src.side_area_panel.modules.common.result.plot_result import Bar, BarPlotConfig, Line, LinePlotConfig, PlotV2
+from src.side_area_panel.modules.common.result.plot_result import (
+    Bar,
+    BarPlotConfig,
+    Line,
+    LinePlotConfig,
+    MeanPoints,
+    MeanPointsPlotConfig,
+    PlotV2,
+)
 from src.side_area_panel.modules.descriptive.plot import (
     MAX_HISTOGRAM_BARS,
-    _histogram_edges,
     create_box_plot,
+    group_bar_heights,
     histogram_bar_count,
+    histogram_bins,
     ordinal_axis_tick_labels,
 )
 
@@ -51,6 +60,24 @@ def _parse_float_or_none(text):
         return None
 
 
+def create_means_plot(groups, group_names, column, grouping_column) -> PlotV2:
+    """The mean of each group with its 95% confidence interval, in front of the respondents."""
+    colors = Colors()
+    items = [
+        MeanPoints(i, group, label=str(name), config=MeanPointsPlotConfig(color=colors.get_color_list()))
+        for i, (group, name) in enumerate(zip(groups, group_names))
+        if len(group)
+    ]
+    return PlotV2(
+        items=items,
+        title=t("ttest.plot.means_tab", col=column),
+        plot_title=t("ttest.plot.means", col=column, group=grouping_column),
+        x_axis_title=grouping_column,
+        y_axis_title=column,
+        x_axis_items=group_names,
+    )
+
+
 def add_group_distribution_plots(
     result,
     df,
@@ -62,11 +89,12 @@ def add_group_distribution_plots(
     bin_width="",
     bin_reference="",
     data=None,
+    with_means=False,
 ):
     """For each numeric variable, add a grouped histogram+KDE distribution plot and a box
-    plot to `result`. `prefix` namespaces the element keys (e.g. 't_test' / 'anova'). The bins
-    follow the user's width / reference (blank width defaults to (max - min) / 5 to one
-    significant figure), matching the descriptive module."""
+    plot to `result`, and one of the group means if they are asked for. `prefix` namespaces the
+    element keys (e.g. 't_test' / 'anova'). The bins follow the user's width / reference (blank
+    width defaults to (max - min) / 5 to one significant figure), matching the descriptive module."""
     width_value = _parse_positive_float(bin_width)
     reference_value = _parse_float_or_none(bin_reference)
     groupby_column = grouping_column
@@ -95,8 +123,13 @@ def add_group_distribution_plots(
         col_series = work[col].dropna()
         if col_series.empty:
             continue
+        groups = [work.loc[work[groupby_column] == groupby_value][col].dropna() for groupby_value in groupby_values]
+        if with_means and not is_true_ordinal:  # the codes of ordered answers have no mean
+            result.update_and_add_element(
+                create_means_plot(groups, groupby_values, col, groupby_column), f"{prefix} means_plot_{col}"
+            )
         box_plot = create_box_plot(
-            groups=[work.loc[work[groupby_column] == groupby_value][col].dropna() for groupby_value in groupby_values],
+            groups=groups,
             group_names=groupby_values,
             column=col,
             grouping_column=groupby_column,
@@ -107,7 +140,9 @@ def add_group_distribution_plots(
             result.set_warning(t("common.too_many_bars", column=col, bars=bars))
             result.update_and_add_element(box_plot, f"{prefix} box_plot_{col}")
             continue
-        x_all = _histogram_edges(col_series, width_value, reference_value)
+        # The axis of an ordinal column names each category at its own number.
+        reference = 0.0 if axis_tick_labels and reference_value is None else reference_value
+        x_all, is_centered = histogram_bins(col_series, width_value, reference)
         if x_all is None or len(x_all) < 2:
             continue
         x_vals = np.linspace(col_series.min(), col_series.max(), 500)
@@ -143,11 +178,8 @@ def add_group_distribution_plots(
             except (np.linalg.LinAlgError, ValueError):
                 result.set_warning(t("ttest.warning.kde_failed", col=col))
 
-            # Offset of this group's dodged bar from the bin center. Count the group on bins
-            # shifted by that offset so each bar is centered on the interval it was computed
-            # from, rather than dodged away from the shared bin center.
             offset = -bin_w / 2.0 + gap + width / 2.0 + i * (width + gap)
-            y, _ = np.histogram(series, bins=x_all + offset, density=True)
+            y = group_bar_heights(series, x_all, offset, is_centered)
             plots.append(
                 Bar(
                     x=centers + offset,

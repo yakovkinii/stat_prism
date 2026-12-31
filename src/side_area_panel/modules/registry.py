@@ -42,12 +42,12 @@ class ModuleRegistryItem:
     # load, edit and recompute, but they are hidden from the "create study" menus so new projects
     # cannot add them. Set False when a module is replaced by a successor (e.g. Bootstrap -> Monte Carlo).
     creatable: bool = True
+    group: int = None
 
 
 class ModuleRegistry(Enum):
-    # Order matters: it sets both the "add study" button order and (positionally) each
-    # module's settings-panel index. Modules are grouped so related ones sit together and
-    # share an icon, and the overall flow follows data manipulation -> analysis.
+    # Order matters: it is the order of the buttons in the "add study" menus. (Projects store the name of a
+    # module, not its place here.) `group` puts modules with a related purpose under one color in the menu.
     RAW_DATA = ModuleRegistryItem(
         display_name="Raw Data",
         icon_path="msc.database",
@@ -55,14 +55,118 @@ class ModuleRegistry(Enum):
     )
 
     # --- Data processing -------------------------------------------------------------
-    # Column editing (type / mapping / order / rename) -- shared icon.
+    # Columns as they are: their properties and order.
     PREPROCESS = ModuleRegistryItem(
-        display_name="Preprocess",
+        display_name="Column Properties",
         icon_path="mdi6.table-edit",
         module_type=ModuleType.DATA_PROCESSING,
+        group=0,
     )
 
-    # Retired in 1.4.0: Preprocess edits several columns at once and covers everything this did.
+    ARRANGE_COLUMNS = ModuleRegistryItem(
+        display_name="Reorder Columns",
+        icon_path="mdi6.sort",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=0,
+    )
+
+    # Which respondents there are.
+    MANUAL_ENTRY = ModuleRegistryItem(
+        display_name="Add Rows (manual)",
+        icon_path="mdi6.table-row-plus-after",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=1,
+    )
+
+    MONTE_CARLO = ModuleRegistryItem(
+        display_name="Monte Carlo",
+        icon_path="mdi6.dice-multiple-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=1,
+    )
+
+    FILTER = ModuleRegistryItem(
+        display_name="Filter",
+        icon_path="mdi6.filter-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=1,
+    )
+
+    RANDOM_SUBSAMPLES = ModuleRegistryItem(
+        display_name="Random Sub-samples",
+        icon_path="mdi6.dice-multiple-outline",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=1,
+    )
+
+    # New columns made from the answers.
+    CALCULATE_SCALE = ModuleRegistryItem(
+        display_name="Calculate Scale",
+        icon_path="mdi6.scale-balance",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=2,
+    )
+
+    ONE_HOT = ModuleRegistryItem(
+        display_name="One-Hot Encoding",
+        icon_path="mdi6.matrix",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=2,
+    )
+
+    SPLIT_MULTISELECT = ModuleRegistryItem(
+        display_name="Split Multi-Select",
+        icon_path="mdi6.matrix",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=2,
+    )
+
+    GROUP_VALUES = ModuleRegistryItem(
+        display_name="Group Values",
+        icon_path="mdi6.calculator",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=2,
+    )
+
+    # Problems in the data.
+    RESPONSE_QUALITY = ModuleRegistryItem(
+        display_name="Response Quality",
+        icon_path="mdi6.chart-scatter-plot",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=3,
+    )
+
+    OUTLIERS = ModuleRegistryItem(
+        display_name="Outliers",
+        icon_path="mdi6.chart-scatter-plot",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=3,
+    )
+
+    IMPUTE = ModuleRegistryItem(
+        display_name="Impute Missing",
+        icon_path="mdi6.bandage",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=3,
+    )
+
+    # Special columns.
+    FORMULA = ModuleRegistryItem(
+        display_name="Formula Column",
+        icon_path="mdi6.calculator",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=4,
+    )
+
+    SELECT_ID = ModuleRegistryItem(
+        display_name="Select ID Column",
+        icon_path="mdi6.key-variant",
+        module_type=ModuleType.DATA_PROCESSING,
+        group=4,
+    )
+
+    # Retired in 1.4.0, for old projects only: Column Properties covers the first three, Monte Carlo replaces
+    # Bootstrap.
     TRANSFORM = ModuleRegistryItem(
         display_name="Transform Column(s)",
         icon_path="mdi6.table-edit",
@@ -70,7 +174,6 @@ class ModuleRegistry(Enum):
         creatable=False,
     )
 
-    # Retired in 1.4.0: replaced by Rename in Preprocess.
     RENAME = ModuleRegistryItem(
         display_name="Rename Column(s)",
         icon_path="mdi6.table-edit",
@@ -78,14 +181,6 @@ class ModuleRegistry(Enum):
         creatable=False,
     )
 
-    # Scale construction -- shared icon.
-    CALCULATE_SCALE = ModuleRegistryItem(
-        display_name="Calculate Scale",
-        icon_path="mdi6.scale-balance",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Retired in 1.4.0: replaced by Invert in Preprocess.
     INVERT_SCALE = ModuleRegistryItem(
         display_name="Invert Scale",
         icon_path="mdi6.scale-balance",
@@ -93,68 +188,6 @@ class ModuleRegistry(Enum):
         creatable=False,
     )
 
-    ARRANGE_COLUMNS = ModuleRegistryItem(
-        display_name="Arrange Columns",
-        icon_path="mdi6.sort",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Derive a new column -- shared icon.
-    FORMULA = ModuleRegistryItem(
-        display_name="Formula Column",
-        icon_path="mdi6.calculator",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    GROUP_VALUES = ModuleRegistryItem(
-        display_name="Group Values",
-        icon_path="mdi6.calculator",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Expand a categorical column into indicator columns -- shared icon.
-    ONE_HOT = ModuleRegistryItem(
-        display_name="One-Hot Encoding",
-        icon_path="mdi6.matrix",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    SPLIT_MULTISELECT = ModuleRegistryItem(
-        display_name="Split Multi-Select",
-        icon_path="mdi6.matrix",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Row / missing-value cleaning.
-    FILTER = ModuleRegistryItem(
-        display_name="Filter",
-        icon_path="mdi6.filter-outline",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    IMPUTE = ModuleRegistryItem(
-        display_name="Impute Missing",
-        icon_path="mdi6.bandage",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Outlier detection -- per-column, within-group, and multivariate scopes in one study.
-    OUTLIERS = ModuleRegistryItem(
-        display_name="Outliers",
-        icon_path="mdi6.chart-scatter-plot",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Careless-response cleaning -- shares the outliers icon (also a row-removal step).
-    RESPONSE_QUALITY = ModuleRegistryItem(
-        display_name="Response Quality",
-        icon_path="mdi6.chart-scatter-plot",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Synthetic rows and groups.
-    # Retired in 1.4.0: replaced by the Monte Carlo module. Kept registered (loads/edits old saves)
-    # but hidden from the create menu via creatable=False.
     BOOTSTRAP = ModuleRegistryItem(
         display_name="Bootstrap Sensitivity",
         icon_path="mdi6.dice-multiple-outline",
@@ -162,108 +195,94 @@ class ModuleRegistry(Enum):
         creatable=False,
     )
 
-    MONTE_CARLO = ModuleRegistryItem(
-        display_name="Monte Carlo",
-        icon_path="mdi6.dice-multiple-outline",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    MANUAL_ENTRY = ModuleRegistryItem(
-        display_name="Add Rows (manual)",
-        icon_path="mdi6.table-row-plus-after",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
     # --- Data analysis ---------------------------------------------------------------
-    # Describe.
+    # Describe the answers.
     DESCRIPTIVE = ModuleRegistryItem(
         display_name="Descriptive Statistics",
         icon_path="ph.note",
+        group=0,
     )
 
     MULTIPLE_RESPONSE = ModuleRegistryItem(
         display_name="Multiple Response",
         icon_path="mdi6.format-list-checks",
+        group=0,
     )
 
-    # Association between two variables -- shared icon.
-    CONTINGENCY = ModuleRegistryItem(
-        display_name="Contingency Table",
-        icon_path="msc.link",
+    ROSE_PLOT = ModuleRegistryItem(
+        display_name="Rose Plot",
+        icon_path="mdi6.radar",
+        group=0,
     )
 
-    CORRELATION = ModuleRegistryItem(
-        display_name="Correlation",
-        icon_path="msc.link",
-    )
-
-    # Group comparison -- shared icon.
+    # Compare groups or conditions.
     MEAN_COMPARISON = ModuleRegistryItem(
         display_name="T-test/ANOVA",
         icon_path="ph.scales",
+        group=1,
     )
 
     PAIRED = ModuleRegistryItem(
         display_name="Paired T-test/ANOVA",
         icon_path="ph.scales",
+        group=1,
     )
 
-    # Prediction / modelling.
+    # Relationships between variables.
+    CONTINGENCY = ModuleRegistryItem(
+        display_name="Contingency Table",
+        icon_path="msc.link",
+        group=2,
+    )
+
+    CORRELATION = ModuleRegistryItem(
+        display_name="Correlation",
+        icon_path="msc.link",
+        group=2,
+    )
+
     REGRESSION = ModuleRegistryItem(
         display_name="Regression",
         icon_path="mdi6.chart-bell-curve-cumulative",
+        group=2,
     )
 
-    # Scales & latent structure (EFA / CFA share an icon).
+    # Scales and latent structure.
     RELIABILITY = ModuleRegistryItem(
         display_name="Reliability",
         icon_path="mdi6.check-decagram",
+        group=3,
     )
 
     FACTOR_ANALYSIS = ModuleRegistryItem(
         display_name="Exploratory Factor Analysis",
         icon_path="mdi6.chart-bubble",
+        group=3,
     )
 
     CFA = ModuleRegistryItem(
         display_name="Confirmatory Factor Analysis",
         icon_path="mdi6.chart-bubble",
+        group=3,
     )
 
     SEM = ModuleRegistryItem(
         display_name="Structural Equation Model",
         icon_path="mdi6.chart-bubble",
+        group=3,
     )
 
-    # Segmentation.
     CLUSTER_ANALYSIS = ModuleRegistryItem(
         display_name="Cluster Analysis",
         icon_path="mdi6.scatter-plot-outline",
+        group=3,
     )
 
     # Study planning.
     POWER_ANALYSIS = ModuleRegistryItem(
         display_name="Power Analysis",
         icon_path="mdi6.calculator-variant-outline",
-    )
-
-    RANDOM_SUBSAMPLES = ModuleRegistryItem(
-        display_name="Random Sub-samples",
-        icon_path="mdi6.dice-multiple-outline",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Rarely needed (an ID column is added on import), so last among the data-processing steps.
-    SELECT_ID = ModuleRegistryItem(
-        display_name="Select ID Column",
-        icon_path="mdi6.key-variant",
-        module_type=ModuleType.DATA_PROCESSING,
-    )
-
-    # Visualisation.
-    ROSE_PLOT = ModuleRegistryItem(
-        display_name="Rose Plot",
-        icon_path="mdi6.radar",
+        group=4,
     )
 
     @property

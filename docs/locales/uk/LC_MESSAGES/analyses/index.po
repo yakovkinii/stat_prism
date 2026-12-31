@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StatPrism 1.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:33+0100\n"
+"POT-Creation-Date: 2026-12-30 23:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -19,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:1
+#: ../../analyses/index.md:1
 msgid "Analyzing data"
 msgstr "Аналіз даних"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:3
+#: ../../analyses/index.md:3
 msgid ""
 "Each analysis is a module you configure in the settings panel on the "
 "right; its results appear as a card in the large area on the left. You "
@@ -36,153 +36,153 @@ msgstr ""
 "найновіші дані) та **колонки** для аналізу. Лише Power Analysis не "
 "потребує даних."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:8
+#: ../../analyses/index.md:8
 msgid "Pick the analysis that matches your question:"
 msgstr "Виберіть аналіз, що відповідає вашому запитанню:"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "You want to…"
 msgstr "Ви хочете…"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Use"
 msgstr "Використати"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Summarize variables (means, spread, distributions)"
 msgstr "Підсумувати змінні (середні, розкид, розподіли)"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`descriptive`"
 msgstr "{doc}`descriptive`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Measure how two+ variables move together"
 msgstr "Виміряти, як дві чи більше змінні змінюються разом"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`correlation`"
 msgstr "{doc}`correlation`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Compare a measure across independent groups"
 msgstr "Порівняти показник між незалежними групами"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`mean-comparison`"
 msgstr "{doc}`mean-comparison`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Compare conditions measured on the same people"
 msgstr "Порівняти умови, виміряні на тих самих людях"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`paired`"
 msgstr "{doc}`paired`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Relate two categorical variables"
 msgstr "Пов'язати дві категоріальні змінні"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`contingency`"
 msgstr "{doc}`contingency`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Predict an outcome from one or more variables"
 msgstr "Передбачити залежну змінну на основі однієї чи кількох змінних"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`regression`"
 msgstr "{doc}`regression`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Check the internal consistency of a scale"
 msgstr "Перевірити внутрішню узгодженість шкали"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`reliability`"
 msgstr "{doc}`reliability`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Discover the underlying factors behind a set of items"
 msgstr "Виявити приховані фактори, що стоять за набором пунктів"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`exploratory-factor-analysis`"
 msgstr "{doc}`exploratory-factor-analysis`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Test a hypothesized factor structure"
 msgstr "Перевірити гіпотетичну факторну структуру"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`confirmatory-factor-analysis`"
 msgstr "{doc}`confirmatory-factor-analysis`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Fit a custom structural equation model"
 msgstr "Побудувати власну модель структурного моделювання (SEM)"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`sem`"
 msgstr "{doc}`sem`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Group respondents into clusters"
 msgstr "Згрупувати респондентів у кластери"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`cluster`"
 msgstr "{doc}`cluster`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Plan a sample size or check statistical power"
 msgstr "Спланувати обсяг вибірки або перевірити статистичну потужність"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`power-analysis`"
 msgstr "{doc}`power-analysis`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Summarize a \"select all that apply\" question"
 msgstr "Підсумувати запитання типу \"виберіть усі підхожі варіанти\""
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`multiple-response`"
 msgstr "{doc}`multiple-response`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 msgid "Compare many variables on one radial chart"
 msgstr "Порівняти багато змінних на одній радіальній діаграмі"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md
+#: ../../analyses/index.md
 #, python-brace-format
 msgid "{doc}`rose-plot`"
 msgstr "{doc}`rose-plot`"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:47
+#: ../../analyses/index.md:47
 msgid "Common options"
 msgstr "Загальні параметри"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:49
+#: ../../analyses/index.md:49
 msgid "Most analyses share several common options:"
 msgstr "Більшість аналізів мають кілька спільних параметрів:"
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:51
+#: ../../analyses/index.md:51
 msgid ""
 "**Verbal indicators**: adds in-table verbal columns (e.g. whether a "
 "result is statistically significant)."
@@ -190,7 +190,7 @@ msgstr ""
 "**Verbal indicators**: додає словесні колонки в таблицю (наприклад, чи є "
 "результат статистично значущим)."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:53
+#: ../../analyses/index.md:53
 msgid ""
 "**Verbal report**: a dropdown for how much plain-language prose to write,"
 " from least to most: **None** (no prose), **Headline** (one sentence "
@@ -240,16 +240,16 @@ msgstr ""
 "один тест – дві змінні, одна незалежна змінна, – звіт просто повідомляє "
 "його результат."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:69
+#: ../../analyses/index.md:69
 msgid ""
-"**Number columns**: replaces long variable names with numbered references"
-" in big tables and adds a legend, keeping wide tables readable."
+"**Number variables**: replaces long variable names with numbered "
+"references in big tables and adds a legend, keeping wide tables readable."
 msgstr ""
-"**Number columns**: замінює довгі назви змінних на пронумеровані "
+"**Number variables**: замінює довгі назви змінних на пронумеровані "
 "посилання у великих таблицях і додає легенду, зберігаючи широкі таблиці "
 "читабельними."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:71
+#: ../../analyses/index.md:71
 msgid ""
 "**Plots**: optional figures (histograms, box plots, heatmaps, scatter "
 "plots, …). Plots embed directly in copied/exported output. Where a plot "
@@ -262,7 +262,7 @@ msgstr ""
 "змінні** (категоріальна вісь або heatmap), відповідність номер→назва "
 "розписується як підпис під рисунком."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:75
+#: ../../analyses/index.md:75
 msgid ""
 "**Confidence intervals / effect sizes**: where applicable, reported "
 "alongside the test."
@@ -270,7 +270,7 @@ msgstr ""
 "**Довірчі інтервали / розміри ефектів**: де це доречно, наводяться поряд "
 "із тестом."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:76
+#: ../../analyses/index.md:76
 #, python-brace-format
 msgid ""
 "**Inline filters**: a per-analysis filter, added with the **Add an inline"
@@ -302,7 +302,7 @@ msgstr ""
 "фільтра згодом зникає, рядок обводиться червоним, і аналіз зупиняється з "
 "помилкою, доки ви не виправите або не видалите його."
 
-#: ../../../../../../../../../../pc/stat_prism/docs/analyses/index.md:87
+#: ../../analyses/index.md:87
 #, python-brace-format
 msgid "Every result can be copied or exported – see {doc}`../results-and-export`."
 msgstr ""

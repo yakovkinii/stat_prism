@@ -22,10 +22,17 @@ means "no change" – the items keep their existing color tags rather than being
 field. They are inverted (new value = reference − value, where the reference is
 *max + min* over their pooled values, or a **Manual** override you can **Preview**) and then
 aggregated together with the normal questions. If a manual reference puts the inverted answers
-outside the range of the answers, the step shows a note. With **Replace these columns with
-inverted** on (default), those source columns are written back inverted and renamed
-`… (inverted)` – unless the questions are **auto-renamed**, in which case they take the
-`<scale> Q1`, `<scale> Q2` … names instead.
+outside the range of the answers, the step shows a note.
+
+- **Save inverted** (on by default) writes the inverted questions to the data. Turned off, they are used
+  only for the scale.
+- **Keep original** (on by default) adds them as new columns next to the originals. Turned off, they
+  replace the originals.
+- **Suffix of inverted questions** is added to their names, `(inverted)` by default. Questions that are
+  **auto-renamed** take the `<scale> Q1`, `<scale> Q2` … names instead.
+
+If several scales invert the same question with **different references**, give these scales different
+suffixes. With the same suffix the step shows an error and changes nothing.
 
 **Missing values** controls respondents who skipped some items:
 

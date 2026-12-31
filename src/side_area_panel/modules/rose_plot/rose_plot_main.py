@@ -16,7 +16,9 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import html
 import logging
+import math
 
 import pandas as pd
 
@@ -62,16 +64,18 @@ def _default_decimals(df, columns) -> str:
     return str(raw + 1) if raw <= 3 else "Off"
 
 
-def _parse_scale(text, auto: float) -> float:
-    if text is None:
-        return auto
-    stripped = str(text).strip().lower()
-    if stripped in ("", "auto"):
+def _parse_scale(text, auto: float, result) -> float:
+    entered = "" if text is None else str(text).strip()
+    if entered.lower() in ("", "auto"):
         return auto
     try:
-        return float(stripped)
+        value = float(entered.replace(",", "."))
     except ValueError:
-        return auto
+        value = math.nan
+    if math.isfinite(value):
+        return value
+    result.set_note(t("rose.note.scale_number", text=html.escape(entered)))
+    return auto
 
 
 @log_function
@@ -97,8 +101,11 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
 
     values = []
     kept = []
+    not_numeric = []
     for column in columns:
         series = pd.to_numeric(df[column], errors="coerce").dropna()
+        if len(series) < df[column].notna().sum():
+            not_numeric.append(html.escape(str(column)))
         if series.empty:
             continue
         if aggregator == "Sum":
@@ -112,12 +119,18 @@ def recalculate_rose_plot_study(elements, result: RosePlotResult, update) -> Ros
     if not kept:
         return _fail(result, t("rose.error.no_values"))
 
+    if not_numeric:
+        result.set_note(t("rose.note.not_numeric", columns=", ".join(not_numeric)))
+
     update(50)
 
-    scale_min = _parse_scale(cfg.scale_min, _auto_min(values))
-    scale_max = _parse_scale(cfg.scale_max, _auto_max(values))
+    scale_min = _parse_scale(cfg.scale_min, _auto_min(values), result)
+    scale_max = _parse_scale(cfg.scale_max, _auto_max(values), result)
     if scale_max <= scale_min:
-        scale_max = scale_min + (abs(scale_min) if scale_min else 1.0)
+        result.set_note(t("rose.note.scale_order"))
+        scale_min, scale_max = _auto_min(values), _auto_max(values)
+        if scale_max <= scale_min:  # all values are zero
+            scale_max = scale_min + 1.0
 
     plot = PlotV2(
         items=[

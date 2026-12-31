@@ -26,6 +26,12 @@ class BaseResultElement:
     # drops it so it is never serialized.
     numeric_supplement = None
 
+    # Whether the element keeps the look it had in version 1.4.0 (see PlotV2.use_classic_look).
+    is_classic = False
+
+    def use_classic_look(self):
+        """Called for the elements of a project that was saved before version 1.4.1."""
+
     def get_html(self):
         return ...
 
@@ -35,6 +41,8 @@ class BaseResultElement:
 
     def apply_stored_settings(self, values: dict):
         """Give the element the settings a project file has for it."""
+        if values.get("is_classic"):
+            self.use_classic_look()
         settings = self.named_settings()
         for name, value in name_series_settings(values, self.series_class_names()).items():
             if name in settings:  # a setting that no longer exists is dropped

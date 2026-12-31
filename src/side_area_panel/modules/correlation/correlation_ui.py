@@ -25,8 +25,15 @@ from src.side_area_panel.iispwac.iispwac_combobox import IISPWACComboBox
 from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
 from src.side_area_panel.modules.base.base import BaseModulePanel
-from src.side_area_panel.modules.common.prose import PROSE_LABEL, PROSE_LEVELS
-from src.side_area_panel.modules.correlation.correlation_result import CORRELATION_TYPE_MAP
+from src.side_area_panel.modules.common.prose import PROSE_LABEL, PROSE_LEVELS, ProseDetail
+from src.side_area_panel.modules.correlation.correlation_result import CORRELATION_TYPE_MAP, CorrelationType
+
+
+def _has_confidence_intervals(kwargs) -> bool:
+    """A compact table has no room for the intervals: then only the written report shows them."""
+    kind = CORRELATION_TYPE_MAP.get(kwargs.get("correlation_type"))
+    shown = not kwargs.get("compact") or kwargs.get("interpretation") != ProseDetail.NONE.value
+    return shown and kind in (None, CorrelationType.PEARSON, CorrelationType.SPEARMAN)
 
 
 class Elements(ItemInSidePanelWithAutoConfigHolder):
@@ -58,8 +65,12 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     )
     compact = IISPWACCheckBox(label_text="Compact table", default_state=False)
     interpretation = IISPWACComboBox(label_text=PROSE_LABEL, items=PROSE_LEVELS)
-    number_columns = IISPWACCheckBox(label_text="Number columns in tables", default_state=False)
-    confidence_intervals = IISPWACCheckBox(label_text="95% confidence intervals", default_state=False)
+    number_columns = IISPWACCheckBox(label_text="Number variables in tables", default_state=False)
+    confidence_intervals = IISPWACCheckBox(
+        label_text="95% confidence intervals",
+        default_state=False,
+        visible_when=_has_confidence_intervals,
+    )
     p_adjust = IISPWACComboBox(label_text="p-value correction: ", items=["None", "Holm", "FDR (BH)"])
     generate_heatmap = IISPWACCheckBox(label_text="Heatmap", default_state=False)
     generate_plots = IISPWACCheckBox(label_text="Pairwise plots", default_state=False)

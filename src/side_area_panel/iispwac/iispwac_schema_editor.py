@@ -16,27 +16,25 @@
 #  StatPrism.  If not, see <https://www.gnu.org/licenses/>.
 
 
-import qtawesome as qta
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QPlainTextEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QPushButton, QSizePolicy
 
-from src.common.constant import ColumnType, column_text_color
+from src.common.constant import ColumnType
 from src.data.data import infer_ordinal_order
 from src.data.data_manager import DATA_MANAGER
-from src.pyside_ext.controls import ElidedLabel, style_frame
+from src.pyside_ext.controls import ElidedLabel, flat_button
 from src.pyside_ext.elements.utility.primitive_elements import NoScrollComboBox
 from src.pyside_ext.markup import css
 from src.pyside_ext.overlay_popup import OverlayPopup
 from src.pyside_ext.styling import Style
 from src.pyside_ext.unique_qss import set_stylesheet
 from src.pyside_ext.value_popups import popup_content
-from src.side_area_panel.blueprint.element import ItemInSidePanelWithAutoConfig
+from src.side_area_panel.iispwac.column_list_editor import ColumnListEditor, tooltip_css
 
-# Schema editor: one card per existing column with a read-only name, a single dropdown choosing how
-# the Add-Respondent step should collect future entries (Integer / Decimal / free text / free text
-# with suggestions / a fixed choice set), and -- for a choice column -- a popup to enter the legal
-# answers. "Copy from above / below" propagate a setting to a neighbour. The schema never edits the
-# data; it only produces a list of {name, mode, values} specs read by the sibling Add-Rows element.
-# Columns are not renamed, recoloured, added or removed here (the data defines them).
+# Schema editor: chooses for every column how the Add-Respondent step collects future entries (Integer /
+# Decimal / free text / free text with suggestions / a fixed choice set), and -- for the last two -- the
+# suggested or legal answers. It has the list of columns of Column Properties, so several can be set at once.
+# The schema never edits the data; it only produces a list of {name, mode, values} specs read by the sibling
+# Add-Rows element. Columns are not renamed, recoloured, added or removed here (the data defines them).
 
 _OPT_INT = "Integer"
 _OPT_FLOAT = "Decimal"
@@ -47,8 +45,19 @@ _TYPE_OPTIONS = [_OPT_INT, _OPT_FLOAT, _OPT_FREE, _OPT_HINTS, _OPT_CHOICE]
 _OPTION_TO_MODE = {_OPT_INT: "int", _OPT_FLOAT: "float", _OPT_FREE: "free", _OPT_HINTS: "hints", _OPT_CHOICE: "choice"}
 _MODE_TO_OPTION = {mode: option for option, mode in _OPTION_TO_MODE.items()}
 _VALID_MODES = ("int", "float", "free", "hints", "choice")
-_COPY_UP = "\u2191"
-_COPY_DOWN = "\u2193"
+_BADGES = {"int": "Integer", "float": "Decimal", "free": "Text", "hints": "Hints", "choice": "Choice"}
+_LIST_MODES = {  # modes with a list of answers -> (button text, its tooltip when empty, title and hint of the popup)
+    "choice": (
+        "Allowed values",
+        "The legal answers (become the buttons when adding rows)",
+        "One answer per line, in the order of the buttons.",
+    ),
+    "hints": (
+        "Hints",
+        "Answers to suggest, besides those of earlier respondents",
+        "One hint per line. The answers of earlier respondents are suggested as well.",
+    ),
+}
 
 
 def _legacy_mode(spec):
@@ -74,80 +83,61 @@ def _infer(col):
     return {"name": col.column_name, "mode": "choice", "values": distinct}
 
 
-class IISPWACSchemaEditor(ItemInSidePanelWithAutoConfig):
+class IISPWACSchemaEditor(ColumnListEditor):
     def __init__(self):
         super().__init__()
-        self.specs = []  # list of {name, mode, values (list[str])}
-        self.cards = []  # per-column widget bundles, parallel to specs
-        self._alert_names = set()
+        self.specs = {}  # column name -> {name, mode, values (list[str])}
+        self._types = {}  # column name -> its ColumnType in the data (the icon)
+        self._colors = {}  # column name -> its color tag in the data
+        self._inverted = set()  # names of the columns marked as inverted
         self._built_signature = None
         self._result_id = None
         self._data_label = "Auto"
-        self._suppress = False
-        self._colors = {}  # column_name -> colour tag from the data (shown behind the name)
-
-    def post_init(self, name, parent_widget):
-        self.name = name
-        self.widget = QWidget(parent_widget)
-        self.layout = QVBoxLayout(self.widget)
-        self.layout.setContentsMargins(0, 0, 0, 0)
-        self.layout.setSpacing(6)
 
     def configure(self, **kwargs):
-        data_label = kwargs.get("data_source") or "Auto"
-        result_id = kwargs["result_id"]
-        self._result_id = result_id
-        self._data_label = data_label
-        saved = kwargs.get(self.name)
-
-        # Always read the incoming columns: the schema mirrors them one-to-one (it configures
-        # existing columns, never renames/adds/removes). Reconciling here keeps every spec aligned
-        # with a real column by name, so a saved spec that has drifted (a column renamed/removed
-        # upstream) can never leave a column unconfigured -- which previously showed as "no colour"
-        # and the Add-Respondent step falling back to the wrong control.
-        try:
-            data = DATA_MANAGER.get_data_from_data_label(data_label=data_label, current_result_id=result_id)
-            columns = [c for c in data.get_all_columns_as_column_types() if c.column_type != ColumnType.ID]
-        except Exception:
-            columns = []
-        self._colors = {c.column_name: (c.color if isinstance(c.color, str) and c.color else None) for c in columns}
-
-        shown = self.specs
+        self._result_id = kwargs["result_id"]
+        self._data_label = kwargs.get("data_source") or "Auto"
+        saved = [self._normalize(spec) for spec in kwargs.get(self.name) or [] if isinstance(spec, dict)]
         saved_by_name = {}
-        for spec in saved or []:
-            if isinstance(spec, dict):
-                norm = self._normalize(spec)
-                if norm["name"]:
-                    saved_by_name.setdefault(norm["name"], norm)
+        for spec in saved:
+            if spec["name"]:
+                saved_by_name.setdefault(spec["name"], spec)
 
+        # Always read the incoming columns: the schema mirrors them one-to-one, matched by the exact name.
+        # Without data to mirror (e.g. the source is not available yet), keep whatever was saved.
+        columns = self._read_columns()
+        shown = self.specs
         if columns:
-            # One spec per current column, in column order, carrying the column's exact name. Reuse
-            # the saved setting matched by that exact name, else seed a default from the column.
-            self.specs = [saved_by_name.get(col.column_name) or self._seed(col) for col in columns]
+            self.specs = {c.column_name: saved_by_name.get(c.column_name) or self._seed(c) for c in columns}
         else:
-            # No data to mirror (e.g. source not yet available): keep whatever was saved.
-            self.specs = [self._normalize(spec) for spec in saved or [] if isinstance(spec, dict)]
+            self.specs = saved_by_name
+        self._types = {c.column_name: c.column_type for c in columns}
+        self._colors = {c.column_name: c.color for c in columns if isinstance(c.color, str) and c.color}
+        self._inverted = {c.column_name for c in columns if c.inverted}
+        self.order = list(self.specs)
+        self.selection = [name for name in self.selection if name in self.specs]
 
-        # Only rebuild the cards when they show something else (other columns, or an edit was undone). An
-        # edit made here updates its widgets in place, so the combo being used is never destroyed mid-signal.
-        signature = (result_id, tuple(spec["name"] for spec in self.specs))
-        if signature != self._built_signature or self.specs != [self._normalize(spec) for spec in shown]:
+        signature = (self._result_id, tuple(self.order))
+        if signature != self._built_signature:
             self._built_signature = signature
             self._rebuild()
+            return
+        self._refresh_list()
+        # An edit made here has already updated the controls; they only change when it is undone.
+        if self.specs != shown:
+            self._refresh_inspector()
+        else:
+            self._fit_list_height()  # the list of respondents above may have changed
 
     def get_kwargs(self):
-        return {self.name: [self._normalize(spec) for spec in self.specs]}
+        return {self.name: [self._normalize(self.specs[name]) for name in self.order]}
 
-    def set_alert(self, names):
-        self._alert_names = set(names or [])
-        for index in range(len(self.cards)):
-            self._style_card(index)
-
-    def clear_alert(self):
-        if self._alert_names:
-            self._alert_names = set()
-            for index in range(len(self.cards)):
-                self._style_card(index)
+    def _read_columns(self):
+        try:
+            data = DATA_MANAGER.get_data_from_data_label(data_label=self._data_label, current_result_id=self._result_id)
+            return [c for c in data.get_all_columns_as_column_types() if c.column_type != ColumnType.ID]
+        except Exception:
+            return []
 
     # -------------------------------------------------------------- spec helpers
     @staticmethod
@@ -169,206 +159,133 @@ class IISPWACSchemaEditor(ItemInSidePanelWithAutoConfig):
             return {"name": col.column_name, "mode": col.entry_mode, "values": values}
         return _infer(col)
 
-    def _changed(self):
-        if not self._suppress:
-            self.on_recalculate()
-
-    def _clear_layout(self, layout):
-        while layout.count():
-            item = layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()  # deleteLater is async; until then it would paint over the new controls
-                widget.deleteLater()
-            elif item.layout() is not None:
-                self._clear_layout(item.layout())
-
-    # -------------------------------------------------------------- build
-    def _rebuild(self):
-        self._clear_layout(self.layout)
-        self.cards = []
-
+    # -------------------------------------------------------------- list
+    def _build_top(self):
         infer = QPushButton("Auto-infer from data", self.widget)
         infer.setToolTip("Guess every column again from the incoming data, replacing your changes")
         infer.clicked.connect(self._auto_infer)
         self.layout.addWidget(infer)
 
-        for index, spec in enumerate(self.specs):
-            self.layout.addWidget(self._card(index, spec))
-
     def _auto_infer(self):
         """Guess every column again from the incoming data, replacing what was set by hand."""
-        try:
-            data = DATA_MANAGER.get_data_from_data_label(data_label=self._data_label, current_result_id=self._result_id)
-            columns = data.get_all_columns_as_column_types()
-        except Exception:
-            return
-        self.specs = [_infer(col) for col in columns if col.column_type != ColumnType.ID]
-        self._built_signature = (self._result_id, tuple(spec["name"] for spec in self.specs))
-        self._rebuild()
-        self._changed()
+        columns = self._read_columns()
+        if columns:
+            self.specs = {column.column_name: _infer(column) for column in columns}
+            self._after_change()
 
-    def _card(self, index, spec):
-        card = QFrame(self.widget)
-        style_frame(card)
-        box = QVBoxLayout(card)
-        box.setContentsMargins(6, 6, 6, 6)
-        box.setSpacing(6)
+    def _row_look(self, name):
+        spec = self.specs[name]
+        badge = _BADGES[spec["mode"]]
+        if spec["mode"] in _LIST_MODES:
+            badge += f" ({len(spec['values'])})"  # a block of questions can be checked for the same set at a glance
+        return {
+            "type": self._types.get(name, ColumnType.NOMINAL),
+            "inverted": name in self._inverted,
+            "color": self._colors.get(name),
+            "text": name,
+            "tooltip": "\n".join([name, _MODE_TO_OPTION[spec["mode"]], *self._listed(spec)]),
+            "bold": False,
+            "strike": False,
+            "badges": [(None, badge)],
+        }
 
-        # Header: read-only name (not renamed here), copy-from-above, copy-from-below.
-        header = QHBoxLayout()
-        name_label = ElidedLabel(spec["name"], card, padding=5)
-        name_label.setToolTip(spec["name"])  # full name on hover (it may be clipped)
-        name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        color = self._colors.get(spec["name"])
-        if color:
-            # Paint the column's colour tag behind the name, so groups (e.g. a questionnaire block)
-            # are easy to tell apart and you can see where one ends.
-            set_stylesheet(
-                name_label,
-                css(
-                    background=color,
-                    color=column_text_color(color),
-                    border="none",
-                    border_radius="3px",
-                    padding="1px 5px",
-                ),
-            )
-        else:
-            set_stylesheet(name_label, css(border="none"))
-        header.addWidget(name_label, 1)
-
-        copy_up = QPushButton(_COPY_UP, card)
-        copy_up.setFixedSize(26, 24)
-        if index == 0:
-            copy_up.setEnabled(False)
-            copy_up.setToolTip("No column above to copy from")
-        else:
-            copy_up.setToolTip("Copy this setting from the column above")
-            copy_up.clicked.connect(lambda _c=False, i=index: self._copy_from(i, i - 1))
-        header.addWidget(copy_up)
-
-        copy_down = QPushButton(_COPY_DOWN, card)
-        copy_down.setFixedSize(26, 24)
-        if index == len(self.specs) - 1:
-            copy_down.setEnabled(False)
-            copy_down.setToolTip("No column below to copy from")
-        else:
-            copy_down.setToolTip("Copy this setting from the column below")
-            copy_down.clicked.connect(lambda _c=False, i=index: self._copy_from(i, i + 1))
-        header.addWidget(copy_down)
-
-        fill_down = QPushButton(card)
-        fill_down.setIcon(qta.icon("mdi6.chevron-double-down", color=str(Style.Color.Text)))
-        fill_down.setFixedSize(26, 24)
-        fill_down.setToolTip("Use this setting for all columns below")
-        fill_down.setEnabled(index < len(self.specs) - 1)
-        fill_down.clicked.connect(lambda _c=False, i=index: self._fill_down(i))
-        header.addWidget(fill_down)
-        box.addLayout(header)
-
-        # Body: the input-type dropdown + the allowed-values popup button (choice columns only).
-        body = QHBoxLayout()
-        type_combo = NoScrollComboBox(card)
-        type_combo.addItems(_TYPE_OPTIONS)
-        type_combo.setCurrentText(_MODE_TO_OPTION.get(spec["mode"], _OPT_FREE))
-        type_combo.currentTextChanged.connect(lambda text, i=index: self._on_type(i, text))
-        body.addWidget(type_combo, 1)
-
-        allowed_button = QPushButton("Allowed values...", card)
-        allowed_button.clicked.connect(lambda _c=False, i=index: self._open_values(i))
-        body.addWidget(allowed_button, 1)
-        box.addLayout(body)
-
-        self.cards.append(
-            {"card": card, "name_label": name_label, "type_combo": type_combo, "allowed_button": allowed_button}
-        )
-        self._style_allowed(index)
-        return card
-
-    # -------------------------------------------------------------- styling
     @staticmethod
-    def _set_bold(widget, bold):
-        font = widget.font()
-        font.setBold(bold)
-        widget.setFont(font)
+    def _listed(spec):
+        return [", ".join(spec["values"])] if spec["mode"] in _LIST_MODES and spec["values"] else []
 
-    def _style_card(self, index):
-        style_frame(self.cards[index]["card"], alert=self.specs[index]["name"] in self._alert_names)
-
-    def _style_allowed(self, index):
-        spec = self.specs[index]
-        button = self.cards[index]["allowed_button"]
-        is_choice = spec["mode"] == "choice"
-        count = len(spec["values"])
-        # Show the number of values so a block of questions can be checked for the same set at a glance.
-        button.setText(f"Allowed values ({count})..." if (is_choice and count) else "Allowed values...")
-        button.setVisible(is_choice)
-        if is_choice and count:
-            button.setToolTip(", ".join(spec["values"]))  # the full value set on hover
+    # -------------------------------------------------------------- inspector
+    def _fill_inspector(self, sel):
+        header = QHBoxLayout()
+        header.setSpacing(6)
+        if len(sel) > 1:
+            title = self._selection_title(sel)
         else:
-            button.setToolTip("The legal answers (become the buttons when adding rows)")
-        self._set_bold(button, is_choice and count > 0)
+            title = ElidedLabel(sel[0], self.inspector)
+            title.setToolTip(sel[0])
+            title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            set_stylesheet(title, css(border="none", font_size=Style.FontSize.regular), tooltip_css())
+        header.addWidget(title, 1)
+        self._add_copy_paste(header, sel)
+        self.inspector_layout.addLayout(header)
 
-    # -------------------------------------------------------------- edits (no rebuild)
-    def _on_type(self, index, option):
-        if self._suppress:
+        modes = {self.specs[name]["mode"] for name in sel}
+        type_combo = NoScrollComboBox(self.inspector)
+        type_combo.addItems(_TYPE_OPTIONS)
+        self._show_common_value(type_combo, {_MODE_TO_OPTION[mode] for mode in modes})
+        type_combo.currentTextChanged.connect(self._apply_type)
+        self._add_field_row(self.inspector_layout, "Answer", type_combo)
+
+        if len(modes) == 1 and modes <= set(_LIST_MODES):
+            text, tooltip, _hint = _LIST_MODES[next(iter(modes))]
+            values = self._common_values(sel)
+            count = " (mixed)" if values is None else f" ({len(values)})" if values else ""
+            button = flat_button(
+                f"{text}{count}...",
+                self.inspector,
+                active=values != [],
+                tooltip=", ".join(values) if values else tooltip,
+            )
+            button.clicked.connect(lambda _=False: self._open_values(list(self.selection)))
+            self.inspector_layout.addWidget(button)
+
+    def _common_values(self, names):
+        """The list of answers the columns share; None when their lists differ."""
+        first = self.specs[names[0]]["values"]
+        return first if all(self.specs[name]["values"] == first for name in names) else None
+
+    # -------------------------------------------------------------- edits (applied to the selection)
+    def _after_change(self):
+        self._refresh_list()
+        self._refresh_inspector()
+        self.on_recalculate()
+
+    def _apply_type(self, option):
+        if self._suppress or option not in _OPTION_TO_MODE:
             return
-        self.specs[index]["mode"] = _OPTION_TO_MODE.get(option, "free")
-        self._style_allowed(index)
-        self._changed()
+        for name in self.selection:
+            self.specs[name]["mode"] = _OPTION_TO_MODE[option]
+        self._after_change()
 
-    def _copy_from(self, index, source_index):
-        if not (0 <= source_index < len(self.specs)) or source_index == index:
-            return
-        self._copy_setting(index, source_index)
-        self._changed()
+    def _copy_settings(self, name):
+        self._copied = self._normalize(self.specs[name])
+        self._refresh_inspector()  # there is something to paste now
 
-    def _fill_down(self, index):
-        for below in range(index + 1, len(self.specs)):
-            self._copy_setting(below, index)
-        self._changed()
+    def _paste_settings(self):
+        for name in self.selection:
+            self.specs[name] = {**self._normalize(self._copied), "name": name}
+        self._after_change()
 
-    def _copy_setting(self, index, source_index):
-        source = self.specs[source_index]
-        current = self.specs[index]
-        current["mode"] = source["mode"]
-        current["values"] = list(source["values"])
+    def _set_values(self, names, text):
+        """Give the columns the answers typed one per line."""
+        values = list(dict.fromkeys(line.strip() for line in text.splitlines() if line.strip()))
+        for name in names:
+            self.specs[name]["values"] = list(values)
+        self._after_change()
 
-        card = self.cards[index]
-        self._suppress = True
-        card["type_combo"].setCurrentText(_MODE_TO_OPTION.get(current["mode"], _OPT_FREE))
-        self._suppress = False
-        self._style_allowed(index)
-
-    def _open_values(self, index):
-        spec = self.specs[index]
-        content, outer = popup_content(
-            f"Allowed values: {spec['name']}", "One answer per line, in the order of the buttons."
-        )
+    def _open_values(self, names):
+        title, _tooltip, hint = _LIST_MODES[self.specs[names[0]]["mode"]]
+        values = self._common_values(names)
+        if values is None:
+            hint += " The selected columns have different lists; what you enter replaces them all."
+        what = names[0] if len(names) == 1 else f"{len(names)} columns"
+        content, outer = popup_content(f"{title}: {what}", hint)
         content.setFixedWidth(360)
 
         editor = QPlainTextEdit(content)
-        editor.setPlainText("\n".join(spec["values"]))
+        editor.setPlainText("\n".join(values or []))
         editor.setMinimumHeight(200)
         outer.addWidget(editor)
+        initial = editor.toPlainText()
 
         def on_close():
-            values = []
-            for line in editor.toPlainText().splitlines():
-                text = line.strip()
-                if text != "" and text not in values:
-                    values.append(text)
-            spec["values"] = values
-            self._style_allowed(index)
-            self._changed()
+            if editor.toPlainText() != initial:  # different lists stay different unless a new one is entered
+                self._set_values(names, editor.toPlainText())
 
-        initial = editor.toPlainText()
         OverlayPopup(
             self.widget,
             content,
             on_close=on_close,
-            near=self.widget,
+            near=self.inspector,
             dim=False,
             with_buttons=True,
             on_reset=lambda: editor.setPlainText(initial),

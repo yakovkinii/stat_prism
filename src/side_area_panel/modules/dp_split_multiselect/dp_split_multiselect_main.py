@@ -23,7 +23,10 @@ from src.common.decorators import log_function
 from src.data.data import DataColumn
 from src.data.data_manager import DATA_MANAGER
 from src.side_area_panel.modules.common.utility import unique_name
-from src.side_area_panel.modules.dp_split_multiselect.dp_split_multiselect_result import SplitMultiSelectResult
+from src.side_area_panel.modules.dp_split_multiselect.dp_split_multiselect_result import (
+    SplitMultiSelectResult,
+    split_separator,
+)
 from src.side_area_panel.modules.dp_split_multiselect.dp_split_multiselect_ui import Elements
 
 
@@ -57,7 +60,7 @@ def dp_split_multiselect_main(elements: Elements, result: SplitMultiSelectResult
         result.set_incomplete("Select a column to split.")
         return result
 
-    delimiter = (cfg.delimiter or ",").strip() or ","
+    delimiter = split_separator(cfg.delimiter)
     prefix = (cfg.prefix or "").strip()
     source = new_data[column_name]
 

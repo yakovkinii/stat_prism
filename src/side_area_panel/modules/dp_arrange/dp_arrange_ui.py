@@ -41,4 +41,4 @@ class ArrangeColumns(BaseModulePanel):
             handler_on_recalculate=self.recalculate,
             stretch=False,
         )
-        self.set_label("Arrange Columns")
+        self.set_label("Reorder Columns")

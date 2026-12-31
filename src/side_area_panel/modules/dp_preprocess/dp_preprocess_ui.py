@@ -30,7 +30,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
 class Preprocess(BaseModulePanel):
     def setup_ui(self):
         self.init_elements(Elements)
-        self.set_label("Preprocess")
+        self.set_label("Column Properties")
         self.elements_.columns.set_handler_column_picked(self._show_column_in_table)
 
     def _show_column_in_table(self, column_name):

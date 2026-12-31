@@ -47,7 +47,7 @@ from src.side_area_panel.modules.common.utility import (
 from src.side_area_panel.modules.confirmatory_factor_analysis.cfa_semopy import (
     _OBJECTIVE_TO_SEMOPY,
     OBJECTIVE_ML,
-    calc_stats_scaled,
+    calc_sem_stats,
 )
 from src.side_area_panel.modules.general_sem.general_sem_result import GeneralSEMResult
 
@@ -167,12 +167,10 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
     prose = prose_enabled(cfg.interpretation)
 
     # ----- Fit indices -----
-    # calc_stats_scaled: plain calc_stats for ML, but Satorra-Bentler (WLSMV) scaled for DWLS, so
-    # the chi-square and every chi-square-derived index (CFI/TLI/RMSEA/...) are valid under DWLS.
     try:
-        stats = calc_stats_scaled(model)
+        stats = calc_sem_stats(model)
     except Exception as error:  # pragma: no cover - defensive
-        logging.warning("SEM: calc_stats failed (%s)", error)
+        logging.warning("SEM: calc_sem_stats failed (%s)", error)
         stats = None
     if stats is not None and not stats.empty:
         degrees = _num(stats.iloc[0].get("DoF"))
@@ -204,6 +202,11 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
                 "cfi": _num(row0.get("CFI")),
                 "tli": _num(row0.get("TLI")),
                 "rmsea": _num(row0.get("RMSEA")),
+                "gfi": _num(row0.get("GFI")),
+                "agfi": _num(row0.get("AGFI")),
+                "logl": _num(row0.get("LogLik")),
+                "aic": _num(row0.get("AIC")),
+                "bic": _num(row0.get("BIC")),
             }
         )
         result.update_and_add_element(fit_table, "sem fit")
@@ -211,7 +214,7 @@ def recalculate_general_sem_study(elements, result: GeneralSEMResult, update) ->
     # ----- Parameter estimates -----
     # Split the rows: directed / covariance paths (the interesting structure) go in the main table;
     # variances (x ~~ x) are housekeeping parameters, so they get their own smaller table below.
-    insp = model.inspect(std_est=True)
+    insp = _in_model_order(model.inspect(std_est=True), [*factor_token.values(), *alias.values()])
     has_std = "Est. Std" in insp.columns
 
     def _is_variance(r) -> bool:
@@ -382,6 +385,23 @@ def _build_path_diagram(insp, display, factor_token, structure, usable, has_std)
         label=t("sem.plot.path_diagram"),
         config=FactorDiagramConfig(node_font_size=node_fs, label_font_size=edge_fs),
     )
+
+
+def _in_model_order(insp, names):
+    """The covariances of two variables in the order of the model. semopy keeps the names in sets, so theirs is
+    another one each time the program starts: F1 ~~ F2 or F2 ~~ F1."""
+    insp = insp.reset_index(drop=True)
+    rank = {name: i for i, name in enumerate(names)}
+    is_covariance = (insp["op"] == "~~") & (insp["lval"] != insp["rval"])
+    rows = []
+    for _, row in insp[is_covariance].iterrows():
+        row = row.copy()
+        row["lval"], row["rval"] = sorted((row["lval"], row["rval"]), key=lambda name: rank.get(name, len(rank)))
+        rows.append(row)
+    rows.sort(key=lambda row: [rank.get(row[side], len(rank)) for side in ("lval", "rval")])
+    for position, row in zip(insp.index[is_covariance], rows):
+        insp.loc[position] = row
+    return insp
 
 
 def _path_label(lval, op, rval) -> str:

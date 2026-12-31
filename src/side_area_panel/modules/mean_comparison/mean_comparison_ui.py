@@ -24,7 +24,6 @@ from src.side_area_panel.iispwac.iispwac_column_selector import IISPWACColumnSel
 from src.side_area_panel.iispwac.iispwac_combobox import IISPWACComboBox
 from src.side_area_panel.iispwac.iispwac_data_source import IISPWACDataSource
 from src.side_area_panel.iispwac.iispwac_float_protected_spin import IISPWACFloatProtectedSpin
-from src.side_area_panel.iispwac.iispwac_float_spin import IISPWACFloatSpin
 from src.side_area_panel.iispwac.iispwac_spacer import IISPWACSpacer
 from src.side_area_panel.modules.base.base import BaseModulePanel
 from src.side_area_panel.modules.common.prose import PROSE_LABEL, PROSE_LEVELS
@@ -79,6 +78,7 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
     confidence_intervals = IISPWACCheckBox(
         label_text="95% CI for Cohen's d",
         default_state=False,
+        visible_when=lambda kwargs: bool(kwargs.get("effect_size")),
     )
     number_columns = IISPWACCheckBox(
         label_text="Number variables in tables",
@@ -93,8 +93,12 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         default_state=True,
         visible_when=lambda kwargs: bool(kwargs.get("plots")),
     )
-    # Bin width has no clean default (auto = data-dependent) -> off by default, manual spin greyed
-    # until ticked. Bin reference has a clean default (0) -> a plain always-on spin.
+    plot_means = IISPWACCheckBox(
+        label_text="Group means with 95% CI",
+        default_state=False,
+        visible_when=lambda kwargs: bool(kwargs.get("plots")),
+    )
+    # The automatic bins depend on the data, so the manual spins are off by default and greyed until ticked.
     bin_width = IISPWACFloatProtectedSpin(
         label_text="Manual bin width",
         min_value=0.0001,
@@ -104,8 +108,8 @@ class Elements(ItemInSidePanelWithAutoConfigHolder):
         step=1.0,
         visible_when=lambda kwargs: bool(kwargs.get("plots")),
     )
-    bin_reference = IISPWACFloatSpin(
-        label_text="Bin reference:",
+    bin_reference = IISPWACFloatProtectedSpin(
+        label_text="Manual bin reference",
         min_value=-1000000.0,
         max_value=1000000.0,
         default_value=0.0,
